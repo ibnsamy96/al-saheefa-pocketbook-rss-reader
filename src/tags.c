@@ -78,7 +78,11 @@ static int cmp_tags(const void *a, const void *b)
     return r;
 }
 
-static void sort_tags(void) { qsort(s_tags, (size_t)s_ntags, sizeof(tag_t), cmp_tags); }
+static void sort_tags(void)
+{
+    if (s_ntags > 1) /* qsort must not get NULL, even for no items */
+        qsort(s_tags, (size_t)s_ntags, sizeof(tag_t), cmp_tags);
+}
 
 /* The name trimmed and cut to TAG_NAME_MAX characters (malloc'd), or NULL if empty. */
 static char *clean_name(const char *name)
