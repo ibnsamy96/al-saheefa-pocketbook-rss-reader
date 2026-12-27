@@ -321,11 +321,10 @@ static const char *const strings_en[S_COUNT] = {
     [S_RM_EASY] = "Easy reading",
     [S_RM_LARGE] = "Large print",
     [S_RM_CUSTOM] = "Custom",
-    [S_RM_STANDARD_D] = "The app's usual look.",
     [S_RM_CONTRAST_D] = "Black text without light grays, and bolder letters.",
     [S_RM_EASY_D] = "More space between lines, words and letters, and wider margins.",
     [S_RM_LARGE_D] = "Bigger text everywhere.",
-    [S_RM_CUSTOM_D] = "Your own values, set in Reading.",
+    [S_RM_CUSTOM_D] = "Your own values, changed in Reading. Tap to open Reading, or tick a mode to start again from it.",
     [S_COLORS] = "Colors",
     [S_DEVICE_NOW_DARK] = "Your reader is in dark mode now.",
     [S_DEVICE_NOW_LIGHT] = "Your reader is in light mode now. Light is also used when the reader has no dark mode.",
@@ -661,6 +660,7 @@ static const char *const strings_en[S_COUNT] = {
     [S_TICK_FOR_ME] = "Tick them for me",
     [S_TICK_FOR_ME_D] = "Headlines with a followed word start ticked, ready to download. Off: they stand out, and you tick them yourself.",
     [S_EX_LABEL] = "On the headlines page:",
+    [S_RM_HINT] = "Tick the ones you like: they can be combined. With none ticked, the text has the standard look.",
 };
 
 static const char *const strings_ar[S_COUNT] = {
@@ -977,11 +977,10 @@ static const char *const strings_ar[S_COUNT] = {
     [S_RM_EASY] = "قراءة مريحة",
     [S_RM_LARGE] = "خط كبير",
     [S_RM_CUSTOM] = "مخصص",
-    [S_RM_STANDARD_D] = "الشكل المعتاد للتطبيق.",
     [S_RM_CONTRAST_D] = "نص أسود بلا رماديات فاتحة، وحروف أعرض.",
     [S_RM_EASY_D] = "مسافات أكبر بين الأسطر والكلمات والحروف، وهوامش أعرض.",
     [S_RM_LARGE_D] = "نص أكبر في كل مكان.",
-    [S_RM_CUSTOM_D] = "قيمك الخاصة، من إعدادات القراءة.",
+    [S_RM_CUSTOM_D] = "قيمك الخاصة، غيّرتها في إعدادات القراءة. اضغط لفتحها، أو اختر وضعًا لتبدأ منه من جديد.",
     [S_COLORS] = "الألوان",
     [S_DEVICE_NOW_DARK] = "قارئك في الوضع الداكن الآن.",
     [S_DEVICE_NOW_LIGHT] = "قارئك في الوضع الفاتح الآن. ويُستخدم الفاتح أيضًا إن لم يكن للقارئ وضع داكن.",
@@ -1331,6 +1330,7 @@ static const char *const strings_ar[S_COUNT] = {
     [S_TICK_FOR_ME] = "اخترها لي",
     [S_TICK_FOR_ME_D] = "تبدأ العناوين التي فيها كلمة متابَعة مختارةً، جاهزة للتنزيل. وإن أوقفته: تبرز العناوين وتختارها أنت.",
     [S_EX_LABEL] = "في صفحة العناوين:",
+    [S_RM_HINT] = "اختر ما يناسبك، ويمكن الجمع بينها. وإن لم تختر شيئًا، يظهر النص بالشكل العادي.",
 };
 
 static const char *const months_en[12] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",

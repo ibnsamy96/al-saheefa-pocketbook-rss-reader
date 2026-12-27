@@ -877,19 +877,19 @@ static void run(lang_t lang)
             const char *name;
             int theme, bg, fg, mode, dev;
         } looks[] = {
-            {"dark", THEME_DARK, 255, 0, RM_STANDARD, 0},
-            {"paper", THEME_CUSTOM, 0xDD, 0x00, RM_STANDARD, 0},
-            {"graybg", THEME_CUSTOM, 0x55, 0xFF, RM_STANDARD, 0},
-            {"contrast", THEME_LIGHT, 255, 0, RM_CONTRAST, 0},
-            {"easy", THEME_LIGHT, 255, 0, RM_EASY, 0},
-            {"large", THEME_LIGHT, 255, 0, RM_LARGE, 0},
-            {"device_dark", THEME_DEVICE, 255, 0, RM_STANDARD, 1},
+            {"dark", THEME_DARK, 255, 0, 0, 0},
+            {"paper", THEME_CUSTOM, 0xDD, 0x00, 0, 0},
+            {"graybg", THEME_CUSTOM, 0x55, 0xFF, 0, 0},
+            {"contrast", THEME_LIGHT, 255, 0, RF_CONTRAST, 0},
+            {"easy", THEME_LIGHT, 255, 0, RF_EASY, 0},
+            {"large", THEME_LIGHT, 255, 0, RF_LARGE, 0},
+            {"device_dark", THEME_DEVICE, 255, 0, 0, 1},
         };
         for (size_t k = 0; k < sizeof(looks) / sizeof(looks[0]); k++) {
             char name[48];
             prefs_set_theme_mode((theme_mode_t)looks[k].theme);
             prefs_set_custom_colors(looks[k].bg, looks[k].fg);
-            prefs_set_reading_mode((reading_mode_t)looks[k].mode);
+            prefs_set_reading_flags(looks[k].mode);
             device_dark = looks[k].dev;
             ui_apply_reading();
             ui_apply_theme();
@@ -1128,10 +1128,17 @@ static void run(lang_t lang)
         fprintf(stderr, "display-check: FAIL close colors not applied\n");
     screen_display.action(ACT_CUSTOM_FG, 3);
     screen_display.action(ACT_THEME, THEME_DARK);
-    screen_display.action(ACT_READING_MODE, RM_EASY);
+    screen_display.action(ACT_READING_MODE, RF_EASY);
     shot("appearance_dark_easy");
     screen_display.action(ACT_THEME, THEME_DEVICE);
-    screen_display.action(ACT_READING_MODE, RM_STANDARD);
+    screen_display.action(ACT_READING_MODE, RF_LARGE); /* combined with Easy reading */
+    shot("appearance_modes");
+    if (prefs_reading_flags() != (RF_EASY | RF_LARGE))
+        fprintf(stderr, "display-check: FAIL modes not combined (%d)\n", prefs_reading_flags());
+    screen_display.action(ACT_READING_MODE, RF_EASY);
+    screen_display.action(ACT_READING_MODE, RF_LARGE);
+    if (prefs_reading_flags() != 0)
+        fprintf(stderr, "display-check: FAIL modes not cleared\n");
     ui_go_back();
     screen_settings.action(ACT_GOTO, SCR_READING);
     shot("reading");
@@ -1140,7 +1147,7 @@ static void run(lang_t lang)
     screen_reading.action(ACT_READ_INC, 6); /* line spacing */
     screen_reading.action(ACT_READ_ALIGN, ALIGN_JUSTIFY);
     shot("reading_spacing");
-    if (prefs_reading_mode() != RM_CUSTOM)
+    if (prefs_reading_flags() != RF_CUSTOM)
         fprintf(stderr, "reading-check: FAIL mode not Custom after a change\n");
     ui_go_back();
     shot("settings_custom");

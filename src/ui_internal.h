@@ -359,7 +359,9 @@ typedef struct {
 
 typedef enum { SEC_LANGUAGE = 0, SEC_SOURCES, SEC_LIBRARY, SEC_ABOUT, SEC_BACKUP } settings_section_t;
 void settings_open_section(settings_section_t s);
-const char *settings_mode_name(int reading_mode);
+/* The reading modes on (RF_* bits, or RF_CUSTOM) as words: "Standard",
+ * "Large print + High contrast", "Custom". */
+const char *settings_mode_name(int flags);
 const char *settings_font_name(void);
 /* Opens the suggested (KW_SUGGEST) or excluded (KW_EXCLUDE) words page. */
 void keywords_open(int kind);

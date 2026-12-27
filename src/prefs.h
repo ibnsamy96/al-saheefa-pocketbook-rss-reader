@@ -8,7 +8,9 @@
 struct cJSON;
 
 typedef enum { THEME_DEVICE = 0, THEME_LIGHT, THEME_DARK, THEME_CUSTOM } theme_mode_t;
-typedef enum { RM_STANDARD = 0, RM_CONTRAST, RM_EASY, RM_LARGE, RM_CUSTOM, RM_COUNT } reading_mode_t;
+/* Reading modes: options that can be combined (bits), over the standard
+ * values. RF_CUSTOM: the values match no combination (changed in Reading). */
+enum { RF_CONTRAST = 1, RF_EASY = 2, RF_LARGE = 4, RF_ALL = 7, RF_CUSTOM = -1 };
 typedef enum { ALIGN_START = 0, ALIGN_JUSTIFY = 1 } text_align_pref_t;
 
 /* Sizes are percentages of the default size; spacing values as noted. */
@@ -62,13 +64,15 @@ void prefs_set_invert_pictures(int on);
 /* ---- reading */
 const reading_prefs_t *prefs_reading(void);
 const reading_prefs_t *prefs_reading_defaults(void);
-/* Sets the values; the mode becomes the one they match (or Custom). */
+/* Sets the values; the modes become the combination they match (or Custom). */
 void prefs_set_reading(const reading_prefs_t *r);
-reading_mode_t prefs_reading_mode(void);
-/* Applies a mode's preset (RM_CUSTOM keeps the values). */
-void prefs_set_reading_mode(reading_mode_t m);
-/* The preset values of a mode (RM_CUSTOM: NULL). */
-const reading_prefs_t *prefs_mode_preset(reading_mode_t m);
+/* The reading modes on (RF_* bits, 0 standard), or RF_CUSTOM. */
+int prefs_reading_flags(void);
+/* Applies a combination of modes (RF_* bits). */
+void prefs_set_reading_flags(int flags);
+/* The values of a combination of modes. Each mode alone gives the values it
+ * had when modes were exclusive (up to 2.4.0). */
+reading_prefs_t prefs_flags_values(int flags);
 
 /* ---- article zen mode, notes view, notes export */
 int prefs_zen(void);

@@ -53,27 +53,33 @@ static int draw_colors(int y, const char *label, int cur, action_t act)
     return s + px(12) + text_line_height(FS.small);
 }
 
-/* A reading mode: a radio mark, its name and what it does. */
-static int draw_mode(int y, int mode, int on)
+/* The reading modes: options that can be combined, as check rows; none
+ * ticked is the standard look. Custom (values changed in Reading) is a row
+ * that opens Reading. */
+static int draw_modes(int y)
 {
-    const int m = px(48), w = ui_W - 2 * m, r = px(20);
-    int lt = text_line_height(FS.button), ld = text_line_height(FS.meta);
-    int h = lt + ld + px(34);
-    int cy = y + px(14) + lt / 2;
-    gfx_circle(mx(m, 2 * r) + r, cy, r, px(4), GFX_BLACK);
-    if (on)
-        gfx_circle(mx(m, 2 * r) + r, cy, r - px(9), 0, GFX_BLACK);
-    int tx = m + 2 * r + px(24), tw = m + w - tx;
-    static const str_id desc[] = {S_RM_STANDARD_D, S_RM_CONTRAST_D, S_RM_EASY_D, S_RM_LARGE_D, S_RM_CUSTOM_D};
-    text_draw_simple(settings_mode_name(mode), FS.button, on ? TFONT_BOLD : TFONT_REGULAR, mx(tx, tw), y + px(14), tw,
-                     1, align_start(), GFX_BLACK);
-    text_draw_simple(tr(desc[mode]), FS.meta, TFONT_REGULAR, mx(tx, tw), y + px(18) + lt, tw, 1, align_start(),
-                     GFX_DARK);
-    if (mode == RM_CUSTOM)
-        hit_add(0, y, ui_W, h, ACT_GOTO, SCR_READING);
-    else
-        hit_add(0, y, ui_W, h, ACT_READING_MODE, mode);
-    return h;
+    const int m = px(48), w = ui_W - 2 * m;
+    int flags = prefs_reading_flags();
+    y += text_draw_simple(tr(S_RM_HINT), FS.meta, TFONT_REGULAR, mx(m, w), y, w, 2, align_start(), GFX_DARK);
+    y += px(4);
+    static const str_id name[] = {S_RM_CONTRAST, S_RM_EASY, S_RM_LARGE};
+    static const str_id desc[] = {S_RM_CONTRAST_D, S_RM_EASY_D, S_RM_LARGE_D};
+    for (int i = 0; i < 3; i++)
+        y += draw_check_row_desc(y, tr(name[i]), tr(desc[i]), flags != RF_CUSTOM && (flags & (1 << i)),
+                                 ACT_READING_MODE, 1 << i);
+    if (flags == RF_CUSTOM) {
+        /* A filled band: the values were changed by hand. */
+        int lt = text_line_height(FS.button), ld = text_line_height(FS.meta), h = lt + ld + px(40);
+        y += px(10);
+        gfx_frame(mx(m, w), y, w, h, px(4), GFX_BLACK);
+        text_draw_simple(tr(S_RM_CUSTOM), FS.button, TFONT_BOLD, mx(m + px(24), w - px(48)), y + px(14), w - px(48),
+                         1, align_start(), GFX_BLACK);
+        text_draw_simple(tr(S_RM_CUSTOM_D), FS.meta, TFONT_REGULAR, mx(m + px(24), w - px(48)), y + px(20) + lt,
+                         w - px(48), 2, align_start(), GFX_DARK);
+        hit_add(mx(m, w), y, w, h, ACT_GOTO, SCR_READING);
+        y += h;
+    }
+    return y;
 }
 
 static void draw(void)
@@ -115,11 +121,7 @@ static void draw(void)
 
     draw_label(tr(S_READING_MODE), y);
     y += text_line_height(FS.label) + px(4);
-    reading_mode_t rm = prefs_reading_mode();
-    for (int i = 0; i < RM_CUSTOM; i++)
-        y += draw_mode(y, i, (int)rm == i);
-    if (rm == RM_CUSTOM)
-        draw_mode(y, RM_CUSTOM, 1);
+    draw_modes(y);
 }
 
 static void apply(int full)
@@ -155,8 +157,12 @@ static void action(action_t a, int param)
         apply(0);
         break;
     case ACT_READING_MODE:
-        prefs_set_reading_mode((reading_mode_t)param);
+    {
+        /* Tick or untick one mode; from Custom, start from the standard look. */
+        int f = prefs_reading_flags();
+        prefs_set_reading_flags(f == RF_CUSTOM ? param : f ^ param);
         apply(1);
+    }
         break;
     case ACT_GOTO:
         ui_goto((screen_id)param);

@@ -13,7 +13,7 @@ and PC tools that render the same screens to PNG.
 | `src/pdf.c` | small PDF writer: embedded Type0 fonts, ToUnicode, ActualText, JPEG pictures, Flate (zlib); each page compressed as it ends; links, bookmarks (outlines), moving pages, lines, shapes and clipping |
 | `src/export.c` | PDF page templates and colour themes, page layout drawn to a PDF or to the screen (preview of any page); header (from page 2) and footer; the article's highlights as bands under the text, their notes numbered in the margin and listed after the article; notes export (PDF, text, Markdown); books: the contents (with links), bookmarks and page numbers across the book, and the cover previews |
 | `src/export_cover.c` | the six book covers (Front page, Frame, Block, Minimal, Pattern, Picture), drawn to a PDF or to the screen with the drawing functions `export.c` shares through `export_internal.h` |
-| `src/prefs.c` | display and reading choices: theme and colors, reading mode and values, zen, one-time tips, notes view and export choices (saved in `settings.json`) |
+| `src/prefs.c` | display and reading choices: theme and colors, reading modes (`RF_*` bits composed over the standard values by `prefs_flags_values`; the saved values decide the modes, any other values are Custom) and values, zen, one-time tips, notes view and export choices (saved in `settings.json`) |
 | `src/notes.c` | highlights and notes (`notes.json`), kept when their article is deleted |
 | `src/tags.c` | the user's tags (`tags.json`): names, colors, ids never reused; the 10-color palette with each color's gray tone and pattern |
 | `src/ui_tags.c` | Tags page, a tag's articles, the tag editor, and the tag picker (one article, several, or a source) |

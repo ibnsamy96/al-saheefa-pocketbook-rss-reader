@@ -106,7 +106,7 @@ static void test_prefs(const char *dir)
 {
     CHECK(store_init(dir) == 0);
     /* Defaults (also for 1.3 settings without these keys) */
-    CHECK(prefs_theme_mode() == THEME_DEVICE && prefs_reading_mode() == RM_STANDARD);
+    CHECK(prefs_theme_mode() == THEME_DEVICE && prefs_reading_flags() == 0);
     CHECK(prefs_reading()->body == 100 && prefs_reading()->align == ALIGN_START);
     CHECK(!prefs_zen() && prefs_notes_view() == NOTES_BY_ARTICLE);
     CHECK(prefs_set_custom_colors(200, 200) == -1); /* the same gray: nothing visible */
@@ -114,15 +114,44 @@ static void test_prefs(const char *dir)
     CHECK(prefs_custom_bg() == 255 && prefs_custom_fg() == 0xCC && !prefs_colors_readable(255, 0xCC));
     CHECK(prefs_set_custom_colors(0, 0xDD) == 0);
     prefs_set_theme_mode(THEME_CUSTOM);
-    prefs_set_reading_mode(RM_EASY);
+    /* Each mode alone has the values it had when modes were exclusive (2.4.0). */
+    {
+        static const reading_prefs_t old[4] = {
+            {100, 100, 100, 100, 100, 100, 108, 100, 100, ALIGN_START, 0, 0, 0},
+            {100, 100, 100, 100, 100, 100, 112, 100, 100, ALIGN_START, 0, 0, 1},
+            {100, 104, 100, 100, 100, 100, 165, 140, 160, ALIGN_START, 6, 35, 0},
+            {140, 140, 130, 130, 125, 120, 150, 130, 110, ALIGN_START, 0, 0, 0}};
+        static const int fl[4] = {0, RF_CONTRAST, RF_EASY, RF_LARGE};
+        for (int i = 0; i < 4; i++) {
+            reading_prefs_t v = prefs_flags_values(fl[i]);
+            CHECK(!memcmp(&v, &old[i], sizeof(v)));
+            prefs_set_reading(&old[i]); /* saved 2.4.0 values keep their mode */
+            CHECK(prefs_reading_flags() == fl[i]);
+        }
+    }
+    prefs_set_reading_flags(RF_EASY);
     CHECK(prefs_reading()->line == 165 && prefs_reading()->word == 35);
     reading_prefs_t r = *prefs_reading();
     r.body = 120;
     prefs_set_reading(&r);
-    CHECK(prefs_reading_mode() == RM_CUSTOM);
-    r = *prefs_mode_preset(RM_LARGE);
+    CHECK(prefs_reading_flags() == RF_CUSTOM);
+    /* Combined: large sizes, easy spacing, bold letters; found again from the values. */
+    prefs_set_reading_flags(RF_LARGE | RF_EASY | RF_CONTRAST);
+    CHECK(prefs_reading()->body == 140 && prefs_reading()->line == 165 && prefs_reading()->bold == 1);
+    CHECK(prefs_reading()->letter == 6 && prefs_reading()->title == 140);
+    r = *prefs_reading();
     prefs_set_reading(&r);
-    CHECK(prefs_reading_mode() == RM_LARGE); /* values equal to a preset are that mode */
+    CHECK(prefs_reading_flags() == (RF_LARGE | RF_EASY | RF_CONTRAST));
+    prefs_set_reading_flags(RF_LARGE | RF_CONTRAST);
+    CHECK(prefs_reading()->line == 150 && prefs_reading()->bold == 1 && prefs_reading_flags() == (RF_LARGE | RF_CONTRAST));
+    for (int f = 0; f <= RF_ALL; f++) /* every combination is different */
+        for (int g = f + 1; g <= RF_ALL; g++) {
+            reading_prefs_t a = prefs_flags_values(f), b = prefs_flags_values(g);
+            CHECK(memcmp(&a, &b, sizeof(a)) != 0);
+        }
+    r = prefs_flags_values(RF_LARGE);
+    prefs_set_reading(&r);
+    CHECK(prefs_reading_flags() == RF_LARGE); /* values equal to a mode are that mode */
     r.body = 9999;
     r.line = 1;
     prefs_set_reading(&r);
@@ -137,7 +166,7 @@ static void test_prefs(const char *dir)
     CHECK(prefs_theme_mode() == THEME_DEVICE);
     CHECK(store_init(dir) == 0);
     CHECK(prefs_theme_mode() == THEME_CUSTOM && prefs_custom_bg() == 0 && prefs_custom_fg() == 0xDD);
-    CHECK(prefs_reading()->body == READ_SIZE_MAX && prefs_reading_mode() == RM_CUSTOM);
+    CHECK(prefs_reading()->body == READ_SIZE_MAX && prefs_reading_flags() == RF_CUSTOM);
     CHECK(prefs_zen() && prefs_notes_view() == NOTES_ALL);
     CHECK(prefs_notes_export()->format == NEXP_MD && prefs_notes_export()->group == NGROUP_DATE);
     store_shutdown();

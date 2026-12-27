@@ -25,10 +25,21 @@ static const char *theme_name(void)
     return tr(k[prefs_theme_mode()]);
 }
 
-const char *settings_mode_name(int m)
+const char *settings_mode_name(int flags)
 {
-    static const str_id k[] = {S_RM_STANDARD, S_RM_CONTRAST, S_RM_EASY, S_RM_LARGE, S_RM_CUSTOM};
-    return tr(k[m]);
+    static char buf[160];
+    static const str_id k[] = {S_RM_CONTRAST, S_RM_EASY, S_RM_LARGE};
+    if (flags == RF_CUSTOM)
+        return tr(S_RM_CUSTOM);
+    if (!flags)
+        return tr(S_RM_STANDARD);
+    buf[0] = 0;
+    for (int i = 0; i < 3; i++)
+        if (flags & (1 << i)) {
+            size_t n = strlen(buf);
+            snprintf(buf + n, sizeof(buf) - n, "%s%s", n ? " + " : "", tr(k[i]));
+        }
+    return buf;
 }
 
 const char *settings_font_name(void)
@@ -51,7 +62,7 @@ static void draw_hub(void)
     draw_nav_row(y, rh, ICON_GLOBE, tr(S_LANGUAGE), i18n_lang() == LANG_AR ? ar_name : tr(S_LANG_NAME_EN),
                  ACT_SECTION, SEC_LANGUAGE);
     y += rh;
-    snprintf(sum, sizeof(sum), "%s \xC2\xB7 %s", theme_name(), settings_mode_name(prefs_reading_mode()));
+    snprintf(sum, sizeof(sum), "%s \xC2\xB7 %s", theme_name(), settings_mode_name(prefs_reading_flags()));
     draw_nav_row(y, rh, ICON_CONTRAST, tr(S_APPEARANCE), sum, ACT_GOTO, SCR_DISPLAY);
     y += rh;
     snprintf(sum, sizeof(sum), tr(S_SUM_READING), settings_font_name(), prefs_reading()->body);

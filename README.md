@@ -610,9 +610,12 @@ Settings is a list of sections:
     applied with a warning that text may be hard to read; only the same color twice is
     refused, since nothing would be visible). Pictures keep their real tones;
     **Invert pictures in dark mode** changes that.
-  - **Reading mode**: **Standard**, **High contrast** (darker text), **Easy reading**
-    (more space between letters, words and lines, no justification) or **Large print**.
-    Changing a value in Reading afterwards makes it **Custom**.
+  - **Reading mode**: tick **High contrast** (darker text, bolder letters), **Easy
+    reading** (more space between letters, words and lines, wider margins) and **Large
+    print** (bigger text everywhere), alone or together: Large print with Easy reading
+    gives big letters with wide spacing. With none ticked, the text has the standard
+    look. Changing a value in Reading afterwards makes it **Custom**; tap Custom to open
+    Reading, or tick a mode to start again from it.
 - **Reading**: a preview at the top, then two tabs:
   - **Text sizes**: the font (see Fonts below), and the sizes of the article title, the
     article text, list titles, list summaries, dates and sources, and buttons.

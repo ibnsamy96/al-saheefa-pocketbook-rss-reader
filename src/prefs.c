@@ -2,21 +2,50 @@
 
 #include "cJSON.h"
 
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-static const reading_prefs_t presets[RM_COUNT - 1] = {
-    /* title body list summ meta ui  line para margin align letter word bold */
-    {100, 100, 100, 100, 100, 100, 108, 100, 100, ALIGN_START, 0, 0, 0},  /* Standard */
-    {100, 100, 100, 100, 100, 100, 112, 100, 100, ALIGN_START, 0, 0, 1},  /* High contrast */
-    {100, 104, 100, 100, 100, 100, 165, 140, 160, ALIGN_START, 6, 35, 0}, /* Easy reading */
-    {140, 140, 130, 130, 125, 120, 150, 130, 110, ALIGN_START, 0, 0, 0},  /* Large print */
-};
+/* Standard values: title body list summ meta ui  line para margin align letter word bold */
+static const reading_prefs_t standard = {100, 100, 100, 100, 100, 100, 108, 100, 100, ALIGN_START, 0, 0, 0};
+
+reading_prefs_t prefs_flags_values(int flags)
+{
+    reading_prefs_t r = standard;
+    if (flags < 0)
+        flags = 0;
+    if (flags & RF_LARGE) { /* bigger text everywhere, with room for it */
+        r.title = 140;
+        r.body = 140;
+        r.list_title = 130;
+        r.summary = 130;
+        r.meta = 125;
+        r.ui = 120;
+        r.line = 150;
+        r.para = 130;
+        r.margin = 110;
+    }
+    if (flags & RF_EASY) { /* space between lines, words and letters */
+        if (!(flags & RF_LARGE))
+            r.body = 104;
+        r.line = 165;
+        r.para = 140;
+        r.margin = 160;
+        r.letter = 6;
+        r.word = 35;
+    }
+    if (flags & RF_CONTRAST) { /* bolder letters */
+        r.bold = 1;
+        if (r.line < 112)
+            r.line = 112;
+    }
+    return r;
+}
 
 static theme_mode_t s_theme;
 static int s_bg, s_fg, s_invert_pics;
 static reading_prefs_t s_reading;
-static reading_mode_t s_mode;
+static int s_flags; /* RF_* bits, or RF_CUSTOM */
 static int s_zen;
 static int s_tips; /* one-time tips already shown (bits) */
 static notes_view_t s_notes_view;
@@ -30,8 +59,8 @@ void prefs_defaults(void)
     s_bg = 255;
     s_fg = 0;
     s_invert_pics = 0;
-    s_reading = presets[RM_STANDARD];
-    s_mode = RM_STANDARD;
+    s_reading = standard;
+    s_flags = 0;
     s_zen = 0; /* the tips seen are kept: not a display choice */
     s_notes_view = NOTES_BY_ARTICLE;
     s_nexp.format = NEXP_PDF;
@@ -57,12 +86,14 @@ static void sanitize(reading_prefs_t *r)
     r->bold = r->bold ? 1 : 0;
 }
 
-static reading_mode_t match_mode(const reading_prefs_t *r)
+static int match_flags(const reading_prefs_t *r)
 {
-    for (int m = 0; m < RM_COUNT - 1; m++)
-        if (!memcmp(r, &presets[m], sizeof(*r)))
-            return (reading_mode_t)m;
-    return RM_CUSTOM;
+    for (int f = 0; f <= RF_ALL; f++) {
+        reading_prefs_t v = prefs_flags_values(f);
+        if (!memcmp(r, &v, sizeof(*r)))
+            return f;
+    }
+    return RF_CUSTOM;
 }
 
 static int ji(const cJSON *o, const char *k, int def)
@@ -78,7 +109,6 @@ static const char *js(const cJSON *o, const char *k)
 }
 
 static const char *theme_names[] = {"device", "light", "dark", "custom"};
-static const char *mode_names[] = {"standard", "contrast", "easy", "large", "custom"};
 
 void prefs_load(const cJSON *root)
 {
@@ -98,7 +128,7 @@ void prefs_load(const cJSON *root)
     }
     const cJSON *r = cJSON_GetObjectItemCaseSensitive(root, "reading");
     if (cJSON_IsObject(r)) {
-        reading_prefs_t v = presets[RM_STANDARD];
+        reading_prefs_t v = standard;
         v.title = ji(r, "title", v.title);
         v.body = ji(r, "body", v.body);
         v.list_title = ji(r, "list_title", v.list_title);
@@ -114,7 +144,7 @@ void prefs_load(const cJSON *root)
         v.bold = ji(r, "bold", v.bold);
         sanitize(&v);
         s_reading = v;
-        s_mode = match_mode(&v);
+        s_flags = match_flags(&v);
     }
     s_zen = ji(root, "zen", 0) ? 1 : 0;
     s_tips = ji(root, "tips", 0);
@@ -139,7 +169,21 @@ void prefs_save(cJSON *root)
     cJSON_AddNumberToObject(t, "fg", s_fg);
     if (s_invert_pics)
         cJSON_AddNumberToObject(t, "invert_pictures", 1);
-    cJSON_AddStringToObject(root, "reading_mode", mode_names[s_mode]);
+    {
+        /* For information only: the values decide the modes when loading. */
+        char rm[48] = "";
+        static const char *const names[] = {"contrast", "easy", "large"};
+        if (s_flags == RF_CUSTOM)
+            snprintf(rm, sizeof(rm), "custom");
+        else if (!s_flags)
+            snprintf(rm, sizeof(rm), "standard");
+        for (int i = 0; s_flags > 0 && i < 3; i++)
+            if (s_flags & (1 << i)) {
+                size_t k = strlen(rm);
+                snprintf(rm + k, sizeof(rm) - k, "%s%s", k ? "+" : "", names[i]);
+            }
+        cJSON_AddStringToObject(root, "reading_mode", rm);
+    }
     cJSON *r = cJSON_AddObjectToObject(root, "reading");
     cJSON_AddNumberToObject(r, "title", s_reading.title);
     cJSON_AddNumberToObject(r, "body", s_reading.body);
@@ -182,23 +226,20 @@ int prefs_invert_pictures(void) { return s_invert_pics; }
 void prefs_set_invert_pictures(int on) { s_invert_pics = on ? 1 : 0; }
 
 const reading_prefs_t *prefs_reading(void) { return &s_reading; }
-const reading_prefs_t *prefs_reading_defaults(void) { return &presets[RM_STANDARD]; }
+const reading_prefs_t *prefs_reading_defaults(void) { return &standard; }
 void prefs_set_reading(const reading_prefs_t *r)
 {
     reading_prefs_t v = *r;
     sanitize(&v);
     s_reading = v;
-    s_mode = match_mode(&v);
+    s_flags = match_flags(&v);
 }
-reading_mode_t prefs_reading_mode(void) { return s_mode; }
-void prefs_set_reading_mode(reading_mode_t m)
+int prefs_reading_flags(void) { return s_flags; }
+void prefs_set_reading_flags(int flags)
 {
-    if (m >= RM_CUSTOM)
-        return;
-    s_reading = presets[m];
-    s_mode = m;
+    s_reading = prefs_flags_values(flags & RF_ALL);
+    s_flags = flags & RF_ALL;
 }
-const reading_prefs_t *prefs_mode_preset(reading_mode_t m) { return m < RM_CUSTOM ? &presets[m] : NULL; }
 
 int prefs_zen(void) { return s_zen; }
 void prefs_set_zen(int on) { s_zen = on ? 1 : 0; }
