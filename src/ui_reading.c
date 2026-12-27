@@ -132,7 +132,7 @@ static void draw_font_row(int y, int h)
 
 static void draw(void)
 {
-    draw_header(tr(S_READING), 1, settings_mode_name(prefs_reading_mode()));
+    draw_header(tr(S_READING), 1, NULL);
     const int m = px(48), w = ui_W - 2 * m;
     int y = px(116) + px(24);
     y += draw_preview(y, px(330)) + px(24);
