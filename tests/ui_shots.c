@@ -1,6 +1,7 @@
 /* Host tool: renders every screen in English and Arabic to PNG files.
  * Usage: ui_shots <fonts_dir> <data_dir> <out_dir> [live_refresh_data_dir]
  * The data dir is used read-write: pass a copy. */
+#include "backup.h"
 #include "export.h"
 #include "update.h"
 #include "brand.h"
@@ -24,6 +25,7 @@
 #include "text.h"
 #include "ui_internal.h"
 
+#include <dirent.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -67,6 +69,8 @@ static const char *storage_root = ".";
  * that language. */
 static char lang_dir[2][1100];
 static int per_lang;
+static char restore_dir[1100]; /* backups are restored here, never over the demo data */
+#define BACKUP_SHOT_TIME 1798134000 /* 24 Dec 2026, 17:40 UTC: "Last backup" in the screenshots */
 const char *platform_storage_root(void) { return storage_root; }
 int platform_open_file(const char *path) { (void)path; return 0; }
 static int library_scans;
@@ -422,6 +426,183 @@ static void overlay_shots(void)
     sync_status_free(st);
     for (int i = store_source_count() - 1; i >= before; i--)
         store_remove_source(i, 0);
+}
+
+/* Deletes a folder with what is in it. */
+static void rm_tree(const char *dir)
+{
+    DIR *d = opendir(dir);
+    struct dirent *e;
+    char p[1400];
+    struct stat st;
+    while (d && (e = readdir(d))) {
+        if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, ".."))
+            continue;
+        snprintf(p, sizeof(p), "%s/%s", dir, e->d_name);
+        if (lstat(p, &st) == 0 && S_ISDIR(st.st_mode))
+            rm_tree(p);
+        else
+            unlink(p);
+    }
+    if (d)
+        closedir(d);
+    rmdir(dir);
+}
+
+/* Taps the button of action a on the screen shown; -1 if there is none. */
+static int tap_action(action_t a)
+{
+    int x, y, w, h;
+    if (hit_rect(a, &x, &y, &w, &h))
+        return -1;
+    ui_tap(x + w / 2, y + h / 2);
+    return 0;
+}
+
+/* Settings > Backup -> Restore a backup -> the file at path -> Restore. */
+static void restore_via_ui(const char *path, const char *scene_files, const char *scene_q)
+{
+    ui_open_screen(SCR_SETTINGS);
+    screen_settings.action(ACT_SECTION, SEC_BACKUP);
+    if (tap_action(ACT_RESTORE) || ui_current() != SCR_FILES)
+        fprintf(stderr, "restore-check: FAIL Restore a backup did not open the picker\n");
+    if (scene_files)
+        shot(scene_files);
+    int i = files_index_of(path);
+    if (i < 0)
+        fprintf(stderr, "restore-check: FAIL %s is not listed\n", path);
+    screen_files.action(ACT_PICK_FILE, i);
+    if (!ui_dialog_active())
+        fprintf(stderr, "restore-check: FAIL no question before restoring\n");
+    if (scene_q)
+        shot(scene_q);
+    tap_action(ACT_DIALOG_OK);
+}
+
+/* Settings > Backup: the section and a backup saved; then that backup
+ * restored into another folder (the demo data stays as it is): into an empty
+ * app, over changed data, and from a cut-off copy. */
+static void backup_shots(void)
+{
+    char path[1100], cut[1100];
+    store_set_last_backup(BACKUP_SHOT_TIME); /* Export -> JSON just made one */
+    ui_open_screen(SCR_SETTINGS);
+    screen_settings.action(ACT_SECTION, SEC_BACKUP);
+    shot("settings_backup");
+    ui_dated_path(path, sizeof(path), "Al-Saheefa-backup", "json");
+    if (tap_action(ACT_BACKUP_NOW))
+        fprintf(stderr, "backup-check: FAIL no Back up now button\n");
+    shot("backup_saved");
+    ui_key(UIK_BACK);
+    int sources = store_source_count(), articles = store_article_count(), notes = notes_count(), tags = tags_count();
+    backup_info_t info;
+    if (backup_peek(path, &info) != BACKUP_OK || info.articles != articles || info.sources != sources ||
+        info.notes != notes || info.tags != tags || articles < 3)
+        fprintf(stderr, "backup-check: FAIL the backup holds %d articles, %d sources, %d notes\n", info.articles,
+                info.sources, info.notes);
+    if (store_last_backup() != info.created)
+        fprintf(stderr, "backup-check: FAIL the last backup is not remembered\n");
+    {
+        /* The same date in every run, for the screenshots (as many digits). */
+        size_t len;
+        char *t = file_read(path, &len), was[32], now[32];
+        snprintf(was, sizeof(was), "\"created\":%lld,", (long long)info.created);
+        snprintf(now, sizeof(now), "\"created\":%lld,", (long long)BACKUP_SHOT_TIME);
+        char *at = t ? strstr(t, was) : NULL;
+        if (at && strlen(was) == strlen(now)) {
+            memcpy(at, now, strlen(now));
+            file_write(path, t, len);
+        }
+        free(t);
+    }
+    const char *keep_id = store_article(0) ? store_article(0)->id : "";
+    char id0[24];
+    snprintf(id0, sizeof(id0), "%s", keep_id);
+    int star0 = store_article(0)->starred, theme = (int)prefs_theme_mode();
+
+    /* Add sources -> Import a JSON file, in an empty app: a backup gives only
+     * its sources. */
+    store_shutdown();
+    rm_tree(restore_dir);
+    if (store_init(restore_dir))
+        fprintf(stderr, "restore-check: FAIL %s\n", restore_dir);
+    ui_init();
+    ui_open_screen(SCR_SOURCES);
+    ui_goto(SCR_ADD_SOURCES);
+    screen_add_sources.action(ACT_CHOOSE_FILE, 0);
+    if (files_index_of(path) < 0)
+        fprintf(stderr, "backup-sources-check: FAIL Import a JSON file does not list the backup\n");
+    screen_files.action(ACT_PICK_FILE, files_index_of(path));
+    shot("backup_sources_added");
+    if (store_source_count() != sources || store_article_count() != 0 || notes_count() != 0)
+        fprintf(stderr, "backup-sources-check: FAIL %d sources, %d articles, %d notes\n", store_source_count(),
+                store_article_count(), notes_count());
+    ui_key(UIK_BACK);
+
+    /* Into an empty app. */
+    store_shutdown();
+    rm_tree(restore_dir);
+    if (store_init(restore_dir))
+        fprintf(stderr, "restore-check: FAIL %s\n", restore_dir);
+    ui_init();
+    restore_via_ui(path, "files_backup", "restore_q");
+    shot("restored");
+    if (ui_current() != SCR_LIST || store_article_count() != articles || store_source_count() != sources ||
+        notes_count() != notes || tags_count() != tags || store_last_backup() != BACKUP_SHOT_TIME)
+        fprintf(stderr, "restore-check: FAIL into an empty app: %d articles, %d sources, %d notes, %d tags\n",
+                store_article_count(), store_source_count(), notes_count(), tags_count());
+    ui_key(UIK_BACK);
+
+    /* Over changed data: what changed comes back. */
+    char *del[] = {id0};
+    store_delete_articles(del, 1);
+    store_set_starred(0, !store_article(0)->starred);
+    notes_add(store_article(0)->id, 0, 4, "Text", NULL);
+    if (tags_count())
+        tags_delete(tags_get(0)->id);
+    prefs_set_theme_mode(theme == THEME_DARK ? THEME_LIGHT : THEME_DARK);
+    store_save_all();
+    restore_via_ui(path, NULL, NULL);
+    int k = store_find_article(id0);
+    if (ui_current() != SCR_LIST || k != 0 || store_article(k)->starred != star0 || notes_count() != notes ||
+        tags_count() != tags || (int)prefs_theme_mode() != theme || store_article_count() != articles)
+        fprintf(stderr, "restore-check: FAIL over changed data (article %d, %d notes, %d tags, theme %d)\n", k,
+                notes_count(), tags_count(), (int)prefs_theme_mode());
+    ui_key(UIK_BACK);
+
+    /* A cut-off copy: listed (its start is whole), refused, nothing changed. */
+    snprintf(cut, sizeof(cut), "%s/Al-Saheefa-backup-cut.json", storage_root);
+    {
+        size_t len;
+        char *t = file_read(path, &len);
+        if (t)
+            file_write(cut, t, len * 3 / 5);
+        free(t);
+    }
+    store_delete_articles(del, 1);
+    store_save_all();
+    restore_via_ui(cut, NULL, NULL);
+    shot("restore_damaged");
+    if (ui_current() != SCR_FILES || store_article_count() != articles - 1 || store_find_article(id0) >= 0)
+        fprintf(stderr, "restore-check: FAIL a cut-off backup changed the app\n");
+    ui_key(UIK_BACK);
+    if (files_listed() != 3) /* the Export one, this one, the cut one: not the sources files */
+        fprintf(stderr, "restore-check: FAIL the picker lists %d files\n", files_listed());
+
+    /* Back to the demo data, without the backups. */
+    store_shutdown();
+    store_init(storage_root);
+    DIR *d = opendir(storage_root);
+    struct dirent *e;
+    char p[1400];
+    while (d && (e = readdir(d)))
+        if (!strncmp(e->d_name, "Al-Saheefa-backup-", 18)) {
+            snprintf(p, sizeof(p), "%s/%s", storage_root, e->d_name);
+            unlink(p);
+        }
+    if (d)
+        closedir(d);
+    ui_init();
 }
 
 static void run(lang_t lang)
@@ -814,6 +995,7 @@ static void run(lang_t lang)
 
     /* Statistics: from Settings, every tab; from the home header. */
     stage_stats();
+    store_set_last_backup(BACKUP_SHOT_TIME); /* the same date in every run */
     ui_open_screen(SCR_SETTINGS);
     shot("settings_hub");
     screen_settings.action(ACT_STATS, 0);
@@ -1332,7 +1514,7 @@ static void run(lang_t lang)
         struct tm tmv;
         localtime_r(&now, &tmv);
         strftime(date, sizeof(date), "%Y-%m-%d", &tmv);
-        snprintf(jp, sizeof(jp), "%s/Al-Saheefa-sources-%s.json", storage_root, date);
+        snprintf(jp, sizeof(jp), "%s/Al-Saheefa-backup-%s.json", storage_root, date);
         snprintf(op, sizeof(op), "%s/Al-Saheefa-sources-%s.opml", storage_root, date);
         int ox, oy, ow, oh;
         ui_do_export();
@@ -1350,11 +1532,14 @@ static void run(lang_t lang)
             ui_tap(ox + ow / 2, oy + oh / 2); /* JSON */
         shot("exported");
         ui_key(UIK_BACK);
+        backup_info_t bi;
+        if (backup_peek(jp, &bi) != BACKUP_OK || bi.articles != store_article_count() || bi.notes != notes_count())
+            fprintf(stderr, "export-check: FAIL JSON is not a full backup\n");
         for (int k = 0; k < 2; k++) {
             size_t len;
-            char *txt = file_read(k ? op : jp, &len);
+            char *txt = k ? file_read(op, &len) : NULL;
             srcfile_t f;
-            int n = !txt ? -1 : k ? srcfile_read_opml(txt, len, &f) : srcfile_read_json(txt, len, &f);
+            int n = k ? (!txt ? -1 : srcfile_read_opml(txt, len, &f)) : backup_read_sources(jp, &f);
             if (n != store_source_count())
                 fprintf(stderr, "export-check: FAIL %s has %d of %d sources\n", k ? "OPML" : "JSON", n,
                         store_source_count());
@@ -1364,6 +1549,7 @@ static void run(lang_t lang)
         }
     }
     ui_go_back();
+    backup_shots();
 
     ui_open_screen(SCR_LIST);
     overlay_shots();
@@ -1837,6 +2023,7 @@ int main(int argc, char **argv)
     }
     out_dir = argv[3];
     storage_root = argv[2];
+    snprintf(restore_dir, sizeof(restore_dir), "%s/restored", argv[2]);
     {
         struct stat stv;
         snprintf(lang_dir[LANG_EN], sizeof(lang_dir[0]), "%s/en", argv[2]);
