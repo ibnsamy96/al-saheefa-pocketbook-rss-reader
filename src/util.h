@@ -54,4 +54,15 @@ int count_words(const char *s);
 /* Estimated reading time in minutes (at least 1) at 200 words a minute. */
 int reading_minutes(int words);
 
+/* Base64 (RFC 4648, with padding), for pictures in backups.
+ * b64_encode writes b64_encoded_len(n) characters to out (no NUL) and returns
+ * how many; to encode in pieces, give it pieces whose length is a multiple of
+ * 3, except the last. b64_decode writes at most 3 * (n / 4) bytes to out and
+ * returns how many, or -1 when in is not base64: a character outside the
+ * alphabet (spaces too), a length that is not a multiple of 4, or padding
+ * that is not at the end. */
+size_t b64_encoded_len(size_t n);
+size_t b64_encode(const unsigned char *in, size_t n, char *out);
+long b64_decode(const char *in, size_t n, unsigned char *out);
+
 #endif
