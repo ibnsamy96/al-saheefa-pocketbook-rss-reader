@@ -19,7 +19,8 @@ OUT=$ROOT/Al-Saheefa-debug-report_$STAMP.txt
         [ -r "$f" ] && { echo "-- $f"; cat "$f"; }
     done
     echo "== app version"; "$APPDIR/rssreader.app" --version 2>&1
-    echo "== files"; ls -la "$APPDIR/rssreader.app" "$APPDIR/rssreader" "$APPDIR/rssreader/fonts" "$APPDIR/rssreader/fonts/brand" "$APPDIR/rssreader/licenses" 2>&1
+    echo "== files"; ls -la "$APPDIR/rssreader.app" "$APPDIR/rssreader" "$APPDIR/rssreader/fonts" "$APPDIR/rssreader/fonts/brand" "$APPDIR/rssreader/fonts/mono" "$APPDIR/rssreader/licenses" 2>&1
+    echo "== app icon"; ls -la "$ROOT/system/config/desktop" "$ROOT/system/icons" 2>&1; grep -A5 '"U_rssreader"' "$ROOT/system/config/desktop/view.json" 2>&1 | head -8
     echo "== fonts"; ls -la /ebrmain/fonts "$ROOT/system/fonts" /mnt/ext2/system/fonts 2>&1
     echo "== display settings"; grep -i -E "invert|night|dark|theme" "$ROOT/system/config/global.cfg" /ebrmain/config/global.cfg 2>&1 | head -40
     echo "== libraries"

@@ -171,7 +171,7 @@ you need. The release also has `al-saheefa-debug.zip`, which is only for reporti
    ```
 3. Eject the reader. The app appears in the Applications menu as **Rssreader** at
    first. Once it has run, and the reader has restarted, it is called **Al-Saheefa**
-   (**الصحيفة** when the reader is in Arabic; see The name in the Applications menu).
+   (**الصحيفة** when the reader is in Arabic; see The name and icon in the Applications menu).
 
 The files keep their names from before 2.0.0 (`rssreader.app`, the `rssreader` folder),
 so updates from every earlier version keep working and your data stays where it is.
@@ -690,7 +690,7 @@ Settings is a list of sections:
     files are in `applications/rssreader/licenses/` and have no extension, so the
     reader's Library doesn't list them.
 
-### The name in the Applications menu
+### The name and icon in the Applications menu
 
 The reader names an app after its file (`rssreader.app` is "Rssreader") unless the
 language file of the reader's language gives it another name. Each time it starts, the
@@ -713,6 +713,31 @@ doesn't document this (it is how KOReader and other apps are renamed), so it may
 work on every firmware. The new name shows after the reader restarts, and
 `applications/rssreader/run.log` says what was done. To undo it, delete these lines, or
 the file if the app made it.
+
+**The icon.** Newer firmware (6.8 and later) can also give an app its own icon, through
+the menu file `system/config/desktop/view.json`. When the reader has that file, the app
+draws its icon (the same as the website's: a black page with a masthead, three lines
+and a picture) into `system/icons/al-saheefa.bmp`, plus `al-saheefa_f.bmp` for when it
+is selected, and adds itself to the file:
+
+```
+"U_rssreader": {
+    "path": "/mnt/ext1/applications/rssreader.app",
+    "title": "Al-Saheefa",
+    "icon": "/mnt/ext1/system/icons/al-saheefa.bmp",
+    "focused_icon": "/mnt/ext1/system/icons/al-saheefa_f.bmp"
+}
+```
+
+and to the list of the **@General** group (or the first group). The title is الصحيفة on
+a reader in Arabic. Everything else in the file is kept, and a file the app can't read
+is left alone. The app never makes `view.json`: on a reader without it, the icon stays
+the reader's own. Before its first change the app keeps a copy of the file as
+`view.json.before-al-saheefa`. The icon shows after the reader restarts; if a firmware
+update rewrites the file, the next start adds the app again. This isn't documented by
+PocketBook either (it is how KOReader's icon is installed) and has been tried on Era and
+Verse readers. To undo it, delete the `U_rssreader` entry and its line in the group, or
+put back `view.json.before-al-saheefa`.
 
 ### Updating
 

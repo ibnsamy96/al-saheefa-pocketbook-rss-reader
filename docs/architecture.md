@@ -10,6 +10,7 @@ and PC tools that render the same screens to PNG.
 | `src/text.c` | text engine: FriBidi (bidi levels) + own L2 reordering + HarfBuzz shaping + FreeType rendering, line breaking, ellipsis, font fallback; a sink that receives positioned glyphs instead (PDF) |
 | `src/brand.c` | the app's name (Al-Saheefa, الصحيفة) drawn in its own fonts: Literata for the English name, Rakkas for the Arabic name (see The name below) |
 | `src/applabel.c` | the name on the reader's Applications screen: adds the app's lines to `system/language/<lang>.txt` (see The name below) |
+| `src/appicon.c` | the icon on the same screen: draws it as 8-bit BMPs and adds the app to `system/config/desktop/view.json` (see The name below) |
 | `src/pdf.c` | small PDF writer: embedded Type0 fonts, ToUnicode, ActualText, JPEG pictures, Flate (zlib); each page compressed as it ends; links, bookmarks (outlines), moving pages, lines, shapes and clipping |
 | `src/export.c` | PDF page templates and colour themes, page layout drawn to a PDF or to the screen (preview of any page); header (from page 2) and footer; the article's highlights as bands under the text, their notes numbered in the margin and listed after the article; notes export (PDF, text, Markdown); books: the contents (with links), bookmarks and page numbers across the book, and the cover previews |
 | `src/export_cover.c` | the six book covers (Front page, Frame, Block, Minimal, Pattern, Picture), drawn to a PDF or to the screen with the drawing functions `export.c` shares through `export_internal.h` |
@@ -333,6 +334,18 @@ A backup (`Al-Saheefa-backup-<date>.json` in the main folder) is one JSON object
   written only then. A file with a NUL byte is left alone (the merge works on text). A missing file is made only when the reader's own file gives the
   language's name for its first line. `run.log` has the result and what
   `GetLangText("@Rssreader")` returns. The new name shows after the reader restarts.
+- The icon (`appicon.c`): firmware 6.8+ builds the Applications screen from
+  `system/config/desktop/view.json` when it exists. `appicon_update` (next to
+  `applabel_update`) does nothing without that file. Otherwise it draws the favicon's
+  shapes (`appicon_draw`, 4×4 samples a pixel) into 106 px 8-bit BMPs
+  (`appicon_bmp`: gray palette, rows bottom-up) in `system/icons/` (outside
+  `applications/`, where the Library would list them), writing them only when they
+  differ. Then `appicon_merge` (pure, cJSON, tested in `test_appicon.c`) sets
+  `applications.U_rssreader` (path, title, `icon`, `focused_icon`, absolute paths as in
+  the KOReader guides) before the firmware's `_comment`, and lists the key in the
+  `@General` group (else the first) if no group has it. It returns NULL when nothing
+  changes or the text isn't a JSON object (then the file is left alone). The first
+  change keeps `view.json.before-al-saheefa`. `run.log` has the result.
 
 ## Licenses
 

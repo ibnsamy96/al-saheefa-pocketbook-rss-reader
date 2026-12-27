@@ -179,6 +179,14 @@
     `app label for language en: …; the reader shows "Al-Saheefa"`. Switch the reader to
     Arabic, open the app, restart: **الصحيفة**. Delete the lines (or the file if the app
     made it) and restart: back to "Rssreader" until the app runs again.
+    **The icon**: if `system/config/desktop/view.json` exists, after the app has run and
+    the reader has restarted, Applications shows the app with the website's icon (a black
+    page with a masthead, lines and a picture), inverted when selected. `view.json` has
+    the `U_rssreader` entry and `U_rssreader` in a group's `apps`;
+    `view.json.before-al-saheefa` is the old file; `system/icons/` has the two BMPs;
+    `run.log` has `app icon: written` (then `already set`). Without `view.json`: `app
+    icon: no view.json …` and nothing changed. Put back the `.before-al-saheefa` file and
+    restart: the reader's own icon again.
 51. **PDF header, footer and highlights**: highlight two sentences of an article, one
     with a note. In Export PDF, open **Header, footer and highlights**, tick every row and
     choose **With notes**. The preview turns its pages with the arrows, the page keys and

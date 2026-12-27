@@ -4,6 +4,7 @@
  *   applications/rssreader.app
  *   applications/rssreader/        data dir (fonts/, settings, articles, images) */
 #include "applabel.h"
+#include "appicon.h"
 #include "brand.h"
 #include "fonts.h"
 #include "gfx.h"
@@ -269,6 +270,11 @@ static int init_app(void)
         const char *now = GetLangText("@Rssreader");
         fprintf(stderr, "rssreader: app label for language %s: %s; the reader shows \"%s\"\n", lang ? lang : "-",
                 applabel_result_name(r), now ? now : "-");
+        /* Its icon (and title) on the same screen, through the menu file of
+         * firmware 6 (src/appicon.h). Also after a restart. */
+        appicon_result_t ir = appicon_update(lang, "/mnt/ext1/system/config/desktop/view.json",
+                                             "/mnt/ext1/system/icons", "/mnt/ext1/applications/rssreader.app");
+        fprintf(stderr, "rssreader: app icon: %s\n", appicon_result_name(ir));
     }
     {
         const font_family_t *fb = fonts_fallback(), *am = fonts_auto_main();
