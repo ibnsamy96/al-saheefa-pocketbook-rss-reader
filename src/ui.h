@@ -8,6 +8,10 @@
 typedef enum { UIK_NEXT, UIK_PREV, UIK_BACK, UIK_MENU } ui_key_t;
 
 void ui_init(void);
+/* Uses the saved font (Automatic when its file is missing) and the saved
+ * language (English while no font has Arabic letters). At start, and after a
+ * backup is restored. */
+void ui_apply_font_and_language(void);
 /* Stops background work (a running refresh) before the app exits. Returns 0
  * if it is still running after a few seconds: then nothing may be freed. */
 int ui_shutdown(void);

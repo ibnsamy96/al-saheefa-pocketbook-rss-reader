@@ -500,6 +500,9 @@ void refresh_overlay_start_download(void);
 /* The headlines of the last check (the headlines page works on them). */
 headlines_t *refresh_headlines(void);
 void refresh_headlines_drop(void);
+/* After backup_restore: the restored font, language, sizes and theme, the
+ * list from the top, and a Library scan when the Library setting changed. */
+void ui_after_restore(int library_was_visible);
 /* Test hooks: show the overlay for a status staged with sync_status_set:
  * as a check (download 0) or a download (1). */
 void refresh_overlay_show(sync_status_t *staged, int download);

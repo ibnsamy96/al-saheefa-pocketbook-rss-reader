@@ -239,10 +239,6 @@ static int init_app(void)
                  SYSTEMFONTDIR, USERFONTDIR, USERFONTDIR);
         return -1;
     }
-    if (store_font_regular() && text_set_font(store_font_regular(), store_font_bold()))
-        fprintf(stderr, "rssreader: saved font not found, using Automatic\n");
-    else if (!store_font_regular())
-        text_set_font(NULL, NULL);
     {
         /* The name on the Applications screen, in the reader's language
          * (src/applabel.h). It shows after the reader restarts. */
@@ -266,8 +262,7 @@ static int init_app(void)
                 fonts_count() - 1, fb ? fb->regular : "-", am ? am->regular : "(fallback)",
                 fonts_arabic_ok() ? "yes" : "NO");
     }
-    /* Arabic needs a font with Arabic letters: show English until one is found. */
-    i18n_set_lang(store_lang() == LANG_AR && !fonts_arabic_ok() ? LANG_EN : store_lang());
+    ui_apply_font_and_language();
     /* Newer firmware builds curl with OpenSSL, which needs a CA bundle when
      * the system one is missing; NSS builds ignore it. */
     char ca[1100];

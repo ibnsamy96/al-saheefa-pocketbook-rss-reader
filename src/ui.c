@@ -1,4 +1,5 @@
 #include "brand.h"
+#include "fonts.h"
 #include "icons.h"
 #include "img.h"
 #include "net.h"
@@ -869,6 +870,27 @@ void ui_init(void)
 }
 
 void ui_redraw_full(void) { ui_refresh_screen(1); }
+
+void ui_apply_font_and_language(void)
+{
+    if (store_font_regular() && text_set_font(store_font_regular(), store_font_bold())) {
+        fprintf(stderr, "rssreader: saved font not found, using Automatic\n");
+        text_set_font(NULL, NULL);
+    } else if (!store_font_regular()) {
+        text_set_font(NULL, NULL);
+    }
+    /* Arabic needs a font with Arabic letters: show English until one is found. */
+    i18n_set_lang(store_lang() == LANG_AR && !fonts_arabic_ok() ? LANG_EN : store_lang());
+}
+
+void ui_after_restore(int library_was_visible)
+{
+    ui_apply_font_and_language();
+    refresh_headlines_drop(); /* they were checked against the sources before */
+    ui_init();                /* sizes, theme, and the list from the top */
+    if (store_library_visible() != library_was_visible)
+        platform_library_scan(); /* the texts and pictures changed extension */
+}
 
 /* ---- reading sizes and display theme */
 
