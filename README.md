@@ -371,7 +371,7 @@ page.
 - **Notes** (top corner, with a count) appears once the article has highlights. It lists
   only this article's notes, in their order in the text, under its title: no switch to
   other articles' notes and no filters. Search, Select, Export and Delete work as in
-  Notes. Notes opened from the list's menu or from Settings show every note.
+  Notes. **Notes** in the news list's bottom bar still shows every note.
 - On the last page, **Finished reading?** offers a **Mark as read** button.
 - **Where you stopped**: an article opens on the page where you left it, with a short
   "Continuing from 45%" at the bottom. This still works after you change the text size.
