@@ -199,6 +199,8 @@ typedef enum {
     ACT_LICENSES,     /* About: opens the licenses */
     ACT_LICENSE_OPEN, /* param: license index */
     ACT_STORY,        /* About: what the name means */
+    ACT_BACKUP_NOW,   /* Settings > Backup */
+    ACT_RESTORE,      /* Settings > Backup: choose a backup to restore */
 } action_t;
 
 /* ---- layout: all sizes are for a 1072 px wide screen and scaled. */
@@ -334,9 +336,15 @@ void ui_progress_box(const char *title, const char *line, const char *note, int 
 
 /* ---- actions shared between screens */
 void ui_do_refresh(void);
-/* Asks OPML or JSON, then saves all sources to a file in the reader's main
- * folder and shows where. */
+/* Asks OPML (the sources, for another feed reader) or JSON (a full backup,
+ * as Settings > Backup makes), then saves it in the reader's main folder and
+ * shows where. */
 void ui_do_export(void);
+/* <main folder>/<prefix>-<date>.<ext>, with -2, -3… when that file exists. */
+void ui_dated_path(char *buf, size_t n, const char *prefix, const char *ext);
+/* A message drawn with a full e-ink refresh, for when the whole screen
+ * changed under it. */
+void ui_message_full(const char *text);
 
 /* ---- screens */
 typedef struct {
@@ -346,7 +354,7 @@ typedef struct {
     void (*page)(int delta);              /* page turn: +1 next, -1 previous */
 } screen_t;
 
-typedef enum { SEC_LANGUAGE = 0, SEC_SOURCES, SEC_LIBRARY, SEC_ABOUT } settings_section_t;
+typedef enum { SEC_LANGUAGE = 0, SEC_SOURCES, SEC_LIBRARY, SEC_ABOUT, SEC_BACKUP } settings_section_t;
 void settings_open_section(settings_section_t s);
 const char *settings_mode_name(int reading_mode);
 const char *settings_font_name(void);
@@ -424,7 +432,24 @@ void list_reset(void);
 /* Opens the source details screen; index -1 adds a new source. */
 void source_edit_open(int index);
 /* Opens the file picker for .json sources files (0) or OPML files (1). */
-void files_open(int opml);
+/* The file picker: sources files (.json, and the sources of a backup), OPML
+ * files, or backups to restore. */
+typedef enum { FILES_JSON, FILES_OPML, FILES_BACKUP } files_kind_t;
+void files_open(files_kind_t kind);
+/* Test helpers: how many files the picker lists, and the index of one (-1). */
+int files_listed(void);
+int files_index_of(const char *path);
+
+/* ---- Settings > Backup (ui_backup.c) */
+void backup_section_draw(int y);
+/* "Last backup: <date>" or "No backup yet". */
+const char *backup_summary(void);
+/* Saves everything to Al-Saheefa-backup-<date>.json in the main folder, with
+ * a progress box, and says how it went. */
+void backup_now(void);
+/* Shows what the backup at path holds and asks; restores it if the answer is
+ * yes. */
+void backup_restore_ask(const char *path);
 /* A headline row (headlines page, and the examples of the suggested-words
  * page) in the logical area lx..lx+w: checkbox, title (2 lines), "New" tag
  * and meta. A suggested one has a bar at the start edge, a star and a bold

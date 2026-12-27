@@ -359,7 +359,7 @@ static void add_action(action_t a, int param)
         break;
     case ACT_CHOOSE_FILE:
     case ACT_CHOOSE_OPML:
-        files_open(a == ACT_CHOOSE_OPML);
+        files_open(a == ACT_CHOOSE_OPML ? FILES_OPML : FILES_JSON);
         break;
     default:
         break;

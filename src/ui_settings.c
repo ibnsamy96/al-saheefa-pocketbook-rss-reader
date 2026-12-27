@@ -74,6 +74,8 @@ static void draw_hub(void)
     draw_nav_row(y, rh, ICON_BOOKS, tr(S_LIBRARY), tr(store_library_visible() ? S_LIB_SHOWN : S_LIB_HIDDEN),
                  ACT_SECTION, SEC_LIBRARY);
     y += rh;
+    draw_nav_row(y, rh, ICON_BACKUP, tr(S_BACKUP), backup_summary(), ACT_SECTION, SEC_BACKUP);
+    y += rh;
     snprintf(sum, sizeof(sum), tr(S_SUM_ABOUT), APP_VERSION);
     draw_nav_row(y, rh, ICON_INFO, tr(S_UPDATES), sum, ACT_SECTION, SEC_ABOUT);
 }
@@ -157,7 +159,7 @@ static void draw_about(int y)
 
 static void draw_section(void)
 {
-    static const str_id titles[] = {S_LANGUAGE, S_SOURCES_WORDS, S_LIBRARY, S_UPDATES};
+    static const str_id titles[] = {S_LANGUAGE, S_SOURCES_WORDS, S_LIBRARY, S_UPDATES, S_BACKUP};
     draw_header(tr(titles[section]), 1, NULL);
     int y = px(116) + px(40);
     switch (section) {
@@ -165,6 +167,7 @@ static void draw_section(void)
     case SEC_SOURCES: draw_sources(px(116) + px(10)); break;
     case SEC_LIBRARY: draw_library(y); break;
     case SEC_ABOUT: draw_about(y); break;
+    case SEC_BACKUP: backup_section_draw(y); break;
     }
 }
 
@@ -453,6 +456,12 @@ static void action(action_t a, int param)
         break;
     case ACT_STORY:
         ui_goto(SCR_STORY);
+        break;
+    case ACT_BACKUP_NOW:
+        backup_now();
+        break;
+    case ACT_RESTORE:
+        files_open(FILES_BACKUP);
         break;
     case ACT_LIBRARY_TOGGLE:
         store_set_library_visible(!store_library_visible());

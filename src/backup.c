@@ -767,8 +767,9 @@ backup_result_t backup_restore(const char *path, backup_info_t *info, backup_pro
     char dir[1024];
     snprintf(dir, sizeof(dir), "%s", store_dir());
     store_shutdown();
-    if (store_init(dir))
-        return BACKUP_FAILED;
-    store_delete_orphans(); /* the articles that were here before */
+    if (store_init(dir)) /* the files are in place: the next start reads them */
+        fprintf(stderr, "backup: the data folder could not be opened again\n");
+    else
+        store_delete_orphans(); /* the articles that were here before */
     return BACKUP_OK;
 }

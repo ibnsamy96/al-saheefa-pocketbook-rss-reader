@@ -238,6 +238,13 @@ void icon_draw(icon_t icon, int x, int y, int s, uint8_t c)
         gfx_line(P(12, 48), P(12, 12), t, c);
         gfx_circle(x + s * 30 / 100, y + s * 30 / 100, s * 8 / 100, t, c);
         break;
+    case ICON_BACKUP:
+        gfx_line(P(10, 54), P(10, 90), t, c);
+        gfx_line(P(10, 90), P(90, 90), t, c);
+        gfx_line(P(90, 90), P(90, 54), t, c);
+        gfx_line(P(50, 8), P(50, 52), t + t / 3, c);
+        gfx_triangle(P(28, 46), P(72, 46), P(50, 72), c);
+        break;
     }
 #undef P
 }

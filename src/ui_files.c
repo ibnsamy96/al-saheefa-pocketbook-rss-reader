@@ -1,7 +1,9 @@
-/* File picker: sources files on the reader (main folder, Download, the app's
- * folder, SD card), .json files or OPML files (.opml, .xml). Picking one adds
- * its sources once; an OPML file with folders first asks whether they become
- * tags. */
+/* File picker: files on the reader (main folder, Download, the app's folder,
+ * SD card). For Add sources, .json files (sources files, and the sources of
+ * a backup) or OPML files (.opml, .xml): picking one adds its sources once;
+ * an OPML file with folders first asks whether they become tags. For
+ * Settings > Backup, the backups: picking one asks before restoring it. */
+#include "backup.h"
 #include "datafiles.h"
 #include "platform.h"
 #include "srcfile.h"
@@ -26,11 +28,13 @@ typedef struct {
     char *name;
     str_id where; /* the folder, by its name: Main folder, Download folder… */
     int64_t mtime;
+    int64_t created; /* a backup's date, from inside it */
+    int articles;    /* and its articles */
 } file_entry_t;
 
 static file_entry_t files[MAX_FILES];
 static int nfiles, page, per_page = 6;
-static int opml_kind;     /* 1: OPML files are listed, 0: .json files */
+static files_kind_t kind;
 static srcfile_t pending; /* an OPML file read, waiting for the folders answer */
 static int has_pending;
 
@@ -51,7 +55,7 @@ static int ends_with(const char *name, const char *ext)
 
 static int wanted_file(const char *name)
 {
-    return opml_kind ? ends_with(name, ".opml") || ends_with(name, ".xml") : ends_with(name, ".json");
+    return kind == FILES_OPML ? ends_with(name, ".opml") || ends_with(name, ".xml") : ends_with(name, ".json");
 }
 
 /* The app's own state files are not sources files. */
@@ -77,12 +81,22 @@ static void scan_dir(const char *dir, str_id where)
         if (pl < 0 || pl >= (int)sizeof(path))
             continue;
         struct stat st;
-        if (stat(path, &st) || !S_ISREG(st.st_mode) || st.st_size > MAX_FILE_BYTES)
+        if (stat(path, &st) || !S_ISREG(st.st_mode))
+            continue;
+        /* A backup is listed whatever its size: only its start is read. */
+        backup_info_t info;
+        memset(&info, 0, sizeof(info));
+        int backup = 0;
+        if (kind == FILES_BACKUP || (kind == FILES_JSON && st.st_size > MAX_FILE_BYTES))
+            backup = backup_peek(path, &info) != BACKUP_NOT_BACKUP;
+        if (kind == FILES_BACKUP ? !backup : st.st_size > MAX_FILE_BYTES && !backup)
             continue;
         files[nfiles].path = xstrdup(path);
         files[nfiles].name = xstrdup(e->d_name);
         files[nfiles].where = where;
         files[nfiles].mtime = (int64_t)st.st_mtime;
+        files[nfiles].created = info.created;
+        files[nfiles].articles = info.articles;
         nfiles++;
     }
     closedir(d);
@@ -124,7 +138,7 @@ static int pages(void) { return nfiles ? (nfiles + per_page - 1) / per_page : 1;
 
 static void draw(void)
 {
-    draw_header(tr(S_FILES_TITLE), 1, NULL);
+    draw_header(tr(kind == FILES_BACKUP ? S_CHOOSE_BACKUP : S_FILES_TITLE), 1, NULL);
     const int m = px(40);
     int pager_h = px(84), pager_y = ui_H - pager_h - px(20);
     int list_y = px(116), list_h = pager_y - list_y;
@@ -135,7 +149,10 @@ static void draw(void)
     if (page >= pages())
         page = pages() - 1;
     if (!nfiles)
-        draw_centered_text(tr(opml_kind ? S_NO_OPML_FILES : S_NO_FILES), list_y, list_h, FS.summary + px(4), GFX_DARK);
+        draw_centered_text(tr(kind == FILES_OPML     ? S_NO_OPML_FILES
+                              : kind == FILES_BACKUP ? S_NO_BACKUPS
+                                                     : S_NO_FILES),
+                           list_y, list_h, FS.summary + px(4), GFX_DARK);
 
     int tw = ui_W - 2 * m;
     for (int k = 0; k < per_page; k++) {
@@ -147,9 +164,16 @@ static void draw(void)
         int cy = y + px(26);
         cy += text_draw_simple(files[i].name, FS.title_list, TFONT_BOLD, mx(m, tw), cy, tw, 1, align_start(),
                                GFX_BLACK);
-        char date[64], line[200];
-        format_date(files[i].mtime, date, sizeof(date));
+        char date[64], line[260];
+        format_date(kind == FILES_BACKUP && files[i].created > 0 ? files[i].created : files[i].mtime, date,
+                    sizeof(date));
         snprintf(line, sizeof(line), "%s  \xC2\xB7  %s", tr(files[i].where), date);
+        if (kind == FILES_BACKUP) {
+            char n[64];
+            tr_articles(files[i].articles, n, sizeof(n));
+            size_t l = strlen(line);
+            snprintf(line + l, sizeof(line) - l, "  \xC2\xB7  %s", n);
+        }
         text_draw_simple(line, FS.small, TFONT_REGULAR, mx(m, tw), cy + px(6), tw, 1, align_start(), GFX_DARK);
         if (k < per_page - 1 && i + 1 < nfiles)
             gfx_hline(m, y + row_h - 1, ui_W - 2 * m, px(2), GFX_LIGHT);
@@ -167,7 +191,7 @@ static void append_line(char *buf, size_t size, const char *line)
 
 /* Adds what was read (folders as tags or not), goes back to where Add
  * sources was opened from, and says what happened. Frees f. */
-static void import_read(srcfile_t *f, int use_folders)
+static void import_read(srcfile_t *f, int use_folders, int from_backup)
 {
     int skipped = 0, new_tags = 0;
     int added = store_import_sources(f, use_folders, &skipped, &new_tags);
@@ -184,6 +208,8 @@ static void import_read(srcfile_t *f, int use_folders)
     }
     if (added)
         append_line(msg, sizeof(msg), tr(S_TAP_REFRESH));
+    if (from_backup)
+        append_line(msg, sizeof(msg), tr(S_BACKUP_SOURCES_ADDED));
     ui_go_back_n(2); /* back past Add sources to where it was opened from */
     ui_message(msg);
 }
@@ -199,25 +225,34 @@ static void on_folders(int answer, void *ud)
     if (answer == 0)
         srcfile_free(&pending);
     else
-        import_read(&pending, answer == 2);
+        import_read(&pending, answer == 2, 0);
 }
 
 static void pick(int i)
 {
     if (i < 0 || i >= nfiles)
         return;
-    size_t len;
-    char *txt = file_read(files[i].path, &len);
-    srcfile_t f;
-    int n = -1;
-    if (txt)
-        n = opml_kind ? srcfile_read_opml(txt, len, &f) : srcfile_read_json(txt, len, &f);
-    free(txt);
-    if (n < 0) {
-        ui_message(tr(opml_kind ? S_OPML_INVALID : S_FILE_INVALID));
+    if (kind == FILES_BACKUP) {
+        backup_restore_ask(files[i].path);
         return;
     }
-    if (opml_kind && f.nfolders > 0) {
+    srcfile_t f;
+    int n = -1;
+    backup_result_t b = kind == FILES_JSON ? backup_peek(files[i].path, NULL) : BACKUP_NOT_BACKUP;
+    if (b == BACKUP_OK || b == BACKUP_NEWER) {
+        n = backup_read_sources(files[i].path, &f); /* the rest of a backup stays out */
+    } else if (b == BACKUP_NOT_BACKUP) {
+        size_t len;
+        char *txt = file_read(files[i].path, &len);
+        if (txt)
+            n = kind == FILES_OPML ? srcfile_read_opml(txt, len, &f) : srcfile_read_json(txt, len, &f);
+        free(txt);
+    }
+    if (n < 0) {
+        ui_message(tr(kind == FILES_OPML ? S_OPML_INVALID : S_FILE_INVALID));
+        return;
+    }
+    if (kind == FILES_OPML && f.nfolders > 0) {
         if (has_pending)
             srcfile_free(&pending);
         pending = f;
@@ -227,12 +262,22 @@ static void pick(int i)
         ui_choice3(q, tr(S_NO), tr(S_YES), on_folders, NULL);
         return;
     }
-    import_read(&f, 1); /* a JSON file's tags come back */
+    import_read(&f, 1, b != BACKUP_NOT_BACKUP); /* a JSON file's tags come back */
 }
 
-void files_open(int opml)
+int files_listed(void) { return nfiles; }
+
+int files_index_of(const char *path)
 {
-    opml_kind = opml;
+    for (int i = 0; i < nfiles; i++)
+        if (!strcmp(files[i].path, path))
+            return i;
+    return -1;
+}
+
+void files_open(files_kind_t k)
+{
+    kind = k;
     ui_goto(SCR_FILES);
 }
 
