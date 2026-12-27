@@ -28,7 +28,11 @@ static nrow_t *rows;
 static int nrows;
 static int *page_start, npages = 1, page;
 static char query[128];
-static char art_filter[17];
+static char art_filter[17]; /* set: opened from an article, only its notes */
+
+/* All notes are listed by article or newest first; one article's notes are
+ * always in their order in the article. */
+static notes_view_t view(void) { return art_filter[0] ? NOTES_BY_ARTICLE : prefs_notes_view(); }
 static int selecting;
 static char *sel; /* by note index */
 static int sel_n;
@@ -82,6 +86,8 @@ static int passes(const note_t *n, const char *nq, time_t now)
 {
     if (art_filter[0] && strcmp(n->article_id, art_filter))
         return 0;
+    if (art_filter[0]) /* one article: no filters, only the search */
+        goto search;
     if (flt.type == 1 && !n->note)
         return 0;
     if (flt.type == 2 && n->note)
@@ -105,6 +111,7 @@ static int passes(const note_t *n, const char *nq, time_t now)
     }
     if (flt.nsrc && !filter_has_src(&flt, n->source_url))
         return 0;
+search:
     if (nq && *nq) {
         const char *fields[3] = {n->quote, n->note, n->article_title};
         int hit = 0;
@@ -172,7 +179,7 @@ static int item_h(const note_t *n)
         text_layout_free(nl);
     }
     h += px(10) + text_line_height(FS.small) + px(22);
-    if (prefs_notes_view() == NOTES_ALL)
+    if (view() == NOTES_ALL)
         h += text_line_height(FS.small) + px(4);
     return h;
 }
@@ -202,7 +209,7 @@ static void build(void)
         if (passes(notes_get(i), nq, now))
             shown[k++] = i;
     free(nq);
-    if (prefs_notes_view() == NOTES_ALL) {
+    if (view() == NOTES_ALL) {
         qsort(shown, (size_t)k, sizeof(int), cmp_newest);
         for (int i = 0; i < k; i++)
             add_row(shown[i], 0, 0, item_h(notes_get(shown[i])));
@@ -216,7 +223,8 @@ static void build(void)
                 int e = i;
                 while (e < k && !strcmp(notes_get(g[e].note)->article_id, notes_get(g[i].note)->article_id))
                     e++;
-                add_row(-1, g[i].note, e - i, px(118));
+                if (!art_filter[0]) /* one article: its title is at the top */
+                    add_row(-1, g[i].note, e - i, px(118));
                 for (int j = i; j < e; j++)
                     add_row(g[j].note, 0, 0, item_h(notes_get(g[j].note)));
                 i = e;
@@ -229,14 +237,39 @@ static void build(void)
 
 /* ---- layout */
 
-static int chip_h(void) { return (art_filter[0] || query[0]) ? px(70) : 0; }
+static int chip_h(void) { return query[0] ? px(70) : 0; }
+
+/* Under the header: the By article / All notes switch, or for one article
+ * its title as a plain line. */
+static const char *scope_title(void)
+{
+    int ai = store_find_article(art_filter);
+    const char *title = ai >= 0 ? store_article(ai)->title : NULL;
+    for (int i = 0; !title && i < notes_count(); i++) /* a deleted article: the title kept with its notes */
+        if (!strcmp(notes_get(i)->article_id, art_filter))
+            title = notes_get(i)->article_title;
+    return title ? title : "";
+}
+
+static int top_h(void)
+{
+    if (!art_filter[0])
+        return px(84) + px(16);
+    int lines = 1;
+    text_layout_t *l = text_layout(scope_title(), FS.label + px(2), TFONT_BOLD, ui_W - 2 * px(48), 2, TDIR_AUTO, 100);
+    if (l) {
+        lines = text_layout_lines(l);
+        text_layout_free(l);
+    }
+    return lines * text_line_height(FS.label + px(2)) + px(22);
+}
 
 static void layout(int *list_y, int *list_h, int *pager_y, int *bar_y)
 {
     int bar_h = px(124), pager_h = px(84);
     *bar_y = ui_H - bar_h;
     *pager_y = *bar_y - pager_h;
-    *list_y = px(116) + px(20) + px(84) + px(16) + chip_h() + (selecting ? px(92) : 0);
+    *list_y = px(116) + px(20) + top_h() + chip_h() + (selecting ? px(92) : 0);
     *list_h = *pager_y - *list_y;
 }
 
@@ -348,7 +381,7 @@ static void draw_item(int y, int h, int ni)
         ty += text_draw_simple(n->note, FS.meta + px(2), TFONT_BOLD, mx(qx, qw), ty, qw, 2, TALIGN_START, GFX_BLACK);
     }
     ty += px(10);
-    if (prefs_notes_view() == NOTES_ALL) { /* the article it belongs to */
+    if (view() == NOTES_ALL) { /* the article it belongs to */
         int del = notes_article_deleted(n);
         char art[300];
         snprintf(art, sizeof(art), del ? "%s \xC2\xB7 %s" : "%s", del ? tr(S_DELETED_ARTICLE) : "",
@@ -375,16 +408,7 @@ static void draw_chip(int y, int h)
 {
     const int m = px(48), w = ui_W - 2 * m;
     char t[300];
-    if (art_filter[0]) {
-        int ai = store_find_article(art_filter);
-        const char *title = ai >= 0 ? store_article(ai)->title : NULL;
-        for (int i = 0; !title && i < notes_count(); i++)
-            if (!strcmp(notes_get(i)->article_id, art_filter))
-                title = notes_get(i)->article_title;
-        snprintf(t, sizeof(t), tr(S_NOTES_OF), title ? title : "-");
-    } else {
-        snprintf(t, sizeof(t), tr(S_SEARCH_FOR), query);
-    }
+    snprintf(t, sizeof(t), tr(S_SEARCH_FOR), query);
     int xs = px(30), cw = w;
     gfx_frame(mx(m, cw), y + px(6), cw, h - px(16), px(3), GFX_BLACK);
     int lh = text_line_height(FS.meta + px(2));
@@ -487,11 +511,17 @@ static void draw(void)
         snprintf(count, sizeof(count), tr(S_NOTES_N), shown);
         header_btn_t b[2] = {{ICON_SEARCH, NULL, ACT_NOTES_SEARCH, 0},
                              {filter_active() ? ICON_FILTER_ON : ICON_FILTER, NULL, ACT_NOTES_FILTER, 0}};
-        draw_header_buttons(tr(S_NOTES), 1, count, b, 2);
+        draw_header_buttons(tr(S_NOTES), 1, count, b, art_filter[0] ? 1 : 2);
     }
     const int m = px(48), w = ui_W - 2 * m;
     int y = px(116) + px(20);
-    {
+    if (art_filter[0]) {
+        /* The article's title, up to two lines, and a rule. */
+        text_draw_simple(scope_title(), FS.label + px(2), TFONT_BOLD, mx(m, w), y - px(4), w, 2, TALIGN_START,
+                         GFX_BLACK);
+        y += top_h();
+        gfx_hline(mx(m, w), y - px(10), w, px(2), GFX_GRAY);
+    } else {
         static const str_id views[] = {S_NV_BY_ARTICLE, S_NV_ALL};
         draw_segment(y, views, 2, prefs_notes_view(), ACT_NOTES_VIEW);
         y += px(84) + px(16) + px(4);
@@ -512,7 +542,9 @@ static void draw(void)
         gfx_hline(0, y + h - px(2), ui_W, px(2), GFX_GRAY);
     }
     if (!nrows) {
-        draw_centered_text(tr(notes_count() ? S_NOTES_NONE_MATCH : S_NOTES_EMPTY), list_y, list_h,
+        str_id e = art_filter[0] ? (query[0] ? S_NOTES_NONE_SEARCH : S_NOTES_EMPTY_ARTICLE)
+                                 : (notes_count() ? S_NOTES_NONE_MATCH : S_NOTES_EMPTY);
+        draw_centered_text(tr(e), list_y, list_h,
                            FS.summary + px(2), GFX_DARK);
     } else {
         int end = page + 1 < npages ? page_start[page + 1] : nrows;
@@ -724,10 +756,7 @@ static void action(action_t a, int param)
         platform_text_input(tr(S_NOTES_SEARCH), query, (int)sizeof(query) - 1, 0, on_query, NULL);
         break;
     case ACT_NOTES_CLEAR:
-        if (art_filter[0])
-            art_filter[0] = 0;
-        else
-            query[0] = 0;
+        query[0] = 0;
         page = 0;
         refresh_all();
         ui_refresh_screen(1);

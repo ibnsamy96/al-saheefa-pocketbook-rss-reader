@@ -458,7 +458,6 @@ static const char *const strings_en[S_COUNT] = {
     [S_NOTES_EMPTY] = "No highlights yet. In an article, hold a word and drag to select text, then choose Highlight or Note.",
     [S_NOTES_NONE_MATCH] = "No notes match. Change the search or the filters.",
     [S_NOTES_SEARCH] = "Search notes",
-    [S_NOTES_OF] = "Of: %s",
     [S_SEARCH_FOR] = "Search: %s",
     [S_EXPORT_ALL] = "Export",
     [S_EXPORT_N] = "Export (%d)",
@@ -664,6 +663,8 @@ static const char *const strings_en[S_COUNT] = {
     [S_LIBRARY_PDFS] = "Exported PDFs and books",
     [S_LIBRARY_PDFS_D] = "Always in the reader's Library, in the Articles folder. These are the files you make with Export or Make a book.",
     [S_LIBRARY_DOWNLOADED_D] = "Every article the app downloads when you check feeds. They are read inside the app, so they are hidden from the Library unless you turn this on.",
+    [S_NOTES_EMPTY_ARTICLE] = "No highlights in this article yet. Hold a word and drag to select text, then choose Highlight or Note.",
+    [S_NOTES_NONE_SEARCH] = "No notes match. Change the search.",
 };
 
 static const char *const strings_ar[S_COUNT] = {
@@ -1117,7 +1118,6 @@ static const char *const strings_ar[S_COUNT] = {
     [S_NOTES_EMPTY] = "لا تظليلات بعد. في أي مقال، اضغط مطولًا على كلمة واسحب لتحديد النص، ثم اختر «تظليل» أو «ملاحظة».",
     [S_NOTES_NONE_MATCH] = "لا ملاحظات مطابقة. غيّر البحث أو عوامل التصفية.",
     [S_NOTES_SEARCH] = "البحث في الملاحظات",
-    [S_NOTES_OF] = "من: %s",
     [S_SEARCH_FOR] = "بحث: %s",
     [S_EXPORT_ALL] = "تصدير",
     [S_EXPORT_N] = "تصدير (%d)",
@@ -1337,6 +1337,8 @@ static const char *const strings_ar[S_COUNT] = {
     [S_LIBRARY_PDFS] = "ملفات PDF والكتب المصدَّرة",
     [S_LIBRARY_PDFS_D] = "تظهر دائمًا في مكتبة القارئ، في مجلد Articles. وهي الملفات التي تصنعها بـ«تصدير» أو «إنشاء كتاب».",
     [S_LIBRARY_DOWNLOADED_D] = "كل مقال ينزّله التطبيق عند فحص المصادر. تُقرأ داخل التطبيق، لذا تُخفى من المكتبة ما لم تشغّل هذا الخيار.",
+    [S_NOTES_EMPTY_ARTICLE] = "لا تظليلات في هذا المقال بعد. اضغط مطولًا على كلمة واسحب لتحديد النص، ثم اختر «تظليل» أو «ملاحظة».",
+    [S_NOTES_NONE_SEARCH] = "لا ملاحظات مطابقة. غيّر البحث.",
 };
 
 static const char *const months_en[12] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",

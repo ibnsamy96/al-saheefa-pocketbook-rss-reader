@@ -369,7 +369,9 @@ page.
   whole screen. Pages turn the same way. The small **×** in the bottom corner brings
   the bars back. The choice is remembered.
 - **Notes** (top corner, with a count) appears once the article has highlights. It lists
-  this article's notes.
+  only this article's notes, in their order in the text, under its title: no switch to
+  other articles' notes and no filters. Search, Select, Export and Delete work as in
+  Notes. Notes opened from the list's menu or from Settings show every note.
 - On the last page, **Finished reading?** offers a **Mark as read** button.
 - **Where you stopped**: an article opens on the page where you left it, with a short
   "Continuing from 45%" at the bottom. This still works after you change the text size.

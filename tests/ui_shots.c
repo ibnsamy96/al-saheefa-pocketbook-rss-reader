@@ -1680,6 +1680,12 @@ static void notes_shots(lang_t lang)
     ui_go_back();
     screen_article.action(ACT_NOTES_ARTICLE, 0);
     shot("notes_of_article");
+    {
+        int hx, hy, hw, hh;
+        if (hit_rect(ACT_NOTES_SEARCH, &hx, &hy, &hw, &hh) || !hit_rect(ACT_NOTES_VIEW, &hx, &hy, &hw, &hh) ||
+            !hit_rect(ACT_NOTES_FILTER, &hx, &hy, &hw, &hh) || !hit_rect(ACT_NOTES_CLEAR, &hx, &hy, &hw, &hh))
+            fprintf(stderr, "notes-check: FAIL an article's notes offer other notes or filters\n");
+    }
     ui_go_back();
     ui_go_back();
 
