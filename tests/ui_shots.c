@@ -592,6 +592,8 @@ static void backup_shots(void)
     /* Back to the demo data, without the backups. */
     store_shutdown();
     store_init(storage_root);
+    store_set_last_backup(BACKUP_SHOT_TIME); /* the later scenes show the hub */
+    store_save_settings();
     DIR *d = opendir(storage_root);
     struct dirent *e;
     char p[1400];

@@ -132,3 +132,7 @@ story-en en_story
 story-ar ar_story
 story-papers-en en_story_p2
 welcome-en en_guide_welcome
+backup-en en_settings_backup
+backup-ar ar_settings_backup
+restore-en en_restore_q
+restore-ar ar_restore_q
