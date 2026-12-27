@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.4.0 - 2026-12-27
+
+- Settings → Backup: Back up now saves everything in the app in one file in the main folder: sources and tags, articles with their text and pictures, highlights and notes, settings and statistics. Copy it to a computer to keep it safe.
+- Restore a backup shows what a backup holds and asks, then puts everything back as it was, on this reader or on another one. A damaged backup changes nothing.
+- Export → JSON now makes the same full backup. Import a JSON file can still add only the sources of a backup.
+
 ## 2.3.0 - 2026-12-26
 
 - Make a book: tick articles in Select (up to 100) and tap Book at the top. They become one PDF in the Articles folder.
