@@ -52,7 +52,8 @@ void prefs_set_theme_mode(theme_mode_t m);
 /* Custom colors (gray levels 0 black .. 255 white). */
 int prefs_custom_bg(void);
 int prefs_custom_fg(void);
-/* Returns 0, or -1 if the two are too close to read. */
+/* Returns 0, or -1 for the same gray twice (nothing would be visible).
+ * Close grays are allowed; prefs_colors_readable says whether to warn. */
 int prefs_set_custom_colors(int bg, int fg);
 int prefs_colors_readable(int bg, int fg);
 int prefs_invert_pictures(void);

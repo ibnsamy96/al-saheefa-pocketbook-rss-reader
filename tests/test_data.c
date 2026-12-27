@@ -109,7 +109,9 @@ static void test_prefs(const char *dir)
     CHECK(prefs_theme_mode() == THEME_DEVICE && prefs_reading_mode() == RM_STANDARD);
     CHECK(prefs_reading()->body == 100 && prefs_reading()->align == ALIGN_START);
     CHECK(!prefs_zen() && prefs_notes_view() == NOTES_BY_ARTICLE);
-    CHECK(prefs_set_custom_colors(255, 200) == -1); /* too close */
+    CHECK(prefs_set_custom_colors(200, 200) == -1); /* the same gray: nothing visible */
+    CHECK(prefs_set_custom_colors(255, 0xCC) == 0);  /* close: allowed, with a warning */
+    CHECK(prefs_custom_bg() == 255 && prefs_custom_fg() == 0xCC && !prefs_colors_readable(255, 0xCC));
     CHECK(prefs_set_custom_colors(0, 0xDD) == 0);
     prefs_set_theme_mode(THEME_CUSTOM);
     prefs_set_reading_mode(RM_EASY);

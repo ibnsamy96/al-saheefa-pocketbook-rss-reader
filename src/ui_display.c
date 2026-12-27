@@ -101,6 +101,13 @@ static void draw(void)
             y += px(12);
             y += draw_colors(y, tr(S_BACKGROUND), prefs_custom_bg(), ACT_CUSTOM_BG) + px(28);
             y += draw_colors(y, tr(S_TEXT_COLOR), prefs_custom_fg(), ACT_CUSTOM_FG) + px(18);
+            if (!prefs_colors_readable(prefs_custom_bg(), prefs_custom_fg())) {
+                const int is = px(36);
+                icon_draw(ICON_WARNING, mx(m, is), y, is, GFX_BLACK);
+                y += text_draw_simple(tr(S_COLORS_CLOSE_NOTE), FS.meta, TFONT_BOLD, mx(m + is + px(16), w - is - px(16)),
+                                      y, w - is - px(16), 2, align_start(), GFX_BLACK);
+                y += px(18);
+            }
         }
     }
     y += draw_check_row(y, tr(S_INVERT_PICTURES), prefs_invert_pictures(), ACT_INVERT_PICS, 0);
@@ -134,12 +141,13 @@ static void action(action_t a, int param)
     case ACT_CUSTOM_FG: {
         int bg = a == ACT_CUSTOM_BG ? levels[param & 3] : prefs_custom_bg();
         int fg = a == ACT_CUSTOM_FG ? levels[param & 3] : prefs_custom_fg();
-        if (!prefs_colors_readable(bg, fg)) {
-            ui_message(tr(S_COLORS_TOO_CLOSE));
+        if (prefs_set_custom_colors(bg, fg)) {
+            ui_message(tr(S_COLORS_SAME));
             break;
         }
-        prefs_set_custom_colors(bg, fg);
         apply(1);
+        if (!prefs_colors_readable(bg, fg))
+            ui_message(tr(S_COLORS_CLOSE_WARN)); /* applied all the same */
         break;
     }
     case ACT_INVERT_PICS:

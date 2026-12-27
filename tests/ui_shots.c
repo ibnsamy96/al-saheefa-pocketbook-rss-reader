@@ -1115,10 +1115,18 @@ static void run(lang_t lang)
     screen_display.action(ACT_CUSTOM_BG, 1);
     shot("appearance_custom");
     screen_display.action(ACT_CUSTOM_FG, 1); /* light gray on light gray: refused */
-    shot("appearance_too_close");
+    shot("appearance_same");
     ui_key(UIK_BACK);
     if (prefs_custom_fg() != 0)
-        fprintf(stderr, "display-check: FAIL unreadable colors accepted\n");
+        fprintf(stderr, "display-check: FAIL the same color twice accepted\n");
+    screen_display.action(ACT_CUSTOM_BG, 0);
+    screen_display.action(ACT_CUSTOM_FG, 1); /* light gray on white: close, applied with a warning */
+    shot("appearance_close_warning");
+    ui_key(UIK_BACK);
+    shot("appearance_close");
+    if (prefs_custom_bg() != 0xFF || prefs_custom_fg() != 0xCC)
+        fprintf(stderr, "display-check: FAIL close colors not applied\n");
+    screen_display.action(ACT_CUSTOM_FG, 3);
     screen_display.action(ACT_THEME, THEME_DARK);
     screen_display.action(ACT_READING_MODE, RM_EASY);
     shot("appearance_dark_easy");

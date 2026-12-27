@@ -607,7 +607,9 @@ Settings is a list of sections:
 - **Appearance**:
   - **Follow device** (the reader's own dark mode, where it has one), **Light**,
     **Dark**, or **Custom colors** (background and text: white, light gray, dark gray or
-    black; pairs too close to read are refused). Pictures keep their real tones;
+    black). Two close colors (white and light gray, or dark gray and black) are
+    applied with a warning that text may be hard to read; only the same color twice is
+    refused, since nothing would be visible). Pictures keep their real tones;
     **Invert pictures in dark mode** changes that.
   - **Reading mode**: **Standard**, **High contrast** (darker text), **Easy reading**
     (more space between letters, words and lines, no justification) or **Large print**.

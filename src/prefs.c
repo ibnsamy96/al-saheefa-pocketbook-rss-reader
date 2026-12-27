@@ -90,7 +90,7 @@ void prefs_load(const cJSON *root)
             if (!strcmp(m, theme_names[i]))
                 s_theme = (theme_mode_t)i;
         int bg = clampi(ji(t, "bg", 255), 0, 255), fg = clampi(ji(t, "fg", 0), 0, 255);
-        if (prefs_colors_readable(bg, fg)) {
+        if (bg != fg) { /* the same gray would hide everything */
             s_bg = bg;
             s_fg = fg;
         }
@@ -172,7 +172,7 @@ int prefs_custom_fg(void) { return s_fg; }
 int prefs_colors_readable(int bg, int fg) { return abs(bg - fg) >= 120; }
 int prefs_set_custom_colors(int bg, int fg)
 {
-    if (!prefs_colors_readable(bg, fg))
+    if (clampi(bg, 0, 255) == clampi(fg, 0, 255))
         return -1;
     s_bg = clampi(bg, 0, 255);
     s_fg = clampi(fg, 0, 255);
