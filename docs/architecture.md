@@ -113,8 +113,9 @@ Stored in `applications/rssreader/` (the folder next to the binary, found throug
   message instead of the tour.
 - The app saves the reading position and statistics on `EVT_BACKGROUND` too
   (`ui_app_background`), since the reader may be turned off while it is in the background.
-- If `sources.json` doesn't exist, the defaults (Al Jazeera, BBC News) are written. If
-  the user deletes them, they are not re-added.
+- If `sources.json` doesn't exist, the defaults (BBC News in Arabic, بي بي سي عربي, and
+  BBC News) are written. Up to 2.4.0 the Arabic default was Al Jazeera; readers that have
+  it keep it. If the user deletes them, they are not re-added.
 
 ## Sources
 

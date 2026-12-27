@@ -947,9 +947,7 @@ static void load_sources(void)
 static const struct {
     const char *name, *url;
 } default_sources[] = {
-    {"\xD8\xA7\xD9\x84\xD8\xAC\xD8\xB2\xD9\x8A\xD8\xB1\xD8\xA9 \xD9\x86\xD8\xAA", /* الجزيرة نت */
-     "https://www.aljazeera.net/aljazeerarss/a7c186be-1baa-4bd4-9d80-a84db769f779/"
-     "73d0e1b4-532f-45ef-b135-bfdff8b8cab9"},
+    {"بي بي سي عربي", "https://feeds.bbci.co.uk/arabic/rss.xml"},
     {"BBC News", "https://feeds.bbci.co.uk/news/rss.xml"},
 };
 

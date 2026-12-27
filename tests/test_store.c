@@ -217,7 +217,8 @@ static void test_defaults(const char *dir)
     CHECK(store_init(dir) == 0);
     CHECK(store_add_defaults_if_new() == 2);
     CHECK(store_source_count() == 2);
-    CHECK_STR(store_source(0)->name, "الجزيرة نت");
+    CHECK_STR(store_source(0)->name, "بي بي سي عربي");
+    CHECK_STR(store_source(0)->url, "https://feeds.bbci.co.uk/arabic/rss.xml");
     CHECK_STR(store_source(1)->url, "https://feeds.bbci.co.uk/news/rss.xml");
     CHECK(store_add_defaults_if_new() == 0); /* already saved */
     store_remove_source(1, 0);
