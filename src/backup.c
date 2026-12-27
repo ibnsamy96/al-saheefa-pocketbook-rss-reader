@@ -76,13 +76,16 @@ typedef struct {
     int err, no_space;
 } out_t;
 
+/* The file system is full, or the user's share of it. */
+static int no_space_errno(void) { return errno == ENOSPC || errno == EDQUOT; }
+
 static void put(out_t *o, const char *s, size_t n)
 {
     if (o->err || !n)
         return;
     if (fwrite(s, 1, n, o->f) != n) {
         o->err = 1;
-        o->no_space = errno == ENOSPC;
+        o->no_space = no_space_errno();
     }
 }
 
@@ -318,10 +321,12 @@ backup_result_t backup_write(const char *path, backup_info_t *info, backup_progr
 
     if (!o.err && (fflush(o.f) != 0 || fsync(fileno(o.f)) != 0)) {
         o.err = 1;
-        o.no_space = errno == ENOSPC;
+        o.no_space = no_space_errno();
     }
-    if (fclose(o.f) != 0)
+    if (fclose(o.f) != 0 && !o.err) {
         o.err = 1;
+        o.no_space = no_space_errno();
+    }
     if (o.err || rename(tmp, path) != 0) {
         unlink(tmp);
         if (o.no_space)
