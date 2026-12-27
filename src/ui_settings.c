@@ -124,11 +124,27 @@ static void draw_sources(int y)
     draw_nav_row(y, rh, ICON_TAG, tr(S_TAGS), tr(S_TAGS_D), ACT_TAGS, 0);
 }
 
+/* Device Library: two kinds of files, told apart. What you export (PDFs,
+ * books) is always in the reader's Library; the articles the app downloads
+ * when feeds are checked are hidden there unless the switch is on. */
 static void draw_library(int y)
 {
     const int m = px(48), w = ui_W - 2 * m;
-    y += draw_check_row(y, tr(S_LIBRARY_SHOW), store_library_visible(), ACT_LIBRARY_TOGGLE, 0);
-    y += px(10);
+    /* Exported: always shown, so an info block with a check mark, no switch. */
+    const int is = px(48), tx = m + is + px(28), tw = w - is - px(28);
+    y += px(18);
+    icon_draw(ICON_CHECK, mx(m, is), y + (text_line_height(FS.button) - is) / 2, is, GFX_BLACK);
+    y += text_draw_simple(tr(S_LIBRARY_PDFS), FS.button, TFONT_BOLD, mx(tx, tw), y, tw, 2, align_start(), GFX_BLACK);
+    y += px(4);
+    y += text_draw_simple(tr(S_LIBRARY_PDFS_D), FS.meta, TFONT_REGULAR, mx(tx, tw), y, tw, 3, align_start(),
+                          GFX_DARK);
+    y += px(30);
+    gfx_hline(mx(m, w), y, w, px(2), GFX_LIGHT);
+    y += px(8);
+    /* Downloaded: the switch. */
+    y += draw_check_row_desc(y, tr(S_LIBRARY_SHOW), tr(S_LIBRARY_DOWNLOADED_D), store_library_visible(),
+                             ACT_LIBRARY_TOGGLE, 0);
+    y += px(20);
     text_draw_simple(tr(S_LIBRARY_NOTE), FS.meta, TFONT_REGULAR, mx(m, w), y, w, 3, align_start(), GFX_DARK);
 }
 

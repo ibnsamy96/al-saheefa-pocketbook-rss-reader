@@ -636,11 +636,15 @@ Settings is a list of sections:
     downloads them. **Show** at the top of the headlines page lists them anyway. A muted
     word wins over a followed word.
   - **Tags**: the Tags page (see Tags above).
-- **Device Library**: downloaded articles stay inside the app and don't appear in the
-  reader's Library. Turn on **Show downloaded articles in the Library** to list them
-  there too. When you change this, the app asks the reader to update its Library. If
-  nothing changes after a few seconds, restart the reader, or connect it to a computer
-  and unplug it. Exported PDFs always appear in the Library.
+- **Device Library** tells two kinds of files apart:
+  - **Exported PDFs and books**, the files you make with Export or Make a book, are
+    always in the reader's Library, in the `Articles` folder.
+  - **Downloaded articles**, every article the app downloads when you check feeds, are
+    read inside the app and hidden from the Library. Turn on **Also show downloaded
+    articles** to list them there too.
+  When you change this, the app asks the reader to update its Library. If nothing
+  changes after a few seconds, restart the reader, or connect it to a computer and
+  unplug it.
 - **Backup**: everything in the app in one file, and bringing a backup back (see
   Backup and restore below). The row shows when the last backup was made.
 - **About & help** opens like a newspaper's masthead: the name in Arabic and English,
