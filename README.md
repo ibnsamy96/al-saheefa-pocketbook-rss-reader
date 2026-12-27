@@ -3,7 +3,7 @@
 **Al-Saheefa** (الصحيفة, said *as-sa-HEE-fa*: Arabic for "the newspaper") is a simple
 news reader (RSS and Atom) for the PocketBook 632 (Touch HD 3). It has full Arabic
 support, an Arabic or English interface, offline reading with all of an article's
-pictures, a headlines page to pick what to download, suggested words, search, filters,
+pictures, a headlines page to pick what to download, followed and muted words, search, filters,
 read marks, reading times, your choice of font, PDF export, a full backup in one file,
 and a QR code to open any article on your phone. Before version 2.0.0 it was called RSS Reader.
 
@@ -57,7 +57,7 @@ Settings → About & help → **What is Al-Saheefa?**
 | --- | --- | --- | --- |
 | <img src="screenshots/high-contrast-en.png" width="200"> | <img src="screenshots/zen-ar.png" width="200"> | <img src="screenshots/resumed-en.png" width="200"> | <img src="screenshots/list-marks-ar.png" width="200"> |
 
-| Stars filter | Excluded words | عناوين مستبعدة | Statistics |
+| Stars filter | Muted words | عناوين مكتومة | Statistics |
 | --- | --- | --- | --- |
 | <img src="screenshots/filters-stars-en.png" width="200"> | <img src="screenshots/excluded-en.png" width="200"> | <img src="screenshots/headlines-excluded-ar.png" width="200"> | <img src="screenshots/stats-en.png" width="200"> |
 
@@ -81,7 +81,7 @@ Settings → About & help → **What is Al-Saheefa?**
 | --- | --- | --- | --- |
 | <img src="screenshots/check-finished-ar.png" width="200"> | <img src="screenshots/headlines-en.png" width="200"> | <img src="screenshots/headlines-ar.png" width="200"> | <img src="screenshots/headlines-search-en.png" width="200"> |
 
-| Downloaded | Suggested words | الكلمات المقترحة | A source turned off |
+| Downloaded | Followed words | الكلمات المتابَعة | A source turned off |
 | --- | --- | --- | --- |
 | <img src="screenshots/refresh-finished-en.png" width="200"> | <img src="screenshots/keywords-en.png" width="200"> | <img src="screenshots/keywords-ar.png" width="200"> | <img src="screenshots/sources-off-en.png" width="200"> |
 
@@ -304,13 +304,12 @@ stays so you can see why, with **Show headlines**.
   and **Select all** at the top ticks everything shown.
 - Headlines you haven't seen before are marked **New** and come first in each source.
   Headlines you skip are shown again at the next check, as long as the feed has them.
-- **Suggested** headlines (they contain one of your suggested words, see Settings) have
-  a bar at the side, a star and a bold title. In "Highlight and tick" mode they start
-  ticked.
-- Headlines with one of your **excluded words** (see Settings) are hidden. A row at the
-  top says how many ("3 hidden by excluded words"), and **Show** lists them, grayed and
-  marked "Excluded". Select all and Download all leave them out. An excluded word wins
-  over a suggested one.
+- Headlines with one of your **followed words** (see Settings) stand out: a bar at the
+  side, a star and a bold title. With **Tick them for me** on, they start ticked.
+- Headlines with one of your **muted words** (see Settings) are hidden. A row at the
+  top says how many ("3 hidden by muted words"), and **Show** lists them, grayed and
+  marked "Muted". Select all and Download all leave them out. A muted word wins over a
+  followed one.
 - The magnifier searches the titles and summaries (the same spelling rules as the
   article search). The **×** next to it shows all of them again.
 - **Download selected** downloads the ticked articles, **Download all** every headline.
@@ -426,7 +425,7 @@ The chart icon at the top of the list (or Settings → **Statistics**) shows fou
 - **Time**: minutes read in the last 14 days and the last 12 weeks.
 - **Sources**: per source, articles read of saved, and time spent.
 - **Habits**: when you read (by hour and weekday), articles opened and finished,
-  downloads per week, and how many suggested headlines you downloaded.
+  downloads per week, and how many headlines with followed words you downloaded.
 
 Time counts only while an article is on screen, and one page counts at most five
 minutes, so a reader left on doesn't inflate it.
@@ -623,15 +622,16 @@ Settings is a list of sections:
 - **Statistics**: see above.
 - **Sources and words**:
   - **Manage sources**: your sources, and the only way to add new ones.
-  - **Suggested words**: words you care about, for example a team, a city or a topic.
-    A headline whose title contains one is suggested on the headlines page. Case,
-    Arabic letter forms and diacritics don't matter. **Add word** uses the reader's
-    keyboard, and the **×** on a word removes it. Choose how suggestions show; each
-    choice has an example on the page:
-    - **Highlight only**: suggested headlines stand out, and you tick them yourself.
-    - **Highlight and tick**: they stand out and start ticked, ready to download.
-  - **Excluded words**: the reverse. Headlines with one of these words are hidden on
-    the headlines page and never downloaded with Download all.
+  - **Followed words** (called Suggested words up to 2.4.0): words you care about, for
+    example a team, a city or a topic. A headline whose title contains one stands out
+    on the headlines page. Case, Arabic letter forms and diacritics don't matter.
+    **Add word** uses the reader's keyboard, and the **×** on a word removes it. Turn on
+    **Tick them for me** to have those headlines start ticked, ready to download; the
+    example headline under it shows how they look.
+  - **Muted words** (called Excluded words up to 2.4.0): the reverse. Headlines with
+    one of these words are hidden on the headlines page, so Download all never
+    downloads them. **Show** at the top of the headlines page lists them anyway. A muted
+    word wins over a followed word.
   - **Tags**: the Tags page (see Tags above).
 - **Device Library**: downloaded articles stay inside the app and don't appear in the
   reader's Library. Turn on **Show downloaded articles in the Library** to list them

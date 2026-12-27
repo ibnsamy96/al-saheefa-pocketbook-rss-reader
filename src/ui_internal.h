@@ -275,6 +275,9 @@ int tile_height_1(void);
 int draw_segmented(int y, const str_id *names, int n, int cur, action_t act);
 /* A labelled checkbox row (logical margins m); returns its height. */
 int draw_check_row(int y, const char *label, int checked, action_t action, int param);
+/* A check row with a bold label and a gray description under it (up to 3
+ * lines); returns its height. */
+int draw_check_row_desc(int y, const char *label, const char *desc, int checked, action_t action, int param);
 /* Square checkbox at physical x, y with side s. */
 void draw_checkbox(int x, int y, int s, int checked);
 /* An On/Off switch at screen position x (already mirrored by the caller). */

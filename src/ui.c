@@ -545,6 +545,22 @@ int draw_check_row(int y, const char *label, int checked, action_t action, int p
     return rh;
 }
 
+int draw_check_row_desc(int y, const char *label, const char *desc, int checked, action_t action, int param)
+{
+    const int m = px(48), box = px(56), w = ui_W - 2 * m, tx = m + box + px(28), tw = w - box - px(28);
+    int ty = y + px(18);
+    ty += text_draw_simple(label, FS.button, TFONT_BOLD, mx(tx, tw), ty, tw, 2, align_start(), GFX_BLACK);
+    if (desc && *desc) {
+        ty += px(4);
+        ty += text_draw_simple(desc, FS.meta, TFONT_REGULAR, mx(tx, tw), ty, tw, 3, align_start(), GFX_DARK);
+    }
+    int rh = ty + px(18) - y;
+    int lh = text_line_height(FS.button);
+    draw_checkbox(mx(m, box), y + px(18) + (lh - box) / 2, box, checked);
+    hit_add(0, y, ui_W, rh, action, param);
+    return rh;
+}
+
 void draw_checkbox(int x, int y, int s, int checked)
 {
     int b = px(3) > 2 ? px(3) : 2;

@@ -53,8 +53,8 @@ and PC tools that render the same screens to PNG.
 | `src/ui_export.c` | PDF export screen: templates, themes, font, preview; also a book's article pages (Done instead of Export) |
 | `src/ui_book.c` | Make a book: the name (typed or suggested), the cover cards, the article pages, Make book with progress |
 | `src/ui_refresh.c` | Check feeds overlay (checking or downloading): worker thread, timer, per-line partial updates, cancel; owns the headlines of the last check |
-| `src/ui_headlines.c` | headlines page: groups per source, ticks, search, Download selected/all; the shared headline row (also drawn as examples on the suggested-words page) |
-| `src/ui_keywords.c` | suggested words: word chips, Add word, the two modes with example headlines |
+| `src/ui_headlines.c` | headlines page: groups per source, ticks, search, Download selected/all; the shared headline row (also drawn as the example on the followed-words page) |
+| `src/ui_keywords.c` | followed words (the suggested words, `KW_SUGGEST`) and muted words (`KW_EXCLUDE`): word chips, Add word; for followed words the Tick them for me check row (`suggest` tick or highlight) with an example headline |
 | `src/ui_report.c` | "Debug report" screen shown by `rssreader.app --report-saved <file>` (run by rssreader-debug.app) |
 | `src/ui_filters.c` | filter panel over the home list (read status, sources, Reset/Apply); the list shows a view of the store indices that pass `store_article_matches` |
 | `src/ui_guide.c` | guide overlay: callouts pointing at the screens' real tap areas (`hit_rect`) over a faded screen; the first-start tour (opening with a welcome card that shows the name) and the "What's new" card |

@@ -95,9 +95,11 @@
     Check feeds again: they are offered again without the tag. Tick a source's gray row:
     all of it is ticked. Search a word: only matching headlines show, and Select all
     ticks only those. Back with ticks asks first.
-28. **Suggested words**: add a word in Settings → Suggested words that appears in a
-    current headline. Check feeds: it has the bar, star and bold title. Switch to
-    "Highlight and tick": it starts ticked.
+28. **Followed and muted words**: add a word in Settings → Followed words that appears
+    in a current headline. Check feeds: it has the bar, star and bold title. Turn on
+    "Tick them for me": it starts ticked, as the example on the page shows. Mute a word of
+    another headline: it is hidden, the top row says "1 hidden by muted words", and Show
+    lists it marked "Muted".
 29. **Turn a source off**: tap its switch in Manage sources. It turns gray with "Off",
     Check feeds skips it, its articles stay, and the funnel panel marks it "turned off".
 30. **Update cleanup**: after updating from 1.7.x, `applications/rssreader/` has no
