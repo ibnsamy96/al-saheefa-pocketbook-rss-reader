@@ -790,7 +790,7 @@ static const screen_t *screens[SCR_COUNT] = {&screen_list, &screen_article, &scr
                                              &screen_note, &screen_notes, &screen_notes_export,
                                              &screen_tags, &screen_tag_articles, &screen_tag_edit, &screen_tag_pick,
                                              &screen_licenses, &screen_license, &screen_story, &screen_pdf_page,
-                                             &screen_book};
+                                             &screen_book, &screen_lang_first};
 static screen_id stack[16];
 static int depth = 1; /* stack[0] = SCR_LIST */
 
@@ -894,6 +894,23 @@ void ui_init(void)
 }
 
 void ui_redraw_full(void) { ui_refresh_screen(1); }
+
+void ui_draw_splash(void)
+{
+    ui_W = gfx_width();
+    ui_H = gfx_height();
+    ui_apply_theme();
+    gfx_reset_clip();
+    gfx_clear(GFX_WHITE);
+    /* The interface language's name first, large; a rule; the other one. */
+    brand_name_t first = store_lang() == LANG_AR ? BRAND_NAME_AR : BRAND_NAME_EN;
+    brand_name_t second = first == BRAND_NAME_AR ? BRAND_NAME_EN : BRAND_NAME_AR;
+    const int mid = ui_H / 2 - px(40), w = px(360);
+    brand_draw_middle(first, px(140), 0, mid - px(150), ui_W, TALIGN_CENTER, GFX_BLACK);
+    gfx_hline((ui_W - w) / 2, mid, w, px(3), GFX_BLACK);
+    brand_draw_middle(second, px(70), 0, mid + px(100), ui_W, TALIGN_CENTER, GFX_BLACK);
+    gfx_update_all(1);
+}
 
 void ui_apply_font_and_language(void)
 {
@@ -1131,6 +1148,10 @@ void ui_key(ui_key_t key)
     if (settings_update_active()) {
         if (key == UIK_BACK || key == UIK_MENU)
             settings_update_cancel(); /* the keys do what Cancel does */
+        return;
+    }
+    if (ui_current() == SCR_LANG_FIRST && (key == UIK_BACK || key == UIK_MENU)) {
+        lang_first_choose(LANG_EN); /* the keys keep English */
         return;
     }
     if (ui_current() == SCR_REPORT && (key == UIK_BACK || key == UIK_MENU)) {

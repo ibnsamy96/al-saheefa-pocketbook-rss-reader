@@ -44,6 +44,7 @@ typedef enum {
     SCR_STORY,        /* About > What is Al-Saheefa?, in pages */
     SCR_PDF_PAGE,     /* PDF export: header, footer and highlights */
     SCR_BOOK,         /* select mode: the chosen articles as a PDF book */
+    SCR_LANG_FIRST,   /* the first start: choose the language, then the tour */
     SCR_COUNT
 } screen_id;
 
@@ -180,6 +181,7 @@ typedef enum {
     ACT_PDF_HL,          /* param: PDF_HL_* */
     ACT_MAKE_BOOK,       /* select mode: the chosen articles as a book */
     ACT_BOOK_START, /* home: tick articles for a book */
+    ACT_LANG_FIRST, /* first start: param lang_t */
     ACT_BOOK_NAME,       /* the book's name: the keyboard */
     ACT_BOOK_SUGGEST,    /* param: a suggested name */
     ACT_BOOK_COVER,      /* param: COVER_* */
@@ -369,7 +371,7 @@ void keywords_open(int kind);
 extern const screen_t screen_section, screen_display, screen_reading, screen_stats;
 void stats_open(void);
 extern const screen_t screen_list, screen_article, screen_sources, screen_settings, screen_edit, screen_add_sources,
-    screen_files, screen_fonts, screen_font_help, screen_search, screen_share, screen_export, screen_report, screen_keywords, screen_headlines;
+    screen_files, screen_fonts, screen_font_help, screen_search, screen_share, screen_export, screen_report, screen_keywords, screen_headlines, screen_lang_first;
 extern const screen_t screen_licenses, screen_license, screen_story, screen_pdf_page, screen_book;
 /* Licenses: how many there are, and the pages of the one shown (0 when its file is missing). */
 int licenses_count(void);
@@ -509,6 +511,10 @@ void guide_key(int forward, int back);
 void guide_close(void);
 /* The first-start tour (also Settings → How to use). */
 void guide_start_tour(void);
+/* The tour with its welcome page (the first start). */
+void guide_start_welcome(void);
+/* First start: the language chosen (or English with the Back key). */
+void lang_first_choose(lang_t lang);
 /* The "What's new" card for versions after since, up to current. Returns 0
  * if there is nothing to show. */
 int guide_start_whatsnew(const char *since, const char *current);

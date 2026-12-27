@@ -5,6 +5,7 @@
  * Callouts point at the tap areas the screen registers while drawing
  * (hit_rect), so they follow the real layout in both directions. */
 #include "brand.h"
+#include "fonts.h"
 #include "store.h"
 #include "ui_internal.h"
 #include "update.h"
@@ -108,6 +109,7 @@ static void start_tour(int welcome)
 }
 
 void guide_start_tour(void) { start_tour(0); }
+void guide_start_welcome(void) { start_tour(1); }
 
 int guide_start_whatsnew(const char *since, const char *current)
 {
@@ -137,7 +139,9 @@ void guide_on_start(void)
     snprintf(since, sizeof(since), "%s", last);
     store_set_last_version(APP_VERSION);
     store_save_settings();
-    if (fresh)
+    if (fresh && fonts_arabic_ok())
+        ui_goto(SCR_LANG_FIRST); /* the language first, then the tour */
+    else if (fresh)
         start_tour(1);
     else if (older)
         guide_start_whatsnew(since, APP_VERSION);

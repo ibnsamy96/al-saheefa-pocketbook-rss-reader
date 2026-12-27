@@ -22,6 +22,10 @@ void ui_app_background(void);
 void ui_app_foreground(void);
 /* Redraws the current screen with a full e-ink refresh. */
 void ui_redraw_full(void);
+/* The splash: the app's two names, alone on the screen, in the saved theme
+ * (it can be drawn before the fonts are scanned: the names have their own
+ * fonts). */
+void ui_draw_splash(void);
 /* Called once at start, after ui_init: the guide on a fresh install, or
  * What's new after an update (shown on the next redraw). */
 void guide_on_start(void);

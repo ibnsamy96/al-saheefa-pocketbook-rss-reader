@@ -66,7 +66,7 @@
     appear after a few seconds (the app asks the reader to scan the Library, item 43).
     Turn it off again: they disappear. Articles still open with their pictures in the app either way.
 20. **Guide**: on a fresh install (no `applications/rssreader/settings.json`, no
-    articles) the guide opens by itself: a welcome card with the name (Al-Saheefa and
+    articles) the guide opens by itself after the language question (item 55): a welcome card with the name (Al-Saheefa and
     الصحيفة, in their fonts) and Skip, then the buttons, then a card. After the first download,
     Settings → **How to use** shows 4 steps whose boxes point at the real buttons; tap
     anywhere, the page keys or swipe to go on; Back or Skip closes it. It doesn't open
@@ -208,6 +208,14 @@
     into the main folder and restore it: everything is there. Cut the file short on a
     computer, copy it back and restore it: "damaged or incomplete", and nothing changes.
     **Add → Import a JSON file** lists the backup too and adds only its sources.
+54. **Splash**: open the app: its two names show alone, in the saved theme and with the
+    interface language's name first, for about a second, then the list. Open
+    `rssreader-debug.app`'s report screen: no splash before it.
+55. **First start**: on a fresh install (move `applications/rssreader/settings.json`
+    and `articles/` away) open the app: after the splash it asks the language, with the
+    reader's language filled. Choose العربية: the
+    guide runs in Arabic, and Settings → Interface language says Arabic. Again with the
+    Back key: English.
 
 ## Debugging
 

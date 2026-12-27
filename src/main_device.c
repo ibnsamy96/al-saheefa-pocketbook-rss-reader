@@ -23,6 +23,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 
 static char data_dir[1024];
@@ -156,6 +157,8 @@ void platform_exit(void) { CloseApp(); }
  * the candidates so this can be checked on a reader. */
 static int panel_invert = -1; /* set by EVT_PANEL_SETREADINGMODE_INVERT */
 
+const char *platform_reader_lang(void) { return currentLang(); }
+
 int platform_device_dark(void)
 {
     if (panel_invert >= 0)
@@ -205,6 +208,7 @@ static void show_init_error(void)
 }
 
 static const char *report_path; /* --report-saved <file> */
+#define SPLASH_MS 1200 /* the app's names alone on screen, at least this long */
 #define REPORT_SHOWN_MARK "/tmp/rssreader-report-shown" /* checked by rssreader-debug.app */
 
 static int init_app(void)
@@ -219,6 +223,19 @@ static int init_app(void)
         return -1;
     }
     store_add_defaults_if_new();
+    /* The app's name has its own two fonts (not reading fonts), so the
+     * splash can show it at once, while the reader's fonts are scanned. */
+    struct timespec splash_at = {0, 0};
+    {
+        char bdir[1100];
+        snprintf(bdir, sizeof(bdir), "%s/fonts/brand", data_dir);
+        if (brand_load(bdir))
+            fprintf(stderr, "rssreader: the name's fonts are missing in %s, using the bold font\n", bdir);
+        else if (!report_path) {
+            ui_draw_splash();
+            clock_gettime(CLOCK_MONOTONIC, &splash_at);
+        }
+    }
     /* The app's own font first: Automatic uses it, and it draws any letter
      * the chosen font lacks. Then the reader's fonts, to choose from: the
      * folder users copy fonts into (also used by the reader's book app), the
@@ -250,13 +267,6 @@ static int init_app(void)
                 applabel_result_name(r), now ? now : "-");
     }
     {
-        /* The app's name has its own two fonts (not reading fonts). */
-        char bdir[1100];
-        snprintf(bdir, sizeof(bdir), "%s/fonts/brand", data_dir);
-        if (brand_load(bdir))
-            fprintf(stderr, "rssreader: the name's fonts are missing in %s, using the bold font\n", bdir);
-    }
-    {
         const font_family_t *fb = fonts_fallback(), *am = fonts_auto_main();
         fprintf(stderr, "rssreader: fonts: %d found, fallback %s, automatic main %s, Arabic %s\n",
                 fonts_count() - 1, fb ? fb->regular : "-", am ? am->regular : "(fallback)",
@@ -268,6 +278,14 @@ static int init_app(void)
     char ca[1100];
     snprintf(ca, sizeof(ca), "%s/cacert.pem", data_dir);
     net_init(ca);
+    if (splash_at.tv_sec || splash_at.tv_nsec) {
+        /* The splash stays at least SPLASH_MS, however fast loading was. */
+        struct timespec t;
+        clock_gettime(CLOCK_MONOTONIC, &t);
+        long ms = (long)(t.tv_sec - splash_at.tv_sec) * 1000 + (t.tv_nsec - splash_at.tv_nsec) / 1000000;
+        if (ms >= 0 && ms < SPLASH_MS)
+            usleep((useconds_t)(SPLASH_MS - ms) * 1000);
+    }
     ui_init();
     if (report_path) {
         ui_show_report(report_path); /* only this screen (rssreader-debug.app) */

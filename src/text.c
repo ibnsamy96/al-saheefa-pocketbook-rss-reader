@@ -514,6 +514,8 @@ int text_ascent(int size)
     int best = 0;
     for (int r = 0; r < 2; r++) {
         FT_Face f = fonts[fid_of(r ? fallback_role : primary_role, TFONT_REGULAR)].ft;
+        if (!f) /* not loaded yet: the splash draws the name before the fonts */
+            continue;
         int v = (int)ceil((double)f->ascender * size / f->units_per_EM);
         if (v > best)
             best = v;
@@ -526,6 +528,8 @@ static int descent(int size)
     int best = 0;
     for (int r = 0; r < 2; r++) {
         FT_Face f = fonts[fid_of(r ? fallback_role : primary_role, TFONT_REGULAR)].ft;
+        if (!f)
+            continue;
         int v = (int)ceil((double)-f->descender * size / f->units_per_EM);
         if (v > best)
             best = v;

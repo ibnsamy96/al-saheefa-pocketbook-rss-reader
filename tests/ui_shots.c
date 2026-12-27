@@ -78,6 +78,8 @@ int platform_library_scan(void) { library_scans++; return 0; }
 void platform_exit(void) { exit_requested = 1; }
 static int device_dark;
 int platform_device_dark(void) { return device_dark; }
+static const char *reader_lang = "en";
+const char *platform_reader_lang(void) { return reader_lang; }
 
 static const char *out_dir;
 static int shot_no;
@@ -2158,9 +2160,28 @@ int main(int argc, char **argv)
         ui_open_screen(SCR_LIST);
         shot_no = 310;
         shot("empty");
-        /* First start with no data: the short tour (buttons, then a card). */
+        /* The splash, in the saved language. */
+        store_set_lang((lang_t)l);
+        ui_draw_splash();
+        shot("splash");
+        ui_init();
+        ui_open_screen(SCR_LIST);
+        /* First start with no data: the language, then the short tour
+         * (buttons, then a card). The reader's language is the filled one. */
+        reader_lang = l ? "ar" : "en";
+        store_set_lang(LANG_EN);
         store_set_last_version("");
         guide_on_start();
+        if (ui_current() != SCR_LANG_FIRST || guide_active())
+            fprintf(stderr, "lang-check: FAIL a fresh start did not ask the language first\n");
+        ui_refresh_screen(1);
+        shot("lang_first");
+        if (l == LANG_EN)
+            ui_key(UIK_BACK); /* the Back key keeps English */
+        else
+            screen_lang_first.action(ACT_LANG_FIRST, LANG_AR);
+        if (store_lang() != (lang_t)l || i18n_lang() != (lang_t)l || ui_current() != SCR_LIST)
+            fprintf(stderr, "lang-check: FAIL the language chosen was not kept (%d)\n", (int)store_lang());
         if (guide_steps() != 4)
             fprintf(stderr, "guide-check: FAIL fresh start gave %d steps\n", guide_steps());
         ui_refresh_screen(1);

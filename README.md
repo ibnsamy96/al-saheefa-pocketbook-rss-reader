@@ -186,8 +186,13 @@ To uninstall, delete `rssreader.app`, the `rssreader` folder and, if you install
 The app starts with two feeds: **بي بي سي عربي** (BBC News in Arabic) and **BBC News** (English).
 Tap **Check feeds** to see their headlines and download the ones you want.
 
-On the first start a short guide points at each button. Tap anywhere to go on, or
-**Skip**. See it again any time in Settings → **How to use**. After an update, the
+The app opens with its name alone on the screen for a moment, in Arabic and English,
+while it loads.
+
+On the first start it asks for your language, in English and Arabic: **English** or
+**العربية** (the reader's own language is the filled button; the Back key keeps
+English). You can change it later in Settings. Then a short guide points at each
+button. Tap anywhere to go on, or **Skip**. See it again any time in Settings → **How to use**. After an update, the
 first start shows what's new in that version, once.
 
 ### News list

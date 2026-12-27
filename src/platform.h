@@ -35,5 +35,7 @@ void platform_exit(void);
 /* 1 if the reader's own settings ask for a dark (inverted) screen; 0 when
  * it has no such setting. */
 int platform_device_dark(void);
+/* The reader's own interface language code ("en", "ar", "de"...), or NULL. */
+const char *platform_reader_lang(void);
 
 #endif
