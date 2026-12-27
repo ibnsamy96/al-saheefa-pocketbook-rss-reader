@@ -23,7 +23,20 @@ typedef struct {
     int64_t finished_at;
 } art_t;
 
+/* A source with reading recorded: its last known name, and the totals of
+ * its articles that left the article log (the cap), so the totals of a
+ * source never shrink, even after its articles or the source are removed. */
+typedef struct {
+    char *url, *name;
+    int sec, finished, words, fin_sec, timed;
+} src_t;
+
 static day_t *s_days;
+static src_t *s_srcs;
+static int s_nsrcs;
+static char s_long_id[17]; /* the longest finished article, kept when it is deleted */
+static char *s_long_title;
+static int s_long_words;
 static int s_ndays;
 static art_t *s_arts;
 static int s_narts;
@@ -94,6 +107,43 @@ static day_t *day_for(int key)
     return &s_days[pos];
 }
 
+static src_t *src_for(const char *url, int create)
+{
+    if (!url || !*url)
+        return NULL;
+    for (int i = 0; i < s_nsrcs; i++)
+        if (!strcmp(s_srcs[i].url, url))
+            return &s_srcs[i];
+    if (!create)
+        return NULL;
+    src_t *ns = realloc(s_srcs, sizeof(src_t) * (size_t)(s_nsrcs + 1));
+    if (!ns)
+        return NULL;
+    s_srcs = ns;
+    src_t *x = &s_srcs[s_nsrcs];
+    memset(x, 0, sizeof(*x));
+    x->url = xstrdup(url);
+    if (!x->url)
+        return NULL;
+    s_nsrcs++;
+    return x;
+}
+
+/* An article leaves the log: its numbers go into its source's totals. */
+static void fold(const art_t *a)
+{
+    src_t *x = src_for(a->src, 1);
+    if (!x)
+        return;
+    x->sec += a->sec;
+    x->timed += a->sec > 0;
+    if (a->finished_at) {
+        x->finished++;
+        x->words += a->words;
+        x->fin_sec += a->sec;
+    }
+}
+
 static art_t *art_for(const char *id, const char *src)
 {
     if (!id)
@@ -102,6 +152,7 @@ static art_t *art_for(const char *id, const char *src)
         if (!strcmp(s_arts[i].id, id))
             return &s_arts[i];
     if (s_narts >= MAX_ARTS) {
+        fold(&s_arts[0]);
         free(s_arts[0].src);
         memmove(s_arts, s_arts + 1, sizeof(art_t) * (size_t)(s_narts - 1));
         s_narts--;
@@ -114,6 +165,7 @@ static art_t *art_for(const char *id, const char *src)
     memset(a, 0, sizeof(*a));
     snprintf(a->id, sizeof(a->id), "%s", id);
     a->src = xstrdup(src ? src : "");
+    src_for(src, 1);
     return a;
 }
 
@@ -127,6 +179,17 @@ void stats_clear(void)
     free(s_arts);
     s_arts = NULL;
     s_narts = 0;
+    for (int i = 0; i < s_nsrcs; i++) {
+        free(s_srcs[i].url);
+        free(s_srcs[i].name);
+    }
+    free(s_srcs);
+    s_srcs = NULL;
+    s_nsrcs = 0;
+    s_long_id[0] = 0;
+    free(s_long_title);
+    s_long_title = NULL;
+    s_long_words = 0;
     memset(s_hours, 0, sizeof(s_hours));
     memset(s_wdays, 0, sizeof(s_wdays));
     s_deleted = 0;
@@ -173,6 +236,38 @@ void stats_load(void)
         a->words = ji(it, "words");
         const cJSON *f = cJSON_GetObjectItemCaseSensitive(it, "finished_at");
         a->finished_at = cJSON_IsNumber(f) ? (int64_t)f->valuedouble : 0;
+    }
+    cJSON_ArrayForEach(it, cJSON_GetObjectItemCaseSensitive(root, "sources"))
+    {
+        const cJSON *u = cJSON_GetObjectItemCaseSensitive(it, "url");
+        const cJSON *nm = cJSON_GetObjectItemCaseSensitive(it, "name");
+        src_t *x = cJSON_IsString(u) ? src_for(u->valuestring, 1) : NULL;
+        if (!x)
+            continue;
+        if (cJSON_IsString(nm) && *nm->valuestring) {
+            free(x->name);
+            x->name = xstrdup(nm->valuestring);
+        }
+        x->sec = ji(it, "sec");
+        x->finished = ji(it, "finished");
+        x->words = ji(it, "words");
+        x->fin_sec = ji(it, "fin_sec");
+        x->timed = ji(it, "timed");
+    }
+    const cJSON *lg = cJSON_GetObjectItemCaseSensitive(root, "longest");
+    const cJSON *lid = cJSON_GetObjectItemCaseSensitive(lg, "id");
+    const cJSON *lt = cJSON_GetObjectItemCaseSensitive(lg, "title");
+    if (cJSON_IsString(lid) && strlen(lid->valuestring) == 16) {
+        snprintf(s_long_id, sizeof(s_long_id), "%s", lid->valuestring);
+        s_long_words = ji(lg, "words");
+        s_long_title = cJSON_IsString(lt) && *lt->valuestring ? xstrdup(lt->valuestring) : NULL;
+    } else {
+        /* Up to 2.4.0: the longest of the log, its title from the article. */
+        for (int i = 0; i < s_narts; i++)
+            if (s_arts[i].finished_at && s_arts[i].words > s_long_words) {
+                s_long_words = s_arts[i].words;
+                memcpy(s_long_id, s_arts[i].id, 17);
+            }
     }
     int k = 0;
     cJSON_ArrayForEach(it, cJSON_GetObjectItemCaseSensitive(root, "hours"))
@@ -226,6 +321,32 @@ int stats_save(void)
             cJSON_AddNumberToObject(o, "finished_at", (double)a->finished_at);
         cJSON_AddItemToArray(arts, o);
     }
+    cJSON *srcs = cJSON_AddArrayToObject(root, "sources");
+    for (int i = 0; i < s_nsrcs; i++) {
+        const src_t *x = &s_srcs[i];
+        cJSON *o = cJSON_CreateObject();
+        cJSON_AddStringToObject(o, "url", x->url);
+        if (x->name)
+            cJSON_AddStringToObject(o, "name", x->name);
+        if (x->sec)
+            cJSON_AddNumberToObject(o, "sec", x->sec);
+        if (x->finished)
+            cJSON_AddNumberToObject(o, "finished", x->finished);
+        if (x->words)
+            cJSON_AddNumberToObject(o, "words", x->words);
+        if (x->fin_sec)
+            cJSON_AddNumberToObject(o, "fin_sec", x->fin_sec);
+        if (x->timed)
+            cJSON_AddNumberToObject(o, "timed", x->timed);
+        cJSON_AddItemToArray(srcs, o);
+    }
+    if (s_long_id[0]) {
+        cJSON *lg = cJSON_AddObjectToObject(root, "longest");
+        cJSON_AddStringToObject(lg, "id", s_long_id);
+        if (s_long_title)
+            cJSON_AddStringToObject(lg, "title", s_long_title);
+        cJSON_AddNumberToObject(lg, "words", s_long_words);
+    }
     cJSON_AddItemToObject(root, "hours", cJSON_CreateIntArray(s_hours, 24));
     cJSON_AddItemToObject(root, "weekdays", cJSON_CreateIntArray(s_wdays, 7));
     cJSON_AddNumberToObject(root, "deleted", s_deleted);
@@ -254,7 +375,18 @@ void stats_page_view(const char *article_id, const char *source_url, int seconds
         a->sec += seconds;
 }
 
-void stats_opened(const char *article_id, const char *source_url, time_t now)
+void stats_source_name(const char *url, const char *name)
+{
+    if (!name || !*name)
+        return;
+    src_t *x = src_for(url, 0);
+    if (!x || (x->name && !strcmp(x->name, name)))
+        return;
+    free(x->name);
+    x->name = xstrdup(name);
+}
+
+void stats_opened(const char *article_id, const char *source_url, const char *source_name, time_t now)
 {
     day_t *d = day_for(day_key(now));
     if (d)
@@ -262,15 +394,22 @@ void stats_opened(const char *article_id, const char *source_url, time_t now)
     art_t *a = art_for(article_id, source_url);
     if (a)
         a->opened++;
+    stats_source_name(source_url, source_name);
 }
 
-void stats_finished(const char *article_id, const char *source_url, int words, time_t now)
+void stats_finished(const char *article_id, const char *source_url, const char *title, int words, time_t now)
 {
     art_t *a = art_for(article_id, source_url);
     if (!a || a->finished_at)
         return;
     a->finished_at = (int64_t)now;
     a->words = words > 0 ? words : 0;
+    if (a->words > s_long_words) {
+        s_long_words = a->words;
+        memcpy(s_long_id, a->id, 17);
+        free(s_long_title);
+        s_long_title = title && *title ? xstrdup(title) : NULL;
+    }
     day_t *d = day_for(day_key(now));
     if (d)
         d->finished++;
@@ -278,12 +417,17 @@ void stats_finished(const char *article_id, const char *source_url, int words, t
 
 void stats_downloaded(int n, int suggested, time_t now)
 {
-    if (n <= 0)
+    if (n == 0)
         return;
     day_t *d = day_for(day_key(now));
     if (d) {
+        /* Negative: a stopped download's articles were removed. */
         d->downloaded += n;
-        d->suggested += suggested > 0 ? suggested : 0;
+        d->suggested += suggested;
+        if (d->downloaded < 0)
+            d->downloaded = 0;
+        if (d->suggested < 0)
+            d->suggested = 0;
     }
 }
 
@@ -299,7 +443,8 @@ int stats_article_seconds(const char *id)
 
 int stats_source_seconds(const char *src)
 {
-    int t = 0;
+    const src_t *x = src_for(src, 0);
+    int t = x ? x->sec : 0;
     for (int i = 0; src && i < s_narts; i++)
         if (!strcmp(s_arts[i].src, src))
             t += s_arts[i].sec;
@@ -308,7 +453,8 @@ int stats_source_seconds(const char *src)
 
 int stats_source_finished(const char *src)
 {
-    int n = 0;
+    const src_t *x = src_for(src, 0);
+    int n = x ? x->finished : 0;
     for (int i = 0; src && i < s_narts; i++)
         n += !strcmp(s_arts[i].src, src) && s_arts[i].finished_at;
     return n;
@@ -355,17 +501,23 @@ void stats_compute(stats_summary_t *s, time_t now)
         s->finished++;
         s->words_read += a->words;
         fin_sec += a->sec;
-        if (a->words > s->longest_words) {
-            s->longest_words = a->words;
-            memcpy(s->longest_id, a->id, 17);
-        }
     }
+    int with_time = 0;
+    int64_t art_sec = 0;
+    for (int i = 0; i < s_nsrcs; i++) { /* articles that left the log */
+        s->finished += s_srcs[i].finished;
+        s->words_read += s_srcs[i].words;
+        fin_sec += s_srcs[i].fin_sec;
+        with_time += s_srcs[i].timed;
+        art_sec += s_srcs[i].sec;
+    }
+    memcpy(s->longest_id, s_long_id, 17);
+    s->longest_title = s_long_title;
+    s->longest_words = s_long_words;
     if (fin_sec >= 60 && s->words_read > 0)
         s->wpm = (int)(s->words_read * 60 / fin_sec);
     if (s->reading_days)
         s->avg_day_sec = (int)(s->total_sec / s->reading_days);
-    int with_time = 0;
-    int64_t art_sec = 0;
     for (int i = 0; i < s_narts; i++)
         if (s_arts[i].sec > 0) {
             with_time++;
@@ -376,4 +528,12 @@ void stats_compute(stats_summary_t *s, time_t now)
     memcpy(s->hours, s_hours, sizeof(s_hours));
     memcpy(s->weekdays, s_wdays, sizeof(s_wdays));
     s->deleted = s_deleted;
+}
+
+int stats_source_count(void) { return s_nsrcs; }
+const char *stats_source_url(int i) { return i >= 0 && i < s_nsrcs ? s_srcs[i].url : NULL; }
+const char *stats_source_label(const char *url)
+{
+    const src_t *x = src_for(url, 0);
+    return x ? x->name : NULL;
 }

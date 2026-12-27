@@ -821,6 +821,7 @@ src_result store_update_source(int i, const char *name, const char *url)
     free(s->url);
     s->name = nm;
     s->url = u;
+    stats_source_name(u, nm);
     return SRC_ADDED;
 }
 
@@ -893,6 +894,7 @@ void store_remove_source(int i, int keep_articles)
 {
     if (i < 0 || i >= s_nsources)
         return;
+    stats_source_name(s_sources[i].url, s_sources[i].name); /* its statistics stay */
     if (keep_articles) {
         for (int k = 0; k < s_narticles; k++)
             if (strcmp(s_articles[k].source_url, s_sources[i].url) == 0)

@@ -403,7 +403,7 @@ static const char *const strings_en[S_COUNT] = {
     [S_ST_AVG_ARTICLE] = "Per article",
     [S_ST_DAYS] = "Days with reading",
     [S_ST_SRC_LINE] = "%s · %d finished · %d of %d saved read",
-    [S_ST_SRC_INTRO] = "Bars show the time spent on each source.",
+    [S_ST_SRC_INTRO] = "Bars show the time spent on each source, removed sources included.",
     [S_ST_BY_HOUR] = "By hour of the day, in minutes",
     [S_ST_BY_WEEKDAY] = "By day of the week, in minutes",
     [S_ST_OPENED] = "Opened",
@@ -667,6 +667,9 @@ static const char *const strings_en[S_COUNT] = {
     [S_CHOSEN_N] = "Chosen: %d",
     [S_BOOK_NO_ARTICLES] = "There are no articles for a book yet. Check feeds and download some first.",
     [S_GUIDE_BOOK] = "Make a book: tick articles, then Next, for a PDF to read like a book.",
+    [S_ST_SRC_REMOVED] = "%s · %d finished · Removed source",
+    [S_ST_DL_IN_ALL] = "%d in all",
+    [S_ST_READ_IN_ALL] = "%d in all",
 };
 
 static const char *const strings_ar[S_COUNT] = {
@@ -1065,7 +1068,7 @@ static const char *const strings_ar[S_COUNT] = {
     [S_ST_AVG_ARTICLE] = "لكل مقال",
     [S_ST_DAYS] = "أيام القراءة",
     [S_ST_SRC_LINE] = "%s · أُكمل %d · قُرئ %d من %d محفوظة",
-    [S_ST_SRC_INTRO] = "تُظهر الأشرطة الوقت المقضي في كل مصدر.",
+    [S_ST_SRC_INTRO] = "تُظهر الأشرطة الوقت المقضي في كل مصدر، ومنها المصادر المحذوفة.",
     [S_ST_BY_HOUR] = "حسب ساعة اليوم، بالدقائق",
     [S_ST_BY_WEEKDAY] = "حسب يوم الأسبوع، بالدقائق",
     [S_ST_OPENED] = "فُتحت",
@@ -1343,6 +1346,9 @@ static const char *const strings_ar[S_COUNT] = {
     [S_CHOSEN_N] = "المختار: %d",
     [S_BOOK_NO_ARTICLES] = "لا توجد مقالات لكتاب بعد. افحص المصادر ونزّل بعضها أولًا.",
     [S_GUIDE_BOOK] = "إنشاء كتاب: اختر مقالات ثم «التالي»، لتحصل على ملف PDF تقرؤه ككتاب.",
+    [S_ST_SRC_REMOVED] = "%s · أُكمل %d · مصدر محذوف",
+    [S_ST_DL_IN_ALL] = "%d إجمالًا",
+    [S_ST_READ_IN_ALL] = "%d إجمالًا",
 };
 
 static const char *const months_en[12] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",

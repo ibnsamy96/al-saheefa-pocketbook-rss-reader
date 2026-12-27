@@ -14,13 +14,24 @@ int stats_save(void);
 
 /* An article page was on screen for seconds (capped). */
 void stats_page_view(const char *article_id, const char *source_url, int seconds, time_t now);
-void stats_opened(const char *article_id, const char *source_url, time_t now);
-/* Reached the end (or marked read) the first time; words of the article. */
-void stats_finished(const char *article_id, const char *source_url, int words, time_t now);
+/* Opened; the source's name is kept for when the source is gone. */
+void stats_opened(const char *article_id, const char *source_url, const char *source_name, time_t now);
+/* Reached the end (or marked read) the first time; words of the article.
+ * The title is kept if it becomes the longest article read. */
+void stats_finished(const char *article_id, const char *source_url, const char *title, int words, time_t now);
+/* n can be negative: the articles of a stopped download were removed. */
 void stats_downloaded(int n, int suggested, time_t now);
+/* A source was renamed or is being removed: its name, kept with its numbers. */
+void stats_source_name(const char *url, const char *name);
+/* The sources with reading recorded, current or removed, and the name kept
+ * for one (NULL unknown). */
+int stats_source_count(void);
+const char *stats_source_url(int i);
+const char *stats_source_label(const char *url);
 void stats_deleted(int n);
 
-/* Seconds spent on an article / a source. */
+/* Seconds spent on an article / a source (with the articles that left the
+ * log or were deleted). */
 int stats_article_seconds(const char *article_id);
 int stats_source_seconds(const char *source_url);
 int stats_source_finished(const char *source_url);
@@ -39,7 +50,8 @@ typedef struct {
     int weekdays[7];    /* seconds by weekday, 0 = Sunday */
     int downloads12[12]; /* downloads per week, [11] = the last 7 days */
     int downloaded, suggested_downloaded, deleted;
-    char longest_id[17]; /* longest finished article, "" none */
+    char longest_id[17];       /* longest finished article, "" none */
+    const char *longest_title; /* kept with it, NULL unknown (look it up) */
     int longest_words;
 } stats_summary_t;
 

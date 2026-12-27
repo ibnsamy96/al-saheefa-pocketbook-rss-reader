@@ -270,16 +270,26 @@ static void stage_stats(void)
             if (t > now)
                 t = now - 60;
             const article_t *a = store_article((d * 3 + k) % n);
-            stats_opened(a->id, a->source_url, t);
+            stats_opened(a->id, a->source_url, a->source_name, t);
             int views = 2 + (d + k) % 6;
             for (int v = 0; v < views; v++)
                 stats_page_view(a->id, a->source_url, (90 + (d * 37 + v * 53) % 200) * (n < 60 ? n : 60) / 60 + 10,
                                 t + v * 120);
             if ((d + k) % 3 != 1)
-                stats_finished(a->id, a->source_url, 300 + (d * 97 + k * 41) % 1400, t + views * 120);
+                stats_finished(a->id, a->source_url, a->title, 300 + (d * 97 + k * 41) % 1400, t + views * 120);
         }
         if (d % 3 == 0)
             stats_downloaded(4 + d % 7, d % 2 + 1, day);
+    }
+    /* A source removed since: its reading stays, with its name. */
+    {
+        const char *rid = "f0f0f0f0f0f0f0f0", *rurl = "https://gazette.example/feed.xml";
+        stats_opened(rid, rurl, i18n_lang() == LANG_AR ? "\xD8\xA7\xD9\x84\xD8\xAC\xD8\xB1\xD9\x8A\xD8\xAF\xD8\xA9 \xD8\xA7\xD9\x84\xD9\x82\xD8\xAF\xD9\x8A\xD9\x85\xD8\xA9" /* الجريدة القديمة */
+                                                       : "The Old Gazette",
+                     now - 9 * 86400);
+        for (int v = 0; v < 5; v++)
+            stats_page_view(rid, rurl, 200, now - 9 * 86400 + v * 200);
+        stats_finished(rid, rurl, NULL, 900, now - 9 * 86400 + 1000);
     }
     stats_deleted(23);
     stats_save();

@@ -259,10 +259,10 @@ static void test_stats(const char *dir)
     stats_page_view("aaaaaaaaaaaaaaaa", "srcA", 9999, at(2026, 12, 21, 8)); /* capped */
     stats_page_view("bbbbbbbbbbbbbbbb", "srcB", 60, at(2026, 12, 23, 22));
     stats_page_view("bbbbbbbbbbbbbbbb", "srcB", 240, at(2026, 12, 24, 22));
-    stats_opened("aaaaaaaaaaaaaaaa", "srcA", at(2026, 12, 20, 8));
-    stats_opened("bbbbbbbbbbbbbbbb", "srcB", at(2026, 12, 23, 22));
-    stats_finished("aaaaaaaaaaaaaaaa", "srcA", 840, at(2026, 12, 21, 9));
-    stats_finished("aaaaaaaaaaaaaaaa", "srcA", 9999, at(2026, 12, 22, 9)); /* once only */
+    stats_opened("aaaaaaaaaaaaaaaa", "srcA", "Source A", at(2026, 12, 20, 8));
+    stats_opened("bbbbbbbbbbbbbbbb", "srcB", "Source B", at(2026, 12, 23, 22));
+    stats_finished("aaaaaaaaaaaaaaaa", "srcA", "Long read", 840, at(2026, 12, 21, 9));
+    stats_finished("aaaaaaaaaaaaaaaa", "srcA", "Long read", 9999, at(2026, 12, 22, 9)); /* once only */
     stats_page_view("aaaaaaaaaaaaaaaa", "srcA", 0, now); /* nothing */
     stats_downloaded(5, 2, at(2026, 12, 24, 7));
     stats_deleted(3);
@@ -276,6 +276,11 @@ static void test_stats(const char *dir)
     CHECK(s.opened == 2 && s.finished == 1);
     CHECK(s.words_read == 840 && s.wpm == 840 * 60 / (120 + STATS_PAGE_CAP));
     CHECK(s.longest_words == 840 && !strcmp(s.longest_id, "aaaaaaaaaaaaaaaa"));
+    CHECK(s.longest_title && !strcmp(s.longest_title, "Long read"));
+    CHECK(stats_source_count() == 2 && !strcmp(stats_source_label("srcA"), "Source A"));
+    stats_source_name("srcB", "Source B renamed");
+    CHECK(!strcmp(stats_source_label("srcB"), "Source B renamed"));
+    CHECK(stats_source_label("nowhere") == NULL);
     CHECK(s.downloaded == 5 && s.suggested_downloaded == 2 && s.deleted == 3 && s.downloads12[11] == 5);
     CHECK(stats_source_seconds("srcB") == 300 && stats_source_finished("srcA") == 1);
     CHECK(stats_article_seconds("bbbbbbbbbbbbbbbb") == 300);
@@ -288,6 +293,30 @@ static void test_stats(const char *dir)
     stats_compute(&s, now);
     CHECK(s.total_sec == 120 + STATS_PAGE_CAP + 60 + 240 && s.streak == 2 && s.finished == 1 && s.deleted == 3);
     CHECK(s.weekdays[4] == 240); /* Dec 24 2026 is a Thursday */
+    /* Kept across a restart: names, the longest title. */
+    CHECK(s.longest_title && !strcmp(s.longest_title, "Long read"));
+    CHECK(!strcmp(stats_source_label("srcB"), "Source B renamed"));
+    /* The log's cap: old articles fold into their source; totals don't shrink. */
+    int fin0 = s.finished;
+    int64_t words0 = s.words_read;
+    for (int i = 0; i < 3100; i++) {
+        char id[17];
+        snprintf(id, sizeof(id), "c%015d", i);
+        stats_page_view(id, "srcC", 10, at(2026, 12, 24, 10));
+        if (i < 50)
+            stats_finished(id, "srcC", NULL, 100, at(2026, 12, 24, 10));
+    }
+    CHECK(stats_source_seconds("srcC") == 31000 && stats_source_finished("srcC") == 50);
+    CHECK(stats_source_seconds("srcA") == 120 + STATS_PAGE_CAP && stats_source_finished("srcA") == 1);
+    stats_compute(&s, now);
+    CHECK(s.finished == fin0 + 50 && s.words_read == words0 + 5000);
+    CHECK(s.longest_words == 840); /* srcA's article left the log, still the longest */
+    CHECK(stats_save() == 0);
+    store_shutdown();
+    CHECK(store_init(dir) == 0);
+    CHECK(stats_source_seconds("srcC") == 31000 && stats_source_finished("srcA") == 1);
+    stats_compute(&s, now);
+    CHECK(s.finished == fin0 + 50 && s.longest_title && !strcmp(s.longest_title, "Long read"));
     store_shutdown();
 }
 

@@ -814,7 +814,7 @@ static void note_page(void)
     int pos = page_pos(page);
     store_set_position(index_, pos > 0 ? pos : 0, page_progress(page));
     if (page == finish_page)
-        stats_finished(a->id, a->source_url, store_article_words(index_), now);
+        stats_finished(a->id, a->source_url, a->title, store_article_words(index_), now);
 }
 
 void ui_app_background(void)
@@ -855,7 +855,7 @@ static void enter(void)
     if (fresh) {
         fresh = 0;
         time_t now = time(NULL);
-        stats_opened(a->id, a->source_url, now);
+        stats_opened(a->id, a->source_url, a->source_name, now);
         store_set_last_read(index_, now);
         if (!prefs_tip_seen(TIP_HOLD)) { /* once: how to select text */
             prefs_set_tip_seen(TIP_HOLD);
@@ -915,7 +915,7 @@ static void set_read(int read)
     store_set_read(index_, read);
     const article_t *a = store_article(index_);
     if (read && a)
-        stats_finished(a->id, a->source_url, store_article_words(index_), time(NULL));
+        stats_finished(a->id, a->source_url, a->title, store_article_words(index_), time(NULL));
     store_save_index();
     stats_save();
     ui_refresh_screen(0);

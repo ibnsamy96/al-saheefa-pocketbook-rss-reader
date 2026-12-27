@@ -112,14 +112,17 @@ static void draw_overview(int y)
     const int th = px(126);
     char a[64], b[64], c[64];
 
+    /* Saved and read now, with the all-time counts (deleted articles too). */
     snprintf(a, sizeof(a), "%d", total);
     snprintf(b, sizeof(b), "%d", starred);
-    draw_tile(0, y, th, 0, tr(S_ST_SAVED), a, NULL);
+    snprintf(c, sizeof(c), tr(S_ST_DL_IN_ALL), S.downloaded > total ? S.downloaded : total);
+    draw_tile(0, y, th, 0, tr(S_ST_SAVED), a, c);
     draw_tile(1, y, th, 0, tr(S_FILTER_STARRED), b, NULL);
     y += th;
     snprintf(a, sizeof(a), "%d", read);
     snprintf(b, sizeof(b), "%d", total - read);
-    draw_tile(0, y, th, 0, tr(S_ST_READ), a, NULL);
+    snprintf(c, sizeof(c), tr(S_ST_READ_IN_ALL), S.finished > read ? S.finished : read);
+    draw_tile(0, y, th, 0, tr(S_ST_READ), a, c);
     draw_tile(1, y, th, 0, tr(S_ST_UNREAD), b, NULL);
     y += th;
     snprintf(a, sizeof(a), "%d", hl);
@@ -151,9 +154,9 @@ static void draw_overview(int y)
     draw_tile(0, y, th, 0, tr(S_ST_WORDS), a, NULL);
     draw_tile(1, y, th, 0, tr(S_ST_SPEED), b, NULL);
     y += th;
-    /* The longest article read: its title if it is still saved. */
-    const char *title = NULL;
-    for (int i = 0; S.longest_id[0] && i < total; i++)
+    /* The longest article read: its title, kept even when it was deleted. */
+    const char *title = S.longest_title;
+    for (int i = 0; !title && S.longest_id[0] && i < total; i++)
         if (!strcmp(store_article(i)->id, S.longest_id))
             title = store_article(i)->title;
     format_words(S.longest_words, c, sizeof(c));
@@ -197,8 +200,9 @@ static void draw_time(int y)
 }
 
 typedef struct {
-    const char *url, *name;
-    int saved, read, finished, sec;
+    const char *url;
+    char *name;
+    int saved, read, finished, sec, removed;
 } src_row_t;
 
 static int cmp_src(const void *pa, const void *pb)
@@ -211,15 +215,34 @@ static int cmp_src(const void *pa, const void *pb)
     return b->saved - a->saved;
 }
 
+/* The current sources, then the removed ones that have reading recorded:
+ * their kept name, else a kept article's source name, else the address. */
 static int src_rows(src_row_t **out)
 {
-    int n = store_source_count();
-    src_row_t *r = calloc((size_t)(n ? n : 1), sizeof(*r));
+    int ns = store_source_count(), nt = stats_source_count();
+    src_row_t *r = calloc((size_t)(ns + nt + 1), sizeof(*r));
     if (!r)
         return 0;
+    int n = 0;
+    for (int i = 0; i < ns; i++, n++) {
+        r[n].url = store_source(i)->url;
+        r[n].name = xstrdup(store_source(i)->name);
+    }
+    for (int i = 0; i < nt; i++) {
+        const char *u = stats_source_url(i);
+        if (store_source_index(u) >= 0 || (!stats_source_seconds(u) && !stats_source_finished(u)))
+            continue;
+        const char *nm = stats_source_label(u);
+        for (int k = 0; !nm && k < store_article_count(); k++)
+            if (!strcmp(store_article(k)->source_url, u) && store_article(k)->source_name &&
+                *store_article(k)->source_name)
+                nm = store_article(k)->source_name;
+        r[n].url = u;
+        r[n].name = nm ? xstrdup(nm) : url_host(u);
+        r[n].removed = 1;
+        n++;
+    }
     for (int i = 0; i < n; i++) {
-        r[i].url = store_source(i)->url;
-        r[i].name = store_source(i)->name;
         r[i].sec = stats_source_seconds(r[i].url);
         r[i].finished = stats_source_finished(r[i].url);
     }
@@ -267,7 +290,8 @@ static void draw_sources(int y)
         if (i >= n)
             break;
         int ty = y + px(10);
-        ty += text_draw_simple(r[i].name, FS.button, TFONT_BOLD, mx(m, w), ty, w, 1, align_start(), GFX_BLACK);
+        ty += text_draw_simple(r[i].name ? r[i].name : "", FS.button, TFONT_BOLD, mx(m, w), ty, w, 1, align_start(),
+                               r[i].removed ? GFX_DARK : GFX_BLACK);
         ty += px(8);
         int bw = maxs ? (int)((int64_t)r[i].sec * w / maxs) : 0, bh = px(16);
         gfx_fill(mx(m, w), ty, w, bh, GFX_LIGHT);
@@ -276,11 +300,16 @@ static void draw_sources(int y)
         ty += bh + px(8);
         char d[48], line[256];
         fmt_dur(r[i].sec, d, sizeof(d));
-        snprintf(line, sizeof(line), tr(S_ST_SRC_LINE), d, r[i].finished, r[i].read, r[i].saved);
+        if (r[i].removed)
+            snprintf(line, sizeof(line), tr(S_ST_SRC_REMOVED), d, r[i].finished);
+        else
+            snprintf(line, sizeof(line), tr(S_ST_SRC_LINE), d, r[i].finished, r[i].read, r[i].saved);
         text_draw_simple(line, FS.meta, TFONT_REGULAR, mx(m, w), ty, w, 1, align_start(), GFX_DARK);
         gfx_hline(mx(m, w), y + rh - px(2), w, px(2), GFX_LIGHT);
         y += rh;
     }
+    for (int i = 0; i < n; i++)
+        free(r[i].name);
     free(r);
     if (npages > 1)
         draw_pager(ui_H - px(86), px(82), page, npages);

@@ -481,8 +481,8 @@ static void fill_store(const char *dir)
     CHECK(notes_add(ID1, 0, 10, "The match.", "A note, with \"quotes\".") >= 0);
     CHECK(notes_add(ID2, 0, 2, "\xD9\x86\xD8\xB5", NULL) >= 0);
     stats_page_view(ID1, SRC1, 120, (time_t)1798200000);
-    stats_opened(ID1, SRC1, (time_t)1798200000);
-    stats_finished(ID1, SRC1, 300, (time_t)1798200100);
+    stats_opened(ID1, SRC1, "Source one", (time_t)1798200000);
+    stats_finished(ID1, SRC1, "Title one", 300, (time_t)1798200100);
     store_seen_mark("4a1b2c3d4e5f6075", SRC1);
     store_seen_mark("5a1b2c3d4e5f6076", SRC2);
 

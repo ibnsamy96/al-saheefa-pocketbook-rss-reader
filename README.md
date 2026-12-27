@@ -422,14 +422,19 @@ They then show the article's title marked "Deleted article", and keep their text
 Settings → **Statistics** shows four tabs:
 
 - **Overview**: articles saved, read, starred and deleted, highlights and notes, reading
-  time (total, today, this week), the reading streak, words read and your reading speed.
+  time (total, today, this week), the reading streak, words read, your reading speed
+  and the longest article you read. Saved and Read also show how many in all, deleted
+  articles included.
 - **Time**: minutes read in the last 14 days and the last 12 weeks.
-- **Sources**: per source, articles read of saved, and time spent.
+- **Sources**: per source, articles read of saved, and time spent. A source you
+  removed stays in the list, marked "Removed source", with its time and finished
+  articles.
 - **Habits**: when you read (by hour and weekday), articles opened and finished,
   downloads per week, and how many headlines with followed words you downloaded.
 
 Time counts only while an article is on screen, and one page counts at most five
-minutes, so a reader left on doesn't inflate it.
+minutes, so a reader left on doesn't inflate it. Deleting articles or a source never
+takes anything away from the statistics.
 
 Articles are saved on the reader, with their pictures, so you can read them later
 without Wi-Fi.
