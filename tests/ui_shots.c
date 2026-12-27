@@ -787,7 +787,14 @@ static void run(lang_t lang)
     {
         ui_open_screen(SCR_LIST);
         list_reset();
-        screen_list.action(ACT_SELECT_MODE, 0);
+        {
+            int hx, hy, hw, hh;
+            if (hit_rect(ACT_BOOK_START, &hx, &hy, &hw, &hh) || !hit_rect(ACT_STATS, &hx, &hy, &hw, &hh))
+                fprintf(stderr, "book-check: FAIL the home header has no Book (or still Statistics)\n");
+        }
+        screen_list.action(ACT_BOOK_START, 0);
+        if (!list_selecting())
+            fprintf(stderr, "book-check: FAIL Book did not start picking articles\n");
         screen_list.action(ACT_MAKE_BOOK, 0);
         if (ui_current() == SCR_BOOK)
             fprintf(stderr, "book-check: FAIL Book opened with nothing ticked\n");
@@ -1011,11 +1018,6 @@ static void run(lang_t lang)
     screen_stats.action(ACT_STATS_TAB, 3);
     shot("stats_habits");
     ui_go_back();
-    ui_go_back();
-    ui_open_screen(SCR_LIST);
-    screen_list.action(ACT_STATS, 0);
-    if (ui_current() != SCR_STATS)
-        fprintf(stderr, "stats-check: FAIL the home header did not open the statistics\n");
     ui_go_back();
 
     /* The other sections, Appearance and Reading. */

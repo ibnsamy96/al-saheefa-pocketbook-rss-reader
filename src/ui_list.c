@@ -33,7 +33,9 @@ static void rebuild_view(void)
 }
 
 /* Select mode: a tick per article (by index; the list cannot change while
- * selecting, because Refresh is hidden). */
+ * selecting, because Refresh is hidden). SEL_BOOK picks the articles of a
+ * book (Book in the header), with only Cancel and Next. */
+enum { SEL_NONE = 0, SEL_TOOLS, SEL_BOOK };
 static int selecting;
 static unsigned char *sel;
 static int sel_n;
@@ -58,13 +60,13 @@ static int sel_all_shown(void)
 static void keep_in_view(int first);
 static int first_visible(void);
 
-static void select_begin(void)
+static void select_begin(int mode)
 {
     int first = first_visible();
     free(sel);
     sel_n = store_article_count();
     sel = calloc(sel_n ? (size_t)sel_n : 1, 1);
-    selecting = 1;
+    selecting = mode;
     keep_in_view(first); /* the "Select all" row leaves room for fewer rows */
 }
 
@@ -74,7 +76,7 @@ static void select_end(void)
     free(sel);
     sel = NULL;
     sel_n = 0;
-    selecting = 0;
+    selecting = SEL_NONE;
     keep_in_view(first);
 }
 
@@ -147,7 +149,7 @@ void list_draw_header(void)
     header_btn_t b[5] = {{ICON_SEARCH, NULL, ACT_SEARCH, 0},
                          {store_filter_active() ? ICON_FILTER_ON : ICON_FILTER, NULL, ACT_FILTERS, 0},
                          {ICON_TAG, NULL, ACT_TAGS, 0},
-                         {ICON_CHART, NULL, ACT_STATS, 0},
+                         {ICON_BOOKS, NULL, ACT_BOOK_START, 0},
                          {ICON_CROSS, NULL, ACT_FILTER_CLEAR, 0}};
     draw_header_buttons(HEADER_BRAND, 0, count, b, store_filter_active() ? 5 : 4);
 }
@@ -183,6 +185,16 @@ static void draw_toolbar(int y, int h)
                                   S_DELETE, S_DONE};
     const action_t sel_acts[5] = {to_read ? ACT_MARK_READ : ACT_MARK_UNREAD, to_star ? ACT_STAR : ACT_UNSTAR,
                                   ACT_TAG_SELECTED, ACT_DELETE_SELECTED, ACT_SELECT_DONE};
+    if (selecting == SEL_BOOK) {
+        /* Cancel, and Next with the count, to the book's page. */
+        char next[48];
+        snprintf(next, sizeof(next), tr(S_NEXT_N), sel_count());
+        int half = ui_W / 2;
+        draw_button(0, y + px(4), half, h - px(4), tr(S_CANCEL), BTN_PLAIN, ACT_SELECT_DONE, 0);
+        draw_button(half, y + px(4), ui_W - half, h - px(4), next, BTN_PLAIN, ACT_MAKE_BOOK, 0);
+        gfx_vline(half, y + px(26), h - px(52), px(2), GFX_GRAY);
+        return;
+    }
     int n = selecting ? 5 : 4;
     int bw = ui_W / n;
     for (int i = 0; i < n; i++) {
@@ -206,7 +218,9 @@ static void draw(void)
     char count[64] = "";
     if (selecting) {
         snprintf(count, sizeof(count), tr(S_SELECTED_N), sel_count());
-        draw_header_button(tr(S_SELECT_ARTICLES), 0, count, ICON_BOOKS, tr(S_BOOK_BTN), ACT_MAKE_BOOK);
+        if (selecting == SEL_BOOK)
+            snprintf(count, sizeof(count), tr(S_CHOSEN_N), sel_count());
+        draw_header(tr(selecting == SEL_BOOK ? S_BOOK_TITLE : S_SELECT_ARTICLES), 0, count);
         if (n) {
             /* "Select all" row, as in Manage sources: the shown articles. */
             const int m = px(40), box = px(56), ay = px(116), ah = all_h();
@@ -293,7 +307,15 @@ static void action(action_t a, int param)
     case ACT_SELECT_MODE:
         if (nview == 0)
             break;
-        select_begin();
+        select_begin(SEL_TOOLS);
+        ui_refresh_screen(1);
+        break;
+    case ACT_BOOK_START:
+        if (nview == 0) {
+            ui_message(tr(S_BOOK_NO_ARTICLES));
+            break;
+        }
+        select_begin(SEL_BOOK);
         ui_refresh_screen(1);
         break;
     case ACT_SELECT_DONE:
@@ -396,9 +418,6 @@ static void action(action_t a, int param)
         break;
     case ACT_TAGS:
         tags_open();
-        break;
-    case ACT_STATS:
-        stats_open();
         break;
     case ACT_NOTES:
         notes_open();

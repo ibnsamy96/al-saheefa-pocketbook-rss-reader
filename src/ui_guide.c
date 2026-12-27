@@ -48,7 +48,7 @@ static const step_t step_tools = {SCR_LIST, S_GUIDE_T_TOOLS,
                                   {{ACT_SEARCH, ACT_NONE, BAND_BELOW, S_GUIDE_SEARCH},
                                    {ACT_FILTERS, ACT_NONE, BAND_BELOW, S_GUIDE_FILTER},
                                    {ACT_TAGS, ACT_NONE, BAND_BELOW, S_GUIDE_TAGS},
-                                   {ACT_STATS, ACT_NONE, BAND_BELOW, S_GUIDE_STATS}},
+                                   {ACT_BOOK_START, ACT_NONE, BAND_BELOW, S_GUIDE_BOOK}},
                                   4, 62, 0, S_GUIDE_ROW};
 static const step_t step_bottom = {SCR_LIST, S_GUIDE_T_BOTTOM,
                                    {{ACT_REFRESH, ACT_NONE, BAND_ABOVE, S_GUIDE_REFRESH},

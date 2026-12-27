@@ -185,8 +185,9 @@
     footer on every page; the highlights marked; the note's number in the margin, at the
     end of its highlight's last line; the notes listed after the article. Do the same
     with an Arabic article: the header and footer mirror and the numbers are on the left.
-52. **Books**: in select mode, tap **Book** with nothing ticked (it asks you to select
-    articles first). Tick three articles, one Arabic, and tap **Book**: the covers show
+52. **Books**: tap **Book** at the top of the list: the header says Make a book, the
+    bottom has Cancel and Next (0). Tap **Next** with nothing ticked (it asks you to
+    select articles first). Tick three articles, one Arabic, and tap **Next**: the covers show
     the book's name and articles, the suggestions fill the name, and the pen opens the
     keyboard. Choose each cover in turn (Picture with articles that have no picture says
     so). **Article pages** opens the export choices with **Done**. **Make book**: the

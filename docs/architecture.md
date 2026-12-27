@@ -41,7 +41,7 @@ and PC tools that render the same screens to PNG.
 | `src/sync.c` | Check feeds: step 1 `sync_check` (feeds → headlines), step 2 `sync_download` (full text, pictures of the picked ones); `sync_download_one` (one deleted article again, from a note); status table shared with the overlay |
 | `src/i18n.c` | English and Arabic string tables |
 | `src/ui.c` | screen stack, Menu key (home), hit testing, dialogs, progress, header with icon buttons, shared article row, RTL mirroring helpers |
-| `src/ui_list.c`, `ui_article.c` | news list with select mode; paginated article with pictures, read and star toggles, zen, the saved position, highlights, hold-and-drag selection and its bar |
+| `src/ui_list.c`, `ui_article.c` | news list with select mode and book picking (Book in the header: Cancel and Next); paginated article with pictures, read and star toggles, zen, the saved position, highlights, hold-and-drag selection and its bar |
 | `src/ui_qr.c` | a text as a QR code (selection or note), cut to what one code holds; `qr_show_link` for a link |
 | `src/ui_note.c` | one highlight: quote, note, times, Open in article, Edit, QR, Delete; for a deleted article Download again and Link as QR |
 | `src/ui_notes.c` | Notes: by article or all, search, filter panel, select, delete |

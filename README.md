@@ -133,7 +133,7 @@ Settings → About & help → **What is Al-Saheefa?**
 | --- | --- | --- | --- |
 | <img src="screenshots/pdf-page-en.png" width="200"> | <img src="screenshots/pdf-page-ar.png" width="200"> | <img src="screenshots/export-page2-en.png" width="200"> | <img src="screenshots/export-page2-ar.png" width="200"> |
 
-| Book, in select mode | Make a book | إنشاء كتاب | صفحات المقالات |
+| Book, from the list | Make a book | إنشاء كتاب | صفحات المقالات |
 | --- | --- | --- | --- |
 | <img src="screenshots/select-book-en.png" width="200"> | <img src="screenshots/book-en.png" width="200"> | <img src="screenshots/book-ar.png" width="200"> | <img src="screenshots/book-pages-ar.png" width="200"> |
 
@@ -203,7 +203,7 @@ read ("45%", with a thin bar), a starred one a star, and one with highlights how
 - **Search** (the magnifier at the top): see below.
 - **Filters** (the funnel at the top): see below.
 - **Tags** (the tag at the top): see below.
-- **Statistics** (the chart at the top): see below.
+- **Book** (the books at the top): tick articles for a book (see Books, below).
 - **Check feeds**: see below.
 - **Select**: mark several articles as read or unread, star them, tag them, or delete
   them (see below).
@@ -246,7 +246,6 @@ filters on, only the articles that pass them).
 - **Delete** asks first, then deletes the ticked articles with their pictures.
   A deleted article is not offered again by the next check, even if it is still
   in the feed.
-- **Book**, at the top, makes one PDF of the ticked articles (see Books, below).
 - **Done** (or the Back or Menu key) leaves select mode.
 
 ### Tags
@@ -420,7 +419,7 @@ They then show the article's title marked "Deleted article", and keep their text
 
 ### Statistics
 
-The chart icon at the top of the list (or Settings → **Statistics**) shows four tabs:
+Settings → **Statistics** shows four tabs:
 
 - **Overview**: articles saved, read, starred and deleted, highlights and notes, reading
   time (total, today, this week), the reading streak, words read and your reading speed.
@@ -474,8 +473,10 @@ choices are remembered for the next export.
 
 ### Books
 
-Tick articles in select mode (up to 100) and tap **Book** at the top. **Make a book**
-opens:
+Tap **Book** (the books at the top of the list). The header says **Make a book** with
+how many are chosen; tick the articles (up to 100; **Select all** ticks every article
+shown), then tap **Next** at the bottom, or **Cancel** (or the Back key) to stop.
+**Make a book** opens:
 
 - **Book name**: tap it to type a name, or tap one of the suggestions under it: a tag
   all the ticked articles have, their source when they all come from the same one,

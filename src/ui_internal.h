@@ -179,6 +179,7 @@ typedef enum {
     ACT_PDF_FOOT,        /* param: a PDF_FOOT_* bit */
     ACT_PDF_HL,          /* param: PDF_HL_* */
     ACT_MAKE_BOOK,       /* select mode: the chosen articles as a book */
+    ACT_BOOK_START, /* home: tick articles for a book */
     ACT_BOOK_NAME,       /* the book's name: the keyboard */
     ACT_BOOK_SUGGEST,    /* param: a suggested name */
     ACT_BOOK_COVER,      /* param: COVER_* */
