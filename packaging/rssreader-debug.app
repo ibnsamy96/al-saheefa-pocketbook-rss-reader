@@ -12,7 +12,7 @@ STAMP=$(date +%Y-%m-%d_%H-%M-%S 2>/dev/null)
 OUT=$ROOT/Al-Saheefa-debug-report_$STAMP.txt
 {
     echo "Al-Saheefa debug report"
-    echo "Attach this file to a new issue: https://github.com/ibnsamy96/pocketbook-rss-reader/issues/new"
+    echo "Attach this file to a new issue: https://github.com/ibnsamy96/al-saheefa-pocketbook-rss-reader/issues/new"
     echo "== date"; date
     echo "== system"; uname -a
     for f in /ebrmain/config/firmware.txt /ebrmain/version /etc/version /proc/version; do
@@ -37,7 +37,7 @@ rm -f "$MARK"
 "$APPDIR/rssreader.app" --report-saved "$OUT"
 if [ ! -e "$MARK" ]; then
     if [ -x /ebrmain/bin/dialog ]; then
-        /ebrmain/bin/dialog 1 "" "Al-Saheefa debug report saved in the main folder of the internal memory: $(basename "$OUT"). Connect the reader to a computer, copy the file, and attach it to a new issue at github.com/ibnsamy96/pocketbook-rss-reader/issues" "OK"
+        /ebrmain/bin/dialog 1 "" "Al-Saheefa debug report saved in the main folder of the internal memory: $(basename "$OUT"). Connect the reader to a computer, copy the file, and attach it to a new issue at github.com/ibnsamy96/al-saheefa-pocketbook-rss-reader/issues" "OK"
     fi
 fi
 rm -f "$MARK"

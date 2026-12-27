@@ -156,7 +156,7 @@ Settings → About & help → **What is Al-Saheefa?**
 ## Install
 
 Download `al-saheefa-pocketbook.zip` from the newest release on the
-[Releases page](https://github.com/ibnsamy96/pocketbook-rss-reader/releases). That is all
+[Releases page](https://github.com/ibnsamy96/al-saheefa-pocketbook-rss-reader/releases). That is all
 you need. The release also has `al-saheefa-debug.zip`, which is only for reporting a problem
 (see Troubleshooting). (Before 2.0.0 they were `rssreader-pocketbook.zip` and
 `rssreader-debug.zip`.)
@@ -183,7 +183,7 @@ To uninstall, delete `rssreader.app`, the `rssreader` folder and, if you install
 
 ## Use
 
-The app starts with two feeds: **الجزيرة نت** (Arabic) and **BBC News** (English).
+The app starts with two feeds: **بي بي سي عربي** (BBC News in Arabic) and **BBC News** (English).
 Tap **Check feeds** to see their headlines and download the ones you want.
 
 On the first start a short guide points at each button. Tap anywhere to go on, or
@@ -554,7 +554,7 @@ The app reads two kinds of sources files: its own JSON and OPML.
 ```json
 {
   "sources": [
-    { "name": "الجزيرة نت", "url": "https://www.aljazeera.net/aljazeerarss/a7c186be-1baa-4bd4-9d80-a84db769f779/73d0e1b4-532f-45ef-b135-bfdff8b8cab9" },
+    { "name": "بي بي سي عربي", "url": "https://feeds.bbci.co.uk/arabic/rss.xml" },
     { "name": "BBC News", "url": "https://feeds.bbci.co.uk/news/rss.xml", "tag": "News", "max": 100 },
     { "name": "Old blog", "url": "https://example.com/feed.xml", "disabled": true }
   ]
@@ -792,7 +792,7 @@ the files to a computer first.
   the app (for example, tapping the icon does nothing, or the app closes or shows an
   error). For everyday reading, open **Al-Saheefa** as usual.
   0. If it isn't installed yet, download `al-saheefa-debug.zip` from the
-     [Releases page](https://github.com/ibnsamy96/pocketbook-rss-reader/releases), unzip it
+     [Releases page](https://github.com/ibnsamy96/al-saheefa-pocketbook-rss-reader/releases), unzip it
      and copy `rssreader-debug.app` into the **`applications`** folder next to
      `rssreader.app`. Once installed, updates keep it up to date too.
   1. Open **Al-Saheefa debug** (called **rssreader-debug** until the reader restarts
@@ -802,7 +802,7 @@ the files to a computer first.
      where it is: the main folder of the reader's internal memory (the top of the
      drive on a computer).
   3. Connect the reader to a computer, copy that file, and attach it to a
-     [new issue](https://github.com/ibnsamy96/pocketbook-rss-reader/issues/new) with a
+     [new issue](https://github.com/ibnsamy96/al-saheefa-pocketbook-rss-reader/issues/new) with a
      short description of the problem. The screen also has a QR code of that page.
 
   The report may include the web addresses of your sources; it has no passwords.

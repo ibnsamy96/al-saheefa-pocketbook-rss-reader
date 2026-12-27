@@ -6,7 +6,7 @@ description: Keep the app's one-page website (the sibling repo ../pocketbook-rss
 # Update the app's website
 
 The website lives in its own repo next to this one:
-`/home/wasil/personal/pocketbook-rss-reader-site` (GitHub `ibnsamy96/pocketbook-rss-reader-site`,
+`/home/wasil/personal/pocketbook-rss-reader-site` (GitHub `ibnsamy96/al-saheefa-pocketbook-rss-reader-site`,
 private; the owner deploys it to Cloudflare by pushing to `main`). It describes the app's
 features with real app screenshots, so it must change when the app does.
 

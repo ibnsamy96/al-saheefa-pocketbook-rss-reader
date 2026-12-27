@@ -10,10 +10,10 @@
 /* GitHub Releases of the project. The app reads
  * <base>/latest/download/update.json and <base>/download/v<version>/<asset>. */
 #ifndef UPDATE_BASE_URL
-#define UPDATE_BASE_URL "https://github.com/ibnsamy96/pocketbook-rss-reader/releases"
+#define UPDATE_BASE_URL "https://github.com/ibnsamy96/al-saheefa-pocketbook-rss-reader/releases"
 #endif
 
 /* Where problems are reported (shown by the debug report screen). */
-#define ISSUES_NEW_URL "https://github.com/ibnsamy96/pocketbook-rss-reader/issues/new"
+#define ISSUES_NEW_URL "https://github.com/ibnsamy96/al-saheefa-pocketbook-rss-reader/issues/new"
 
 #endif

@@ -90,7 +90,7 @@ The script copies the files under their asset names into `build-release/assets/`
 
 1. It connects to Wi-Fi.
 2. It downloads
-   `https://github.com/ibnsamy96/pocketbook-rss-reader/releases/latest/download/update.json`.
+   `https://github.com/ibnsamy96/al-saheefa-pocketbook-rss-reader/releases/latest/download/update.json`.
    GitHub redirects this to the newest release, so no API calls or tokens are needed.
 3. It compares the version with its own (`version_cmp`).
 4. If the release is newer, it shows the notes, with **Later** and **Update**.
