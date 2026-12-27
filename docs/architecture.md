@@ -85,7 +85,7 @@ Stored in `applications/rssreader/` (the folder next to the binary, found throug
 | `seen.json` | headlines already shown on the headlines page `{"seen":[{"id","src"}]}`; the others are marked New. Ids a feed no longer has are dropped when that feed was read without error |
 | `deleted.json` | tombstones of deleted articles `[{"id","source_url","time"}]`, kept 90 days or until the source is removed |
 | `articles/index.json` | article metadata (with `"read":true`; `"kept":true` for articles kept when their source was deleted, never pruned; `"words"`, counted when saved or the first time shown; `"starred"`, never pruned; `"pos"`, the character offset of the page left, and `"progress"`, 0–100; `"tags"`, up to 8 tag ids; `"auto_tags"`, those of them that came from the source (`store_add_article`, "Tag them too"), which don't protect the article; adding one by hand drops it from the list. Data from before 1.6.0 has no `auto_tags`: the source's own tag counts as automatic), newest first. Ids of tags that no longer exist are dropped when loading |
-| `articles/<id>.rsa` | article text, paragraphs separated by `\n`; a paragraph `\x1E<k>` stands for picture k |
+| `articles/<id>.rsa` | article text, paragraphs separated by `\n`; a paragraph `\x1E<k>` stands for picture k; a code block is a line `\x1C<language>`, its lines as they are, and a line `\x1D` |
 | `images/<id>.thumb` | 168×168 grayscale list thumbnail (raw, "PBT1" header) |
 | `images/<id>.rsp` | grayscale article picture (JPEG), at most 960×640 |
 | `images/<id>_<k>.rsp` | grayscale picture k of the text (JPEG), at most 960×1200 |
@@ -186,6 +186,31 @@ A backup (`Al-Saheefa-backup-<date>.json` in the main folder) is one JSON object
   tombstone in `deleted.json` (in the data folder root, because `articles/` is cleaned
   of unknown files). Check feeds skips tombstoned ids, so deleted articles are not offered again.
 
+## Code in the text
+
+- `html.c` keeps a `<pre>` as it is (`add_code`): tags dropped (`<br>` is a new line),
+  entities decoded, tabs as 4 spaces, trailing spaces and blank first and last lines
+  trimmed. It is one paragraph `\x1C<language>\n<lines>\n\x1D`, never dropped as short.
+  The language comes from `data-lang`/`data-language`, or a class `language-x`,
+  `lang-x`, `highlight-source-x` or `brush: x`, on the `<pre>` or its first `<code>`;
+  `html_code_lang_name` gives the name shown ("py" → Python). Inline `<code>` stays in
+  its paragraph.
+- Word counts, summaries (`html_plain_text(body, 0)`: no code), `html_text_chars` and
+  search skip the marker lines; offsets of notes count the code's characters like any
+  text.
+- The code font (IBM Plex Mono, `rssreader/fonts/mono/`) is its own text role:
+  `text_set_mono` loads it, and `text_mono_begin`/`end` make it the main role (letters it
+  lacks come from the fallback) for the layouts and the line metrics in between.
+- `ui_article.c`: a code block is a block with `code` set, laid out left to right at 85%
+  of the body size, 30000 px wide when it doesn't wrap (`prefs_code_wrap`, Reading →
+  Long lines of code). `blk_x`/`blk_w` give where its lines are drawn (scrolled by
+  `scroll`), and hit testing, selection and highlights use them. `draw_code_rows` draws
+  the box, the band (on each page the box is on), ‹ › and the lines clipped to the box;
+  `ui_swipe_at` (from `main_device.c`, which knows where the finger went down) lets
+  `article_swipe_at` scroll a box instead of turning the page.
+- `export.c`: `B_CODE` blocks, always wrapped to the box; `code_row` draws each row's
+  slice of the box, the band at its start or at the top of a page, and marks.
+
 ## Pictures in the text
 
 - `html.c` keeps a marker paragraph `\x1E<n>` where an `<img>` sits in the extracted
@@ -276,7 +301,8 @@ A backup (`Al-Saheefa-backup-<date>.json` in the main folder) is one JSON object
 - `brand.h` has the names (`BRAND_EN`, `BRAND_AR`) and the fonts' file names. The
   fonts are in `rssreader/fonts/brand/`: Literata 36pt Bold (the English name) and
   Rakkas (the Arabic name), with their licenses in `rssreader/licenses/`. `fonts_scan`
-  only reads the top of each folder, so they are never in the font list.
+  only reads the top of each folder, so they are never in the font list (nor is the
+  code font in `fonts/mono/`).
 - `brand_load` hands both files to `text_set_brand`. `text_brand_begin` swaps the main
   and fallback roles for the brand roles until `text_brand_end`, so a layout made in
   between uses Rakkas for Arabic and Literata for Latin through the usual fallback.

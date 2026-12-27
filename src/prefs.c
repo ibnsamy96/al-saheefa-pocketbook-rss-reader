@@ -47,6 +47,7 @@ static int s_bg, s_fg, s_invert_pics;
 static reading_prefs_t s_reading;
 static int s_flags; /* RF_* bits, or RF_CUSTOM */
 static int s_zen;
+static int s_code_wrap; /* long lines of code wrap in articles (else they scroll) */
 static int s_tips; /* one-time tips already shown (bits) */
 static notes_view_t s_notes_view;
 static notes_export_prefs_t s_nexp;
@@ -62,6 +63,7 @@ void prefs_defaults(void)
     s_reading = standard;
     s_flags = 0;
     s_zen = 0; /* the tips seen are kept: not a display choice */
+    s_code_wrap = 0;
     s_notes_view = NOTES_BY_ARTICLE;
     s_nexp.format = NEXP_PDF;
     s_nexp.group = NGROUP_ARTICLE;
@@ -147,6 +149,7 @@ void prefs_load(const cJSON *root)
         s_flags = match_flags(&v);
     }
     s_zen = ji(root, "zen", 0) ? 1 : 0;
+    s_code_wrap = ji(root, "code_wrap", 0) ? 1 : 0;
     s_tips = ji(root, "tips", 0);
     const char *nv = js(root, "notes_view");
     s_notes_view = nv && !strcmp(nv, "all") ? NOTES_ALL : NOTES_BY_ARTICLE;
@@ -199,6 +202,7 @@ void prefs_save(cJSON *root)
     cJSON_AddNumberToObject(r, "word", s_reading.word);
     cJSON_AddNumberToObject(r, "bold", s_reading.bold);
     cJSON_AddNumberToObject(root, "zen", s_zen);
+    cJSON_AddNumberToObject(root, "code_wrap", s_code_wrap);
     if (s_tips)
         cJSON_AddNumberToObject(root, "tips", s_tips);
     cJSON_AddStringToObject(root, "notes_view", s_notes_view == NOTES_ALL ? "all" : "article");
@@ -243,6 +247,8 @@ void prefs_set_reading_flags(int flags)
 
 int prefs_zen(void) { return s_zen; }
 void prefs_set_zen(int on) { s_zen = on ? 1 : 0; }
+int prefs_code_wrap(void) { return s_code_wrap; }
+void prefs_set_code_wrap(int on) { s_code_wrap = on ? 1 : 0; }
 int prefs_tip_seen(int bit) { return (s_tips & bit) != 0; }
 void prefs_set_tip_seen(int bit) { s_tips |= bit; }
 void prefs_set_tips(int bits) { s_tips = bits; }

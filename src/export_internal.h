@@ -16,7 +16,7 @@ typedef struct {
     int images;
 } tpl_t;
 
-enum { B_TEXT, B_IMAGE, B_RULE };
+enum { B_TEXT, B_IMAGE, B_RULE, B_CODE }; /* B_CODE: text in a box, lines always wrapped */
 
 typedef struct {
     int kind;
@@ -28,6 +28,8 @@ typedef struct {
     int gap;   /* space before the block, unless it starts a page */
     int body;  /* 1: the article's own text, starting at code point base of it */
     int base;
+    char *src;  /* B_CODE: its text (continued lines are marked) */
+    char *lang; /* B_CODE: its language ("" none) */
 } blk_t;
 
 /* A highlight of the article, in its text's code points. */

@@ -216,6 +216,12 @@
     reader's language filled. Choose العربية: the
     guide runs in Arabic, and Settings → Interface language says Arabic. Again with the
     Back key: English.
+56. **Code**: add a feed of a programming blog (one whose posts show code), Check feeds
+    and open a post with code. The code is in a gray box with a **Code · <language>**
+    band, in a monospaced font. Swipe sideways inside the box: the code moves, the page
+    doesn't; tap ‹ and ›; swipe outside the box: the page turns. In Settings → Reading →
+    Spacing and layout choose **Wrap**: long lines wrap, with a dash before the rest.
+    Export the post as a PDF: the code is in the same box, wrapped to the page.
 
 ## Debugging
 

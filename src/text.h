@@ -71,6 +71,12 @@ typedef enum {
  * changes nothing, so nothing to end) when they aren't loaded. Doesn't nest. */
 int text_brand_begin(text_brand_t which);
 void text_brand_end(void);
+/* The font of code (monospaced). Until text_mono_end(), new layouts, and
+ * the line metrics of drawing, use it; letters it lacks come from the
+ * fallback font. Returns -1 (and changes nothing) if it is not loaded. */
+int text_set_mono(const char *path);
+int text_mono_begin(void);
+void text_mono_end(void);
 
 /* 1 if the first strong character of s is right-to-left. */
 int text_is_rtl(const char *utf8);

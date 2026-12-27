@@ -1088,7 +1088,8 @@ static void run(lang_t lang)
                                              {SOURCE_DIR "/packaging/NOTICES", "NOTICES"},
                                              {SOURCE_DIR "/fonts/OFL.txt", "OFL-IBM-Plex-Sans-Arabic"},
                                              {SOURCE_DIR "/fonts/brand/OFL-Literata.txt", "OFL-Literata"},
-                                             {SOURCE_DIR "/fonts/brand/OFL-Rakkas.txt", "OFL-Rakkas"}};
+                                             {SOURCE_DIR "/fonts/brand/OFL-Rakkas.txt", "OFL-Rakkas"},
+                                             {SOURCE_DIR "/fonts/mono/OFL-IBM-Plex-Mono.txt", "OFL-IBM-Plex-Mono"}};
         char dir[1200], dst[1300];
         snprintf(dir, sizeof(dir), "%s/licenses", store_dir());
         mkdir_p(dir);
@@ -1107,10 +1108,10 @@ static void run(lang_t lang)
             fprintf(stderr, "license-check: FAIL About did not open the licenses\n");
         shot("licenses");
         static const char *const names[] = {"license_app", "license_notices", "license_font", "license_literata",
-                                            "license_rakkas"};
-        if (licenses_count() != 5)
-            fprintf(stderr, "license-check: FAIL %d licenses listed, expected 5\n", licenses_count());
-        for (int i = 0; i < licenses_count() && i < 5; i++) {
+                                            "license_rakkas", "license_mono"};
+        if (licenses_count() != 6)
+            fprintf(stderr, "license-check: FAIL %d licenses listed, expected 6\n", licenses_count());
+        for (int i = 0; i < licenses_count() && i < 6; i++) {
             screen_licenses.action(ACT_LICENSE_OPEN, i);
             if (ui_current() != SCR_LICENSE || license_pages() < 1)
                 fprintf(stderr, "license-check: FAIL license %d has no pages\n", i);
@@ -2096,6 +2097,8 @@ int main(int argc, char **argv)
     text_set_font(NULL, NULL);
     if (brand_load(SOURCE_DIR "/fonts/brand"))
         fprintf(stderr, "brand-check: FAIL the name's fonts are missing\n");
+    if (text_set_mono(SOURCE_DIR "/fonts/mono/IBMPlexMono-Regular.ttf"))
+        fprintf(stderr, "code-check: FAIL the code font is missing\n");
     prefs_set_tip_seen(TIP_HOLD); /* the tip has its own scene */
     if (!fonts_arabic_ok())
         fprintf(stderr, "font-check: FAIL no Arabic font in %s\n", argv[1]);
@@ -2220,6 +2223,81 @@ int main(int argc, char **argv)
         ui_go_back();
         char *ids[1] = {ta.id};
         store_delete_articles(ids, 1);
+
+        /* An article with code: unwrapped and scrolled sideways (‹ › and a
+         * swipe inside the box), then wrapped; always left to right. */
+        {
+            article_t ca;
+            memset(&ca, 0, sizeof(ca));
+            hash_hex(l ? "code-ar" : "code-en", ca.id);
+            ca.source_url = "https://code.example/rss";
+            ca.source_name = l ? "مدونة البرمجة" : "Circuit Notes";
+            ca.title = l ? "قراءة ملف إعدادات بلغة بايثون" : "Reading a settings file in Python";
+            ca.date = 1766800000;
+            const char *intro = l ? "تحفظ الدالة التالية الإعدادات وتقرؤها من ملف بصيغة JSON، "
+                                    "وتعيد القيم الافتراضية إن لم يوجد الملف.\n"
+                                  : "The function below reads the settings from a JSON file, and falls back to "
+                                    "the defaults when the file is missing.\n";
+            const char *code = "\x1Cpython\n"
+                               "import json\n"
+                               "from pathlib import Path\n"
+                               "\n"
+                               "DEFAULTS = {\"theme\": \"light\", \"font_size\": 100, \"sources\": []}\n"
+                               "\n"
+                               "def load_settings(path: Path, defaults: dict = DEFAULTS) -> dict:\n"
+                               "    \"\"\"Returns the settings in path, or the defaults if it is missing.\"\"\"\n"
+                               "    if not path.exists():\n"
+                               "        return dict(defaults)\n"
+                               "    with path.open(encoding=\"utf-8\") as f:\n"
+                               "        data = json.load(f)  # a broken file raises json.JSONDecodeError here\n"
+                               "    return {**defaults, **data}\n"
+                               "\x1D\n";
+            const char *outro = l ? "تُدمج القيم المحفوظة فوق القيم الافتراضية، فيبقى أي مفتاح جديد بقيمته الأولى."
+                                  : "The saved values are merged over the defaults, so a key added later keeps its "
+                                    "first value.";
+            char body[2048];
+            snprintf(body, sizeof(body), "%s%s%s", intro, code, outro);
+            store_add_article(&ca, body);
+            int ci = store_find_article(ca.id);
+            prefs_set_code_wrap(0);
+            ui_open_article(ci);
+            shot("article_code");
+            int bx, by, bw, bh;
+            if (hit_rect(ACT_CODE_SCROLL, &bx, &by, &bw, &bh) != 0)
+                fprintf(stderr, "code-check: FAIL no scroll buttons on a long code line\n");
+            /* A swipe inside the box scrolls it (the text follows the finger);
+             * the page stays. Then ‹ scrolls back. */
+            int pg = -1, scroll = -1;
+            ui_swipe_at(ui_W / 2, by + bh * 3, -1);
+            article_test_code(&pg, &scroll);
+            if (pg != 0 || scroll <= 0)
+                fprintf(stderr, "code-check: FAIL a swipe in the box gave page %d, scroll %d\n", pg, scroll);
+            shot("article_code_scrolled");
+            hit_rect(ACT_CODE_SCROLL, &bx, &by, &bw, &bh); /* ‹ comes first */
+            ui_tap(bx + bw / 2, by + bh / 2);
+            article_test_code(&pg, &scroll);
+            if (pg != 0 || scroll != 0)
+                fprintf(stderr, "code-check: FAIL a swipe in the box gave page %d, scroll %d\n", pg, scroll);
+            ui_swipe(l == LANG_AR ? 1 : -1); /* elsewhere: the next page */
+            article_test_code(&pg, &scroll);
+            if (pg != 1)
+                fprintf(stderr, "code-check: FAIL a swipe outside the box did not turn the page\n");
+            prefs_set_code_wrap(1);
+            ui_go_back();
+            ui_open_article(ci);
+            shot("article_code_wrapped");
+            if (hit_rect(ACT_CODE_SCROLL, &bx, &by, &bw, &bh) == 0)
+                fprintf(stderr, "code-check: FAIL wrapped code still scrolls\n");
+            prefs_set_code_wrap(0);
+            ui_go_back();
+            ui_goto(SCR_READING);
+            screen_reading.action(ACT_READ_TAB, 1);
+            shot("reading_spacing_code");
+            screen_reading.action(ACT_READ_TAB, 0);
+            ui_go_back();
+            char *cids[1] = {ca.id};
+            store_delete_articles(cids, 1);
+        }
     }
     store_shutdown();
 

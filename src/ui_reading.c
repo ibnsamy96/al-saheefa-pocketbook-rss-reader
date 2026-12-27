@@ -117,6 +117,18 @@ static void draw_align(int y, int h)
     gfx_hline(mx(m, w), y + h - px(1), w, px(2), GFX_LIGHT);
 }
 
+/* Long lines of code in articles: scrolled sideways, or wrapped. */
+static void draw_code_row(int y, int h)
+{
+    const int m = px(48), w = ui_W - 2 * m, sw = px(420);
+    draw_row_label(tr(S_SP_CODE), y, h, w - sw - px(16));
+    int on = prefs_code_wrap(), bh = h - px(18), by = y + px(9), half = sw / 2;
+    draw_button(m + w - sw, by, half, bh, tr(S_CODE_SCROLL), !on ? BTN_FILLED : BTN_OUTLINE, ACT_READ_CODE_WRAP, 0);
+    draw_button(m + w - half - px(3), by, half + px(3), bh, tr(S_CODE_WRAP), on ? BTN_FILLED : BTN_OUTLINE,
+                ACT_READ_CODE_WRAP, 1);
+    gfx_hline(mx(m, w), y + h - px(1), w, px(2), GFX_LIGHT);
+}
+
 static void draw_font_row(int y, int h)
 {
     const int m = px(48), w = ui_W - 2 * m, cs = px(28);
@@ -157,6 +169,8 @@ static void draw(void)
         y += rh;
         for (int f = F_SIZES_END + 3; f < F_COUNT; f++, y += rh)
             draw_stepper(y, rh, f);
+        draw_code_row(y, rh);
+        y += rh;
     }
     int bh = px(96);
     draw_button(m, ui_H - bh - px(28), w, bh, tr(S_RESET_DEFAULTS), BTN_OUTLINE, ACT_READ_RESET, 0);
@@ -202,6 +216,13 @@ static void action(action_t a, int param)
         if (r.align != param) {
             r.align = param;
             changed(&r);
+        }
+        break;
+    case ACT_READ_CODE_WRAP:
+        if (prefs_code_wrap() != param) {
+            prefs_set_code_wrap(param);
+            store_save_settings();
+            ui_refresh_screen(0);
         }
         break;
     case ACT_READ_TAB:

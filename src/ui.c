@@ -1123,6 +1123,15 @@ void ui_refresh_band(int y0, int y1, int fast)
         gfx_update(0, y0, ui_W, y1 - y0, 0);
 }
 
+void ui_swipe_at(int x, int y, int dir)
+{
+    /* A sideways swipe inside a code box scrolls the code, not the page. */
+    if (!ui_dialog_active() && !settings_update_active() && !guide_active() && ui_current() == SCR_ARTICLE &&
+        article_swipe_at(x, y, dir))
+        return;
+    ui_swipe(dir);
+}
+
 void ui_swipe(int dir)
 {
     if (ui_dialog_active() || settings_update_active())

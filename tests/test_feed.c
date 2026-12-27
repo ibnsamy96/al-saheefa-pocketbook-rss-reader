@@ -156,6 +156,41 @@ static void test_html(void)
     t = html_to_text("a < b and 3<4", 13);
     CHECK_STR(t, "a < b and 3<4");
     free(t);
+    /* Code: <pre> kept as it is (spaces, entities, tabs, <br>, inner tags),
+     * with its language; inline <code> stays in its paragraph. */
+    {
+        const char *h = "<p>Use <code>ls -l</code> here.</p>"
+                        "<pre><code class=\"language-python hljs\">\n\ndef f(x):\n\tif x &lt; 2:   \n"
+                        "        return &quot;<span class=\"s\">a</span>&quot;\n\n\n    return 1\n\n</code></pre>"
+                        "<p>After.</p><pre data-lang=\"C\">int a;<br>a = 1;</pre><pre class=\"brush: js;\">x</pre>"
+                        "<pre>  \n </pre><pre>plain\x1E no</pre>";
+        char *c = html_to_text(h, strlen(h));
+        CHECK_STR(c, "Use ls -l here.\n"
+                     "\x1Cpython\ndef f(x):\n    if x < 2:\n        return \"a\"\n\n\n    return 1\n\x1D\n"
+                     "After.\n\x1C" "C\nint a;\na = 1;\n\x1D\n\x1Cjs\nx\n\x1D\n\x1C\nplain no\n\x1D");
+        /* Words, summaries and search skip the marker lines. */
+        CHECK(count_words(c) == count_words("Use ls -l here. def f(x): if x < 2: return \"a\" return 1 After. "
+                                            "int a; a = 1; x plain no"));
+        char *plain = html_plain_text(c, 0);
+        CHECK_STR(plain, "Use ls -l here.\nAfter.");
+        free(plain);
+        plain = html_strip_images(c);
+        CHECK(plain && !strchr(plain, 0x1C) && !strchr(plain, 0x1D) && strstr(plain, "    if x < 2:"));
+        free(plain);
+        CHECK(html_text_chars("\x1Cpy\nab\n\x1D") == 2);
+        free(c);
+        /* A short code line is never dropped as boilerplate in a page. */
+        strbuf pg;
+        sb_init(&pg);
+        sb_puts(&pg, "<html><body><article>");
+        for (int i = 0; i < 12; i++)
+            sb_puts(&pg, "<p>A paragraph of the article that is long enough to be kept as text.</p>");
+        sb_puts(&pg, "<pre>x = 1</pre></article></body></html>");
+        char *art = html_extract_article(pg.s, pg.len);
+        CHECK(art && strstr(art, "\x1C\nx = 1\n\x1D"));
+        free(art);
+        sb_free(&pg);
+    }
 
     size_t len;
     char *raw = file_read("tests/data/page_cp1256.html", &len);

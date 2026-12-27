@@ -18,6 +18,10 @@ the SIL Open Font License 1.1:
 - Rakkas, Copyright 2016 Zeynep Akay (rssreader/licenses/OFL-Rakkas).
   https://github.com/zeynepakay/Rakkas
 
+Code in articles is drawn with IBM Plex Mono (Regular), in rssreader/fonts/mono/,
+Copyright 2017 IBM Corp., under the SIL Open Font License 1.1
+(rssreader/licenses/OFL-IBM-Plex-Mono). https://github.com/IBM/plex
+
 These license files have no extension, so the reader's Library doesn't list
 them. The app shows them in Settings > About & help > Licenses.
 

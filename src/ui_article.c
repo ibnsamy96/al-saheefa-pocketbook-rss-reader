@@ -1,5 +1,6 @@
 /* Article screen: image, title, source and date, then the full text,
  * paginated (no scrolling). */
+#include "html.h"
 #include "icons.h"
 #include "img.h"
 #include "notes.h"
@@ -14,6 +15,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <time.h>
 
 #define MAX_PAGES 512
@@ -26,6 +28,10 @@ typedef struct {
     int w, h;            /* picture size on screen */
     int base;            /* code point offset of the text in the article's body */
     char *src;           /* the block's text (for quotes) */
+    int code;            /* a code block: monospaced, in a box, scrolled sideways */
+    char *lang;          /* its language ("" none) */
+    int scroll;          /* pixels scrolled sideways */
+    int maxw;            /* its widest line */
 } block_t;
 
 typedef struct {
@@ -74,6 +80,7 @@ static void release(void)
     for (int i = 0; i < nblocks; i++) {
         text_layout_free(blocks[i].text);
         free(blocks[i].src);
+        free(blocks[i].lang);
     }
     free(blocks);
     blocks = NULL;
@@ -90,6 +97,7 @@ static void add_block(block_t b)
     if (!nb) {
         text_layout_free(b.text);
         free(b.src);
+        free(b.lang);
         return;
     }
     blocks = nb;
@@ -125,10 +133,77 @@ static void add_text_block(const char *text, size_t len, int cw)
     }
     text_layout_set_paragraph_gap(l, px(26) * r->para / 100);
     int base = body_start && text >= body_start ? cp_count(body_start, (size_t)(text - body_start)) : 0;
-    add_block((block_t){l, 0, 0, 0, base, t});
+    add_block((block_t){l, 0, 0, 0, base, t, 0, NULL, 0, 0});
 }
 
-/* Splits the body at picture markers into text and picture blocks. */
+/* ---- code blocks: a box with a "Code · Python" band, the lines in the
+ * code font, never wrapped unless chosen in Reading (then they scroll
+ * sideways with ‹ › or a swipe inside the box). */
+#define CODE_BG 0xEB          /* the box: lighter than a highlight */
+#define CODE_NOWRAP_W 30000   /* the layout width of unwrapped code */
+static int code_size(void) { return FS.body * 85 / 100; }
+static int code_pad(void) { return px(20); }
+static int code_band_h(void) { return text_line_height(FS.small) + px(18); }
+static int code_inner_x(void) { return margin() + code_pad(); }
+static int code_inner_w(void) { return ui_W - 2 * margin() - 2 * code_pad(); }
+
+/* Where a block's lines are drawn: the layout's x and width. */
+static int blk_x(const block_t *b) { return b->code ? code_inner_x() - b->scroll : margin(); }
+static int blk_w(const block_t *b)
+{
+    return b->code ? (prefs_code_wrap() ? code_inner_w() : CODE_NOWRAP_W) : ui_W - 2 * margin();
+}
+
+static int blk_draw(const block_t *b, int line, int n, int y, uint8_t color)
+{
+    int mono = b->code && text_mono_begin() == 0;
+    y = text_draw(b->text, line, n, blk_x(b), y, blk_w(b), TALIGN_START, color);
+    if (mono)
+        text_mono_end();
+    return y;
+}
+
+static int code_scrollable(const block_t *b) { return b->code && !prefs_code_wrap() && b->maxw > code_inner_w(); }
+
+static void add_code_block(const char *text, size_t len, const char *lang, size_t lang_len)
+{
+    char *t = malloc(len + 1), *lg = malloc(lang_len + 1);
+    if (!t || !lg) {
+        free(t);
+        free(lg);
+        return;
+    }
+    memcpy(t, text, len);
+    t[len] = 0;
+    memcpy(lg, lang, lang_len);
+    lg[lang_len] = 0;
+    text_opts_t o = {0, 0, 0};
+    int mono = text_mono_begin() == 0;
+    text_layout_t *l = text_layout_ex(t, code_size(), TFONT_REGULAR, prefs_code_wrap() ? code_inner_w() : CODE_NOWRAP_W,
+                                      0, TDIR_LTR, 125, &o);
+    if (mono)
+        text_mono_end();
+    if (!l) {
+        free(t);
+        free(lg);
+        return;
+    }
+    text_layout_set_paragraph_gap(l, 0);
+    int maxw = 0;
+    for (int i = 0; i < text_layout_lines(l); i++) {
+        int spans[16];
+        int n = text_layout_range_rects(l, i, text_layout_line_start(l, i), text_layout_line_end(l, i), CODE_NOWRAP_W,
+                                        TALIGN_START, spans, 8);
+        for (int k = 0; k < n; k++)
+            if (spans[2 * k + 1] > maxw)
+                maxw = spans[2 * k + 1];
+    }
+    int base = body_start && text >= body_start ? cp_count(body_start, (size_t)(text - body_start)) : 0;
+    add_block((block_t){l, 0, 0, 0, base, t, 1, lg, 0, maxw});
+}
+
+/* Splits the body at picture and code markers into text, picture and code
+ * blocks. */
 static void build_blocks(const char *id, const char *body, int cw)
 {
     const int page_h = content_bottom() - content_top();
@@ -137,6 +212,21 @@ static void build_blocks(const char *id, const char *body, int cw)
     for (const char *p = body; *p;) {
         const char *e = strchr(p, '\n');
         const char *next = e ? e + 1 : p + strlen(p);
+        if (*p == HTML_CODE_START) {
+            add_text_block(run, (size_t)(p > run ? p - run - (p[-1] == '\n') : 0), cw);
+            /* The code: the lines up to the end marker. */
+            const char *from = next, *q = next;
+            while (*q && *q != HTML_CODE_END) {
+                const char *qe = strchr(q, '\n');
+                q = qe ? qe + 1 : q + strlen(q);
+            }
+            size_t clen = (size_t)(q > from ? q - from - (q[-1] == '\n') : 0);
+            if (clen)
+                add_code_block(from, clen, p + 1, (size_t)((e ? e : next) - p - 1));
+            const char *qe = *q ? strchr(q, '\n') : NULL;
+            run = p = qe ? qe + 1 : q + strlen(q);
+            continue;
+        }
         if (*p == '\x1E') {
             add_text_block(run, (size_t)(p > run ? p - run - (p[-1] == '\n') : 0), cw);
             run = next;
@@ -152,7 +242,7 @@ static void build_blocks(const char *id, const char *body, int cw)
                     h = page_h;
                 }
                 if (w > 0 && h > 0)
-                    add_block((block_t){NULL, k, w, h, 0, NULL});
+                    add_block((block_t){NULL, k, w, h, 0, NULL, 0, NULL, 0, 0});
             }
         }
         p = next;
@@ -201,6 +291,11 @@ static int row_height(int r, int first)
     int gap = first || !new_block ? 0 : block_gap();
     if (!b->text)
         return gap + b->h;
+    if (b->code) { /* the band on each page the box is on; padding at its end */
+        int last = rows[r].line == text_layout_lines(b->text) - 1;
+        return (first || new_block ? gap + code_band_h() + code_pad() / 2 : 0) +
+               text_layout_box_height(b->text) + (last ? code_pad() / 2 : 0);
+    }
     if (first || new_block)
         return gap + text_layout_height(b->text, rows[r].line, 1);
     return text_layout_line_height(b->text, rows[r].line);
@@ -345,18 +440,25 @@ static void sel_cancel(void)
 static int line_rects(const dline_t *d, int c0, int c1, int *rx, int *rw, int max)
 {
     const block_t *b = &blocks[d->block];
-    const int m = margin(), cw = ui_W - 2 * m;
+    const int bx = blk_x(b), bw = blk_w(b);
     int ls = text_layout_line_start(b->text, d->line), le = text_layout_line_end(b->text, d->line);
     if (c1 <= ls || c0 >= le + 1)
         return 0;
     int spans[16];
-    int n = text_layout_range_rects(b->text, d->line, c0, c1, cw, TALIGN_START, spans, 8);
+    int n = text_layout_range_rects(b->text, d->line, c0, c1, bw, TALIGN_START, spans, 8);
     int k = 0;
     for (int i = 0; i < n && k < max; i++) {
-        if (spans[2 * i + 1] <= spans[2 * i])
+        int x0 = bx + spans[2 * i], x1 = bx + spans[2 * i + 1];
+        if (b->code) { /* only what shows inside the box */
+            if (x0 < code_inner_x())
+                x0 = code_inner_x();
+            if (x1 > code_inner_x() + code_inner_w())
+                x1 = code_inner_x() + code_inner_w();
+        }
+        if (x1 <= x0)
             continue;
-        rx[k] = m + spans[2 * i];
-        rw[k] = spans[2 * i + 1] - spans[2 * i];
+        rx[k] = x0;
+        rw[k] = x1 - x0;
         k++;
     }
     return k;
@@ -423,7 +525,6 @@ static void draw_selection(int bi)
     if (!sel.active || sel.block != bi)
         return;
     const block_t *b = &blocks[bi];
-    const int m = margin(), cw = ui_W - 2 * m;
     int first = 1;
     for (int d = 0; d < ndl; d++) {
         if (dl[d].block != bi)
@@ -436,7 +537,7 @@ static void draw_selection(int bi)
         for (int r = 0; r < nr; r++) {
             gfx_fill(rx[r], dl[d].y, rw[r], dl[d].h, GFX_BLACK);
             gfx_set_clip(rx[r], dl[d].y, rw[r], dl[d].h);
-            text_draw(b->text, dl[d].line, 1, m, dl[d].y, cw, TALIGN_START, GFX_WHITE);
+            blk_draw(b, dl[d].line, 1, dl[d].y, GFX_WHITE);
             gfx_reset_clip();
             if (rx[r] < minx)
                 minx = rx[r];
@@ -570,8 +671,8 @@ static void range_band(int c0, int c1, int *y0, int *y1)
 
 static int hit_char(const dline_t *d, int x)
 {
-    const int m = margin(), cw = ui_W - 2 * m;
-    return text_layout_hit(blocks[d->block].text, d->line, x - m, cw, TALIGN_START);
+    const block_t *b = &blocks[d->block];
+    return text_layout_hit(b->text, d->line, x - blk_x(b), blk_w(b), TALIGN_START);
 }
 
 int article_hold(int x, int y)
@@ -665,7 +766,7 @@ int article_test_line(int k, int *x0, int *x1, int *y, int *h, int *rtl)
     if (k < 0 || k >= ndl)
         return -1;
     const block_t *b = &blocks[dl[k].block];
-    const int m = margin(), cw = ui_W - 2 * m;
+    const int m = blk_x(b), cw = blk_w(b);
     int spans[16];
     int ls = text_layout_line_start(b->text, dl[k].line), le = text_layout_line_end(b->text, dl[k].line);
     int n = text_layout_range_rects(b->text, dl[k].line, ls, le, cw, TALIGN_START, spans, 8);
@@ -742,6 +843,124 @@ static void on_note_text(const char *text, void *ud)
 }
 
 /* Draws the rows of a page from y; returns the y after them. */
+/* The code boxes on screen, for a swipe inside one and the ‹ › buttons. */
+typedef struct {
+    int block, y, h, ax[2], ay, as; /* ax/ay/as: the two buttons (as 0: none) */
+} code_box_t;
+#define MAX_CODE_BOXES 12
+static code_box_t code_boxes[MAX_CODE_BOXES];
+static int ncode_boxes;
+
+/* 1 if layout line i of a code block is the rest of a wrapped line. */
+static int code_continues(const block_t *b, int i)
+{
+    if (i <= 0)
+        return 0;
+    int pos = text_layout_line_start(b->text, i), cp = 0;
+    const unsigned char *p = (const unsigned char *)b->src, *prev = NULL;
+    for (; *p && cp < pos; p++)
+        if ((*p & 0xC0) != 0x80) {
+            prev = p;
+            cp++;
+        }
+    /* The character before the line's start; spaces kept at a wrap point. */
+    while (prev && prev > (const unsigned char *)b->src && *prev == ' ')
+        prev--;
+    return prev && *prev != '\n';
+}
+
+/* Lines [line, line + n) of code block bi in their box from y; returns the
+ * y below the box. */
+static int draw_code_rows(int bi, int line, int n, int y)
+{
+    block_t *b = &blocks[bi];
+    const int m = margin(), cw = ui_W - 2 * m, lh = text_layout_box_height(b->text);
+    int last = line + n == text_layout_lines(b->text);
+    int band = code_band_h(), top = code_pad() / 2, h = band + top + n * lh + (last ? code_pad() / 2 : 0);
+    gfx_fill(m, y, cw, h, CODE_BG);
+    gfx_frame(m, y, cw, h, px(2), GFX_GRAY);
+    gfx_hline(m, y + band, cw, px(2), GFX_GRAY);
+    /* The band: "Code · Python" at the start side, ‹ › at the end side. */
+    char lab[64];
+    const char *lname = b->lang && *b->lang ? html_code_lang_name(b->lang) : "";
+    if (*lname)
+        snprintf(lab, sizeof(lab), tr(S_CODE_LANG), lname);
+    else
+        snprintf(lab, sizeof(lab), "%s", tr(S_CODE));
+    int lw = cw / 2;
+    text_draw_simple(lab, FS.small, TFONT_BOLD, mx(m + px(18), lw), y + (band - text_line_height(FS.small)) / 2, lw, 1,
+                     align_start(), GFX_DARK);
+    code_box_t cb = {bi, y, h, {0, 0}, 0, 0};
+    if (code_scrollable(b)) {
+        /* The pair sits at the end side; ‹ stays left of › (code reads left to right). */
+        int as = band - px(8), ay = y + px(4), pw = 2 * as + px(10);
+        int x_start = mx(m + cw - px(10) - pw, pw), x_end = x_start + as + px(10);
+        int max_scroll = b->maxw - code_inner_w() + px(10);
+        for (int k = 0; k < 2; k++) {
+            int ax = k == 0 ? x_start : x_end, can = k == 0 ? b->scroll > 0 : b->scroll < max_scroll;
+            gfx_frame(ax, ay, as, as, px(2), can ? GFX_BLACK : GFX_GRAY);
+            int is = as / 2;
+            icon_draw(k == 0 ? ICON_CHEVRON_LEFT : ICON_CHEVRON_RIGHT, ax + (as - is) / 2, ay + (as - is) / 2, is,
+                      can ? GFX_BLACK : GFX_GRAY);
+            cb.ax[k] = ax;
+        }
+        cb.ay = ay;
+        cb.as = as;
+    }
+    if (ncode_boxes < MAX_CODE_BOXES)
+        code_boxes[ncode_boxes++] = cb;
+    int ty = y + band + top;
+    if (prefs_code_wrap()) /* a line that goes on from the one above: a small mark in the padding */
+        for (int i = 0; i < n; i++)
+            if (code_continues(b, line + i)) {
+                int ms = code_pad() * 3 / 4;
+                gfx_hline(m + (code_pad() - ms) / 2, ty + i * lh + lh / 2, ms, px(2), GFX_GRAY);
+            }
+    gfx_set_clip(code_inner_x(), ty, code_inner_w(), n * lh);
+    article_draw_marks(bi, line, n, ty); /* highlights, under the text */
+    blk_draw(b, line, n, ty, GFX_BLACK);
+    gfx_reset_clip();
+    draw_selection(bi);
+    return y + h;
+}
+
+/* Scrolls a code block by about two-thirds of its box (dir: +1 right). */
+static void code_scroll(int bi, int dir)
+{
+    if (bi < 0 || bi >= nblocks || !code_scrollable(&blocks[bi]))
+        return;
+    block_t *b = &blocks[bi];
+    int max_scroll = b->maxw - code_inner_w() + px(10);
+    int s = b->scroll + dir * code_inner_w() * 2 / 3;
+    s = s < 0 ? 0 : s > max_scroll ? max_scroll : s;
+    if (s == b->scroll)
+        return;
+    b->scroll = s;
+    ui_refresh_screen(0);
+}
+
+void article_test_code(int *pg, int *scroll)
+{
+    *pg = page;
+    *scroll = -1;
+    for (int i = 0; i < nblocks; i++)
+        if (blocks[i].code) {
+            *scroll = blocks[i].scroll;
+            break;
+        }
+}
+
+int article_swipe_at(int x, int y, int dir)
+{
+    (void)x;
+    for (int i = 0; i < ncode_boxes; i++)
+        if (y >= code_boxes[i].y && y < code_boxes[i].y + code_boxes[i].h && code_scrollable(&blocks[code_boxes[i].block])) {
+            code_scroll(code_boxes[i].block, dir > 0 ? -1 : 1); /* the text follows the finger */
+            return 1;
+        }
+    return 0;
+}
+
 static int draw_rows(int first, int count, int y)
 {
     const int m = margin(), cw = ui_W - 2 * m;
@@ -767,6 +986,11 @@ static int draw_rows(int first, int count, int y)
         int n = 0;
         while (r + n < first + count && rows[r + n].block == rows[r].block)
             n++;
+        if (b->code) {
+            y = draw_code_rows(rows[r].block, rows[r].line, n, y);
+            r += n;
+            continue;
+        }
         article_draw_marks(rows[r].block, rows[r].line, n, y); /* highlights, under the text */
         y = text_draw(b->text, rows[r].line, n, m, y, cw, TALIGN_START, GFX_BLACK);
         draw_selection(rows[r].block);
@@ -928,6 +1152,7 @@ static void draw(void)
     snprintf(pg, sizeof(pg), tr(S_PAGE_OF), page + 1, npages);
     ndl = 0;
     nhl_hits = 0;
+    ncode_boxes = 0;
     if (!a) {
         draw_header(NULL, 1, pg);
         return;
@@ -978,6 +1203,10 @@ static void draw(void)
         hit_add(0, chips_y - px(8), ui_W, chips_h + px(16), ACT_TAG_ARTICLE, 0);
     for (int i = 0; i < nhl_hits; i++) /* a highlight opens its card (over the zones) */
         hit_add(hl_hits[i].x, hl_hits[i].y, hl_hits[i].w, hl_hits[i].h, ACT_NOTE_OPEN, hl_hits[i].note);
+    for (int i = 0; i < ncode_boxes; i++) /* ‹ › of a code box (over the zones) */
+        for (int k = 0; code_boxes[i].as && k < 2; k++)
+            hit_add(code_boxes[i].ax[k] - px(10), code_boxes[i].ay - px(4), code_boxes[i].as + px(20),
+                    code_boxes[i].as + px(8), ACT_CODE_SCROLL, code_boxes[i].block * 2 + k);
     if (resumed) { /* a small black note in the page's bottom margin */
         char msg[96];
         snprintf(msg, sizeof(msg), tr(S_CONTINUE_FROM), resumed);
@@ -1046,6 +1275,8 @@ static void action(action_t a, int param)
             note_open(notes_get(param)->id, 1);
     } else if (a == ACT_NOTES_ARTICLE && art) {
         notes_open_article(art->id);
+    } else if (a == ACT_CODE_SCROLL) {
+        code_scroll(param / 2, param % 2 ? 1 : -1);
     } else if (a == ACT_ZEN) {
         zen = !zen;
         prefs_set_zen(zen);

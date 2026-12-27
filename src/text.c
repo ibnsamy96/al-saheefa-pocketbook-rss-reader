@@ -21,8 +21,9 @@
  *   PREVIEW   a font shown in the font list, loaded only while drawing it
  *   BRAND     the app's name in Latin letters (Literata), and
  *   BRAND_AR  in Arabic (Rakkas): used only inside text_brand_begin/end
+ *   MONO      code in articles (IBM Plex Mono): inside text_mono_begin/end
  * A face id ("fid") is role * TFONT_COUNT + style. */
-enum { ROLE_MAIN = 0, ROLE_FALLBACK = 1, ROLE_PREVIEW = 2, ROLE_BRAND = 3, ROLE_BRAND_AR = 4, ROLE_COUNT };
+enum { ROLE_MAIN = 0, ROLE_FALLBACK = 1, ROLE_PREVIEW = 2, ROLE_BRAND = 3, ROLE_BRAND_AR = 4, ROLE_MONO = 5, ROLE_COUNT };
 #define NFID (ROLE_COUNT * TFONT_COUNT)
 /* Text sinks (the PDF) keep one slot per face id. */
 typedef char nfid_fits_sinks[NFID <= TEXT_MAX_FACES ? 1 : -1];
@@ -446,6 +447,44 @@ void text_brand_end(void)
     fallback_role = brand_saved_fallback;
 }
 
+static char *mono_path;
+static int mono_open, mono_saved_primary;
+
+int text_set_mono(const char *path)
+{
+    if (!path)
+        return -1;
+    if (same_path(path, mono_path) && fonts[fid_of(ROLE_MONO, TFONT_REGULAR)].ft)
+        return 0;
+    free(mono_path);
+    mono_path = NULL;
+    if (role_load(ROLE_MONO, path, NULL)) {
+        fprintf(stderr, "text: cannot load the code font %s\n", path);
+        role_free(ROLE_MONO);
+        return -1;
+    }
+    mono_path = strdup(path);
+    return 0;
+}
+
+int text_mono_begin(void)
+{
+    if (mono_open || brand_open || !fonts[fid_of(ROLE_MONO, TFONT_REGULAR)].ft)
+        return -1;
+    mono_open = 1;
+    mono_saved_primary = primary_role;
+    primary_role = ROLE_MONO; /* what it lacks (Arabic) comes from the fallback */
+    return 0;
+}
+
+void text_mono_end(void)
+{
+    if (!mono_open)
+        return;
+    mono_open = 0;
+    primary_role = mono_saved_primary;
+}
+
 const unsigned char *text_face_data(int face, size_t *len, int *synth_bold)
 {
     if (face < 0 || face >= NFID || !fonts[face].blob)
@@ -494,6 +533,9 @@ void text_shutdown(void)
     primary_role = saved_primary_role = ROLE_FALLBACK;
     fallback_role = ROLE_FALLBACK;
     brand_open = 0;
+    mono_open = 0;
+    free(mono_path);
+    mono_path = NULL;
     text_set_auto_main(NULL, NULL);
     free(fallback_regular);
     free(fallback_bold);

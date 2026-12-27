@@ -110,6 +110,7 @@ int main(void)
     text_set_font(NULL, NULL);
     /* The name's fonts, for the Front page cover's masthead. */
     CHECK(brand_load(SOURCE_DIR "/fonts/brand") == 0);
+    CHECK(text_set_mono(SOURCE_DIR "/fonts/mono/IBMPlexMono-Regular.ttf") == 0);
     snprintf(dir, sizeof(dir), "/tmp/pbrss-export-XXXXXX");
     if (!mkdtemp(dir))
         return 1;
@@ -147,6 +148,32 @@ int main(void)
     export_as("plain", en_index, 0, PDF_FOOT_PAGE, PDF_HL_OFF);
     export_as("highlights", en_index, PDF_HEAD_TITLE, 0, PDF_HL_SHOW);
     export_as("arabic", ar_index, PDF_HEAD_ALL, PDF_FOOT_ALL, PDF_HL_NOTES);
+
+    /* Code: in its box, the code font embedded, long lines wrapped; a
+     * highlight inside it. */
+    {
+        const char *code = "The setup reads one file.\n"
+                           "\x1Cpython\n"
+                           "def load(path):\n"
+                           "    with open(path, encoding=\"utf-8\") as f:  # a long comment that cannot fit on one line of the page\n"
+                           "        return f.read()\n"
+                           "\x1D\n"
+                           "That is all.";
+        add("code", "Reading a file", "Field & Lab", "https://field-and-lab.example/en/code", code);
+        char id_code[17];
+        hash_hex("code", id_code);
+        highlight(id_code, code, "return f.read()", "The whole file");
+        char out[1500];
+        export_opts_t co = {EXP_EREADER, THEME_SEPIA, {NULL, NULL}, PDF_HEAD_ALL, PDF_FOOT_ALL, PDF_HL_NOTES};
+        CHECK(export_pdf(store_find_article(id_code), &co, out, sizeof(out)) == 0);
+        size_t len = 0;
+        char *pdf = file_read(out, &len);
+        /* The code font is face 10 (its role, 5, times two styles): every glyph 600 wide. */
+        CHECK(pdf && memmem(pdf, len, "/BaseFont /AlSaheefa10 /CIDSystemInfo", 37) != NULL &&
+              memmem(pdf, len, "/DW 1000 /W [ 1 [600]", 21) != NULL);
+        free(pdf);
+        printf("code=%s\n", out);
+    }
 
     /* Books: the three articles (the third has a picture), each cover. */
     add("walk", "A walk along the canal", "Field & Lab", "https://field-and-lab.example/en/canal",

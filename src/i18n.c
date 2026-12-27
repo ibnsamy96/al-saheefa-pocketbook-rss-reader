@@ -677,6 +677,12 @@ static const char *const strings_en[S_COUNT] = {
     [S_STOPPED_KEPT] = "Stopped. Articles kept: %d",
     [S_STOPPED_REMOVED] = "Stopped. New articles removed: %d",
     [S_ST_REMOVED] = "Removed",
+    [S_LIC_FONT_MONO_D] = "The font of code in articles · SIL Open Font License 1.1",
+    [S_SP_CODE] = "Long lines of code",
+    [S_CODE_SCROLL] = "Scroll",
+    [S_CODE_WRAP] = "Wrap",
+    [S_CODE] = "Code",
+    [S_CODE_LANG] = "Code · %s",
 };
 
 static const char *const strings_ar[S_COUNT] = {
@@ -1363,6 +1369,12 @@ static const char *const strings_ar[S_COUNT] = {
     [S_STOPPED_KEPT] = "توقّف. المقالات المُبقاة: %d",
     [S_STOPPED_REMOVED] = "توقّف. المقالات الجديدة المحذوفة: %d",
     [S_ST_REMOVED] = "حُذفت",
+    [S_LIC_FONT_MONO_D] = "خط الشيفرة البرمجية في المقالات · رخصة SIL للخطوط المفتوحة 1.1",
+    [S_SP_CODE] = "أسطر الشيفرة الطويلة",
+    [S_CODE_SCROLL] = "تمرير",
+    [S_CODE_WRAP] = "التفاف",
+    [S_CODE] = "شيفرة برمجية",
+    [S_CODE_LANG] = "شيفرة · %s",
 };
 
 static const char *const months_en[12] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",

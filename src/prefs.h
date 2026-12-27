@@ -77,6 +77,9 @@ reading_prefs_t prefs_flags_values(int flags);
 /* ---- article zen mode, notes view, notes export */
 int prefs_zen(void);
 void prefs_set_zen(int on);
+/* Long lines of code in articles: wrapped (1) or scrolled sideways (0). */
+int prefs_code_wrap(void);
+void prefs_set_code_wrap(int on);
 enum { TIP_HOLD = 1 };
 int prefs_tip_seen(int bit);
 void prefs_set_tip_seen(int bit);

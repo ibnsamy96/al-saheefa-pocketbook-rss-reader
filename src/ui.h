@@ -43,6 +43,8 @@ void ui_drag(int x, int y);
 void ui_release(int x, int y);
 /* dir > 0: finger moved right; dir < 0: finger moved left. */
 void ui_swipe(int dir);
+/* The same, with where the finger went down (a code box scrolls instead). */
+void ui_swipe_at(int x, int y, int dir);
 void ui_key(ui_key_t key);
 
 /* Test helpers: jump straight to screens. */

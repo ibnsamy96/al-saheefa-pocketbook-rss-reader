@@ -2,6 +2,7 @@
 #include "export_internal.h"
 
 #include "gfx.h"
+#include "html.h"
 #include "i18n.h"
 #include "img.h"
 #include "notes.h"
@@ -74,6 +75,8 @@ static void add_blk(doc_t *d, blk_t b)
     blk_t *n = realloc(d->blk, sizeof(blk_t) * (size_t)(d->nb + 1));
     if (!n) {
         text_layout_free(b.l);
+        free(b.src);
+        free(b.lang);
         return;
     }
     d->blk = n;
@@ -97,7 +100,46 @@ static void add_text(doc_t *d, const char *s, size_t len, double size_pt, font_s
         return;
     }
     text_layout_set_paragraph_gap(l, para_gap);
-    add_blk(d, (blk_t){B_TEXT, l, align, color, 0, 0, 0, gap, 0, 0});
+    add_blk(d, (blk_t){B_TEXT, l, align, color, 0, 0, 0, gap, 0, 0, NULL, NULL});
+}
+
+/* ---- code: a box with a "Code · Python" band, the code font, lines
+ * wrapped to the box (paper can't scroll). */
+static double code_pt(const doc_t *d) { return d->t->body * 0.8; }
+static int code_pad(const doc_t *d) { return U(d, d->t->body * 0.7); }
+static int code_band(const doc_t *d) { return U(d, d->t->meta * 1.9); }
+
+static uint32_t mix_rgb(uint32_t a, uint32_t b, int pct)
+{
+    uint32_t r = 0;
+    for (int sh = 0; sh <= 16; sh += 8) {
+        int ca = (int)((a >> sh) & 255), cb = (int)((b >> sh) & 255);
+        r |= (uint32_t)(ca + (cb - ca) * pct / 100) << sh;
+    }
+    return r;
+}
+
+static void add_code(doc_t *d, const char *s, size_t len, const char *lang, size_t lang_len, int gap, int base)
+{
+    char *t = xstrndup(s, len), *lg = xstrndup(lang, lang_len);
+    if (!t || !lg) {
+        free(t);
+        free(lg);
+        return;
+    }
+    text_opts_t o = {0, 0, 0};
+    int mono = text_mono_begin() == 0;
+    text_layout_t *l = text_layout_ex(t, U(d, code_pt(d)), TFONT_REGULAR, d->cw - 2 * code_pad(d), 0, TDIR_LTR, 125, &o);
+    if (mono)
+        text_mono_end();
+    if (!l || text_layout_lines(l) == 0) {
+        text_layout_free(l);
+        free(t);
+        free(lg);
+        return;
+    }
+    text_layout_set_paragraph_gap(l, 0);
+    add_blk(d, (blk_t){B_CODE, l, TALIGN_LEFT, TC_TEXT, 0, 0, 0, gap, 1, base, t, lg});
 }
 
 static void picture_path(const article_t *a, int k, char *buf, size_t n)
@@ -125,7 +167,7 @@ static void add_picture(doc_t *d, int k, int gap)
     }
     if (wu < 1 || hu < 1)
         return;
-    add_blk(d, (blk_t){B_IMAGE, NULL, TALIGN_CENTER, 0, k, (int)wu, (int)hu, gap, 0, 0});
+    add_blk(d, (blk_t){B_IMAGE, NULL, TALIGN_CENTER, 0, k, (int)wu, (int)hu, gap, 0, 0, NULL, NULL});
 }
 
 /* "Source · 5 March 2025, 14:30" with the year always shown. */
@@ -265,7 +307,8 @@ static void build(doc_t *d)
         add_text(d, a->link, strlen(a->link), t->meta * 0.9, TFONT_REGULAR, 110, 2, TDIR_LTR,
                  rtl ? TALIGN_RIGHT : TALIGN_LEFT, TC_SECONDARY, U(d, t->meta * 0.3), 0);
     int rule = U(d, 1.2);
-    add_blk(d, (blk_t){B_RULE, NULL, TALIGN_LEFT, TC_ACCENT, 0, d->cw, rule > 0 ? rule : 1, U(d, t->body * 0.9), 0, 0});
+    add_blk(d, (blk_t){B_RULE, NULL, TALIGN_LEFT, TC_ACCENT, 0, d->cw, rule > 0 ? rule : 1, U(d, t->body * 0.9), 0, 0,
+                       NULL, NULL});
 
     int first_gap = U(d, t->body * 1.3), img_gap = U(d, t->body * 1.1), para = U(d, t->body * 0.7);
     if (t->images && a->has_image)
@@ -278,6 +321,29 @@ static void build(doc_t *d)
     for (const char *p = b; *p;) {
         const char *e = strchr(p, '\n');
         const char *next = e ? e + 1 : p + strlen(p);
+        if (*p == HTML_CODE_START) {
+            size_t len = (size_t)(p > run ? p - run - (p[-1] == '\n') : 0);
+            int before = d->nb;
+            add_text(d, run, len, t->body, TFONT_REGULAR, t->spacing, 0, TDIR_AUTO, TALIGN_START, TC_TEXT, gap, para);
+            mark_body(d, before, body, run);
+            if (d->nb > before)
+                gap = img_gap;
+            const char *from = next, *q = next;
+            while (*q && *q != HTML_CODE_END) {
+                const char *qe = strchr(q, '\n');
+                q = qe ? qe + 1 : q + strlen(q);
+            }
+            size_t clen = (size_t)(q > from ? q - from - (q[-1] == '\n') : 0);
+            before = d->nb;
+            if (clen)
+                add_code(d, from, clen, p + 1, (size_t)((e ? e : next) - p - 1), gap,
+                         body ? cp_count(body, (size_t)(from - body)) : 0);
+            if (d->nb > before)
+                gap = img_gap;
+            const char *qe = *q ? strchr(q, '\n') : NULL;
+            run = p = qe ? qe + 1 : q + strlen(q);
+            continue;
+        }
         if (*p == '\x1E') {
             size_t len = (size_t)(p > run ? p - run - (p[-1] == '\n') : 0);
             int before = d->nb;
@@ -303,7 +369,8 @@ static void build(doc_t *d)
     /* The notes, numbered as in the margin. */
     if (numbered) {
         int r = U(d, 0.6) > 0 ? U(d, 0.6) : 1;
-        add_blk(d, (blk_t){B_RULE, NULL, TALIGN_LEFT, TC_SECONDARY, 0, d->cw / 4, r, U(d, t->body * 2.2), 0, 0});
+        add_blk(d, (blk_t){B_RULE, NULL, TALIGN_LEFT, TC_SECONDARY, 0, d->cw / 4, r, U(d, t->body * 2.2), 0, 0, NULL,
+                           NULL});
         const char *head = tr(S_NOTES);
         add_text(d, head, strlen(head), t->meta * 1.4, TFONT_BOLD, 110, 0, rtl ? TDIR_RTL : TDIR_LTR, TALIGN_START,
                  TC_ACCENT, U(d, t->body * 1.2), 0);
@@ -323,10 +390,10 @@ static void build(doc_t *d)
 
     int total = 0;
     for (int i = 0; i < d->nb; i++)
-        total += d->blk[i].kind == B_TEXT ? text_layout_lines(d->blk[i].l) : 1;
+        total += d->blk[i].l ? text_layout_lines(d->blk[i].l) : 1;
     d->rows = calloc(total ? (size_t)total : 1, sizeof(row_t));
     for (int i = 0; d->rows && i < d->nb; i++) {
-        int n = d->blk[i].kind == B_TEXT ? text_layout_lines(d->blk[i].l) : 1;
+        int n = d->blk[i].l ? text_layout_lines(d->blk[i].l) : 1;
         for (int l = 0; l < n; l++)
             d->rows[d->nr++] = (row_t){i, l};
     }
@@ -337,6 +404,11 @@ static int row_height(const doc_t *d, int r, int first)
     const blk_t *b = &d->blk[d->rows[r].b];
     int new_block = r == 0 || d->rows[r - 1].b != d->rows[r].b;
     int gap = first || !new_block ? 0 : b->gap;
+    if (b->kind == B_CODE) { /* the band on each page it is on; padding at its end */
+        int last = d->rows[r].line == text_layout_lines(b->l) - 1;
+        return (first || new_block ? gap + code_band(d) + code_pad(d) / 2 : 0) + text_layout_box_height(b->l) +
+               (last ? code_pad(d) / 2 : 0);
+    }
     if (b->kind != B_TEXT)
         return gap + b->h;
     if (first || new_block)
@@ -378,8 +450,11 @@ static void paginate(doc_t *d)
 
 static void doc_free(doc_t *d)
 {
-    for (int i = 0; i < d->nb; i++)
+    for (int i = 0; i < d->nb; i++) {
         text_layout_free(d->blk[i].l);
+        free(d->blk[i].src);
+        free(d->blk[i].lang);
+    }
     free(d->blk);
     free(d->rows);
     free(d->pfirst);
@@ -630,6 +705,8 @@ static void header_footer(doc_t *d, int pg)
  * the margin at the line's end. */
 static void line_marks(doc_t *d, const blk_t *b, int line, int top, int bh)
 {
+    const int lx = b->kind == B_CODE ? d->m + code_pad(d) : d->m;
+    const int lw = b->kind == B_CODE ? d->cw - 2 * code_pad(d) : d->cw;
     int ls = text_layout_line_start(b->l, line), le = text_layout_line_end(b->l, line);
     char nums[64] = "";
     size_t nl = 0;
@@ -639,19 +716,79 @@ static void line_marks(doc_t *d, const blk_t *b, int line, int top, int bh)
         if (c1 <= ls || c0 >= le + 1)
             continue;
         int spans[16];
-        int n = text_layout_range_rects(b->l, line, c0, c1, d->cw, b->align, spans, 8);
+        int n = text_layout_range_rects(b->l, line, c0, c1, lw, b->align, spans, 8);
         for (int k = 0; k < n; k++)
             if (spans[2 * k + 1] > spans[2 * k])
-                rect(d, d->m + spans[2 * k], top, spans[2 * k + 1] - spans[2 * k], bh, TC_HIGHLIGHT);
+                rect(d, lx + spans[2 * k], top, spans[2 * k + 1] - spans[2 * k], bh, TC_HIGHLIGHT);
         if (m->num && c1 <= le + 1 && nl + 8 < sizeof(nums))
             nl += (size_t)snprintf(nums + nl, sizeof(nums) - nl, "%s%d", nl ? "," : "", m->num);
     }
     int gap = U(d, 2), w = d->m - 2 * gap;
     if (nl && w > 0) {
-        int rtl = text_layout_line_rtl(b->l, line);
+        int rtl = b->kind == B_CODE ? d->rtl : text_layout_line_rtl(b->l, line);
         small_text(d, nums, d->t->meta * 0.8, TFONT_BOLD, TDIR_LTR, rtl ? gap : d->m + d->cw + gap, top + bh / 2, w,
                    rtl ? TALIGN_RIGHT : TALIGN_LEFT, TC_ACCENT);
     }
+}
+
+/* 1 if line i of a code block is the rest of a wrapped line. */
+static int code_continues(const blk_t *b, int i)
+{
+    if (i <= 0)
+        return 0;
+    int pos = text_layout_line_start(b->l, i), cp = 0;
+    const unsigned char *p = (const unsigned char *)b->src, *prev = NULL;
+    for (; *p && cp < pos; p++)
+        if ((*p & 0xC0) != 0x80) {
+            prev = p;
+            cp++;
+        }
+    while (prev && prev > (const unsigned char *)b->src && *prev == ' ')
+        prev--;
+    return prev && *prev != '\n';
+}
+
+/* One row of a code block: its slice of the box (with the band when the box
+ * starts, or goes on at the top of a page), then the line. */
+static void code_row(doc_t *d, const blk_t *b, int line, int top_of_page, int y, int rh)
+{
+    uint32_t bg = exp_rgb(d, TC_BACKGROUND), sec = exp_rgb(d, TC_SECONDARY);
+    uint32_t fill = mix_rgb(bg, sec, 12), edge = mix_rgb(bg, sec, 45);
+    int t = U(d, 0.8) > 0 ? U(d, 0.8) : 1, lh = text_layout_box_height(b->l);
+    int last = line == text_layout_lines(b->l) - 1;
+    int head = line == 0 || top_of_page;
+    int box_top = y + rh - lh - (last ? code_pad(d) / 2 : 0) - (head ? code_band(d) + code_pad(d) / 2 : 0);
+    exp_fill(d, d->m, box_top, d->cw, y + rh - box_top, fill);
+    exp_fill(d, d->m, box_top, t, y + rh - box_top, edge);
+    exp_fill(d, d->m + d->cw - t, box_top, t, y + rh - box_top, edge);
+    if (head) {
+        exp_fill(d, d->m, box_top, d->cw, t, edge);
+        exp_fill(d, d->m, box_top + code_band(d), d->cw, t, edge);
+        char lab[96];
+        const char *lname = b->lang && *b->lang ? html_code_lang_name(b->lang) : "";
+        if (*lname)
+            snprintf(lab, sizeof(lab), tr(S_CODE_LANG), lname);
+        else
+            snprintf(lab, sizeof(lab), "%s", tr(S_CODE));
+        small_text(d, lab, d->t->meta * 0.9, TFONT_BOLD, d->rtl ? TDIR_RTL : TDIR_LTR, d->m + code_pad(d),
+                   box_top + code_band(d) / 2, d->cw - 2 * code_pad(d), d->rtl ? TALIGN_RIGHT : TALIGN_LEFT,
+                   TC_SECONDARY);
+    }
+    if (last)
+        exp_fill(d, d->m, y + rh - t, d->cw, t, edge);
+    int ly = y + rh - lh - (last ? code_pad(d) / 2 : 0);
+    if (b->body && d->nmarks)
+        line_marks(d, b, line, ly, lh);
+    if (code_continues(b, line)) { /* the rest of a wrapped line: a short dash in the padding */
+        int ms = code_pad(d) / 2;
+        exp_fill(d, d->m + (code_pad(d) - ms) / 2, ly + lh / 2, ms, t, edge);
+    }
+    set_color(d, TC_TEXT);
+    int mono = text_mono_begin() == 0; /* the line metrics of the code font */
+    text_draw(b->l, line, 1, d->ox + d->m + code_pad(d), d->oy + ly, d->cw - 2 * code_pad(d), TALIGN_LEFT,
+              export_theme_gray(d->theme, TC_TEXT));
+    if (mono)
+        text_mono_end();
 }
 
 static void draw_page(doc_t *d, int pg)
@@ -661,7 +798,9 @@ static void draw_page(doc_t *d, int pg)
     for (int r = d->pfirst[pg]; r < d->pfirst[pg + 1]; r++) {
         int rh = row_height(d, r, r == d->pfirst[pg]);
         const blk_t *b = &d->blk[d->rows[r].b];
-        if (b->kind == B_TEXT) {
+        if (b->kind == B_CODE) {
+            code_row(d, b, d->rows[r].line, r == d->pfirst[pg], y, rh);
+        } else if (b->kind == B_TEXT) {
             int line = d->rows[r].line;
             if (b->body && d->nmarks) {
                 int bh = text_layout_box_height(b->l);
@@ -1312,7 +1451,7 @@ static void notes_build(doc_t *d, const int *idx, int k, int group, int include)
     add_text(d, when, strlen(when), t->meta, TFONT_REGULAR, 100, 0, TDIR_AUTO, TALIGN_START, TC_SECONDARY,
              U(d, t->title * 0.4), 0);
     int rule = U(d, 1.2) > 0 ? U(d, 1.2) : 1;
-    add_blk(d, (blk_t){B_RULE, NULL, TALIGN_LEFT, TC_ACCENT, 0, d->cw, rule, U(d, t->body * 0.9), 0, 0});
+    add_blk(d, (blk_t){B_RULE, NULL, TALIGN_LEFT, TC_ACCENT, 0, d->cw, rule, U(d, t->body * 0.9), 0, 0, NULL, NULL});
     const note_t *prev = NULL;
     int gap_item = U(d, t->body * 1.4), gap_small = U(d, t->body * 0.4);
     for (int i = 0; i < k; i++) {
@@ -1333,7 +1472,7 @@ static void notes_build(doc_t *d, const int *idx, int k, int group, int include)
             gap = U(d, t->body);
         } else if (prev) {
             int r = U(d, 0.5) > 0 ? U(d, 0.5) : 1;
-            add_blk(d, (blk_t){B_RULE, NULL, TALIGN_LEFT, TC_SECONDARY, 0, d->cw / 4, r, gap_item, 0, 0});
+            add_blk(d, (blk_t){B_RULE, NULL, TALIGN_LEFT, TC_SECONDARY, 0, d->cw / 4, r, gap_item, 0, 0, NULL, NULL});
         }
         if (include & NINC_QUOTES) {
             char q[8192];
@@ -1366,10 +1505,10 @@ static void notes_build(doc_t *d, const int *idx, int k, int group, int include)
     }
     int total = 0;
     for (int i = 0; i < d->nb; i++)
-        total += d->blk[i].kind == B_TEXT ? text_layout_lines(d->blk[i].l) : 1;
+        total += d->blk[i].l ? text_layout_lines(d->blk[i].l) : 1;
     d->rows = calloc(total ? (size_t)total : 1, sizeof(row_t));
     for (int i = 0; d->rows && i < d->nb; i++) {
-        int nl = d->blk[i].kind == B_TEXT ? text_layout_lines(d->blk[i].l) : 1;
+        int nl = d->blk[i].l ? text_layout_lines(d->blk[i].l) : 1;
         for (int l = 0; l < nl; l++)
             d->rows[d->nr++] = (row_t){i, l};
     }

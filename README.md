@@ -360,6 +360,17 @@ reading time, and the full text, split into pages (no scrolling). The other pict
 were on the web page. A picture that doesn't fit the rest of a page moves to the next
 page.
 
+**Code** (programming code an article shows in a code block) appears in a gray box with
+a **Code · Python** band (the language when the page names it), in a monospaced font
+(IBM Plex Mono), always left to right, even in an Arabic article. Long lines are not
+wrapped: each line of code stays one line, and **‹ ›** in the band, or a sideways swipe
+inside the box, moves the code left and right. Swipes elsewhere still turn pages. To wrap
+long lines instead, choose **Wrap** in Settings → Reading → Spacing and layout → **Long
+lines of code**; a short dash then marks a line that goes on from the one above. A box
+longer than a page goes on at the top of the next page, with its band again. Code
+counts as text for highlights and notes. Articles downloaded before version 2.5.0
+show code as plain paragraphs; **Download again** gets the box.
+
 - **Next page**: tap the right third of the screen (the left third in Arabic), press
   the forward page key, or swipe.
 - **Previous page**: the other side, the other key, or swipe the other way.
@@ -466,6 +477,8 @@ to a computer over USB.
 - **Colors**: Classic (black on white), Sepia, Night (light text on a dark page) or
   Blue. The colors are in the PDF; on the reader's screen you see them in gray.
   Pictures are gray, because the app keeps gray copies of them.
+- **Code** is in the same box as on the screen, with its band, and its long lines are
+  always wrapped to the page width, since paper can't scroll. The code font is embedded.
 - **Font**: any font in the font list. It starts as the app's font, and changing it here
   doesn't change the app's font. The font is embedded in the PDF, and letters it lacks
   come from the built-in font, as in the app.
@@ -637,7 +650,8 @@ Settings is a list of sections:
   - **Text sizes**: the font (see Fonts below), and the sizes of the article title, the
     article text, list titles, list summaries, dates and sources, and buttons.
   - **Spacing and layout**: line spacing, paragraph spacing, page margins, alignment
-    (start or justified), letter spacing and word spacing.
+    (start or justified), letter spacing, word spacing, and **Long lines of code**:
+    **Scroll** (the default: they stay one line and move sideways) or **Wrap**.
   - **Reset to defaults** asks first.
 - **Statistics**: see above.
 - **Sources and words**:
@@ -729,7 +743,8 @@ and the menus. The choice is remembered. The list includes:
 
 The app's name is always drawn in its own two fonts, Literata and Rakkas, in
 `applications/rssreader/fonts/brand/`. They aren't in the list, and the font you choose
-doesn't change them.
+doesn't change them. Code in articles is drawn in IBM Plex Mono, in
+`applications/rssreader/fonts/mono/`, also left out of the list.
 
 Some readers have fonts that say they have Arabic letters but draw them as empty boxes,
 and the app can't tell. That's why Automatic uses the app's own font. If its files are
@@ -864,6 +879,9 @@ the files to a computer first.
 - Text taken from web pages may sometimes include a stray line. If the page can't be
   downloaded, only the feed's short summary is shown.
 - Feeds that need a login or JavaScript are not supported.
+- Code inside a sentence (a word in a code font on the web page) is shown in the
+  sentence's own font; only code blocks get the code font and the box. Code has no
+  syntax colors.
 - Portrait orientation only.
 
 ## For developers

@@ -59,7 +59,7 @@ static void pointer_up(int x, int y)
     int dx = x - down_x, dy = y - down_y;
     int threshold = ScreenWidth() / 8;
     if (abs(dx) > threshold && abs(dx) > 2 * abs(dy))
-        ui_swipe(dx > 0 ? 1 : -1);
+        ui_swipe_at(down_x, down_y, dx > 0 ? 1 : -1);
     else if (abs(dx) < threshold / 2 && abs(dy) < threshold / 2)
         ui_tap(down_x, down_y);
 }
@@ -229,6 +229,10 @@ static int init_app(void)
     {
         char bdir[1100];
         snprintf(bdir, sizeof(bdir), "%s/fonts/brand", data_dir);
+        char mono[1100];
+        snprintf(mono, sizeof(mono), "%s/fonts/mono/IBMPlexMono-Regular.ttf", data_dir);
+        if (text_set_mono(mono))
+            fprintf(stderr, "rssreader: the code font is missing, code uses the reading font\n");
         if (brand_load(bdir))
             fprintf(stderr, "rssreader: the name's fonts are missing in %s, using the bold font\n", bdir);
         else if (!report_path) {

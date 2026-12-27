@@ -11,7 +11,7 @@ PB_SDK="${PB_SDK:-$HOME/pocketbook-sdk/sdk-6.5/SDK-B288}"
 scripts/build-device.sh
 
 rm -rf dist
-mkdir -p dist/app/rssreader/fonts/brand dist/app/rssreader/licenses dist/debug
+mkdir -p dist/app/rssreader/fonts/brand dist/app/rssreader/fonts/mono dist/app/rssreader/licenses dist/debug
 podman run --rm --userns=keep-id -v "$PWD":/src:Z -v "$PB_SDK":/sdk:ro,Z pbrss-build \
     /sdk/usr/bin/arm-obreey-linux-gnueabi-strip -o dist/app/rssreader.app build-arm/rssreader.app
 cp packaging/sources-sample.json dist/app/rssreader/
@@ -19,6 +19,8 @@ cp assets/cacert.pem dist/app/rssreader/
 cp fonts/IBMPlexSansArabic-Regular.ttf fonts/IBMPlexSansArabic-Bold.ttf dist/app/rssreader/fonts/
 # The fonts of the app's name (src/brand.c), in a subfolder: not reading fonts.
 cp fonts/brand/Literata36pt-Bold.ttf fonts/brand/Rakkas-Regular.ttf dist/app/rssreader/fonts/brand/
+# The font of code in articles (src/ui_article.c, src/export.c): not a reading font either.
+cp fonts/mono/IBMPlexMono-Regular.ttf dist/app/rssreader/fonts/mono/
 # Licenses: files without an extension, so the reader's Library never lists
 # them; the app shows them in About & help → Licenses (src/ui_licenses.c).
 cp LICENSE dist/app/rssreader/licenses/LICENSE
@@ -26,6 +28,7 @@ cp packaging/NOTICES dist/app/rssreader/licenses/NOTICES
 cp fonts/OFL.txt dist/app/rssreader/licenses/OFL-IBM-Plex-Sans-Arabic
 cp fonts/brand/OFL-Literata.txt dist/app/rssreader/licenses/OFL-Literata
 cp fonts/brand/OFL-Rakkas.txt dist/app/rssreader/licenses/OFL-Rakkas
+cp fonts/mono/OFL-IBM-Plex-Mono.txt dist/app/rssreader/licenses/OFL-IBM-Plex-Mono
 cp packaging/rssreader-debug.app dist/debug/
 chmod +x dist/debug/rssreader-debug.app
 

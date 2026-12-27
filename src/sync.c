@@ -211,7 +211,7 @@ static int fetch_inline_images(const char *id, char **body, char **urls, int n, 
 /* First ~2 lines of text for the list: whitespace collapsed, ~280 bytes. */
 static char *make_summary(const char *body)
 {
-    char *text = html_strip_images(body);
+    char *text = html_plain_text(body, 0); /* no pictures, no code */
     char *s = xstrndup(text, strlen(text) < 600 ? strlen(text) : 600);
     free(text);
     for (char *c = s; *c; c++)

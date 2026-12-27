@@ -495,6 +495,7 @@ static void fill_store(const char *dir)
     rp.align = ALIGN_JUSTIFY;
     prefs_set_reading(&rp);
     prefs_set_zen(1);
+    prefs_set_code_wrap(1);
     prefs_set_tips(TIP_HOLD);
     const char *only[] = {SRC2};
     store_set_filter(FILTER_READ_UNREAD, only, 1);
@@ -585,7 +586,7 @@ static void test_backup_restore(void)
         const source_t *s0 = store_source(0);
         CHECK(s0 && s0->tag == tags_find("Sport") && s0->max_articles == 40 && store_source(2)->disabled);
         CHECK(store_filter_read() == FILTER_READ_UNREAD && store_filter_star() == FILTER_STAR_ONLY &&
-              store_suggest_mode() == SUGGEST_TICK && store_book_cover() == 4 && prefs_zen());
+              store_suggest_mode() == SUGGEST_TICK && store_book_cover() == 4 && prefs_zen() && prefs_code_wrap());
         char *body = store_load_body(ID2);
         CHECK(body && strstr(body, "\t tab"));
         free(body);

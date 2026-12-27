@@ -91,6 +91,8 @@ typedef enum {
     ACT_STAR,
     ACT_UNSTAR,
     ACT_ZEN,
+    ACT_CODE_SCROLL, /* param: code block * 2 + (1: towards the end) */
+    ACT_READ_CODE_WRAP, /* param: 1 wrap, 0 scroll */
     ACT_FILTER_STAR,  /* param: FILTER_STAR_* */
     ACT_SECTION,      /* param: settings_section_t */
     ACT_GOTO,         /* param: screen_id */
@@ -389,10 +391,14 @@ void article_leave(void);
 int article_hold(int x, int y);
 void article_drag(int x, int y);
 void article_release(int x, int y);
+/* A sideways swipe from (x, y): 1 if it scrolled a code box. */
+int article_swipe_at(int x, int y, int dir);
 /* Redraws the screen, showing only rows [y0, y1) (fast: black and white). */
 void ui_refresh_band(int y0, int y1, int fast);
 void article_select_for_test(int c0, int c1);
 int article_test_line(int k, int *x0, int *x1, int *y, int *h, int *rtl);
+/* The page shown and the first code block's sideways scroll. */
+void article_test_code(int *page, int *scroll);
 /* Shows text as a QR code (cut to what a code can hold). */
 void qr_show(const char *text);
 /* The same for an article's link: the screen says "link". */

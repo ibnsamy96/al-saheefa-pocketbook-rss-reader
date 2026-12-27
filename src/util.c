@@ -404,7 +404,7 @@ int count_words(const char *s)
     const unsigned char *p = (const unsigned char *)s;
     int words = 0, in_word = 0, has_letter = 0, line_start = 1;
     while (*p) {
-        if (line_start && *p == 0x1E) { /* picture line */
+        if (line_start && (*p == 0x1E || *p == 0x1C || *p == 0x1D)) { /* a picture or code marker line */
             while (*p && *p != '\n')
                 p++;
             continue;

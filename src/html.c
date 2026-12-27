@@ -290,6 +290,7 @@ typedef struct {
     char *text;
     int ids[C_COUNT];
     int is_image; /* an image marker paragraph: HTML_IMG_MARK + URL */
+    int is_code;  /* a code block, lines and markers (never dropped as short) */
 } para_t;
 
 typedef struct {
@@ -335,6 +336,178 @@ static void flush_para(conv_t *c)
     c->paras[c->n].text = t;
     memcpy(c->paras[c->n].ids, c->cid, sizeof(c->cid));
     c->paras[c->n].is_image = 0;
+    c->paras[c->n].is_code = 0;
+    c->n++;
+}
+
+/* ---- code blocks */
+
+/* The language of a code block from a tag's attributes: language-x, lang-x,
+ * highlight-source-x or "brush: x" in class, or data-lang / data-language.
+ * Writes it (letters, digits, + # - . only) into out; 1 if found. */
+static int code_lang(const tag_t *t, char *out, size_t n)
+{
+    static const char *const data_attrs[] = {"data-lang", "data-language"};
+    for (int k = 0; k < 2; k++) {
+        char *v = get_attr(t, data_attrs[k]);
+        if (v && *v) {
+            snprintf(out, n, "%s", v);
+            free(v);
+            goto clean;
+        }
+        free(v);
+    }
+    char *cls = get_attr(t, "class");
+    if (!cls)
+        return 0;
+    static const char *const prefixes[] = {"language-", "lang-", "highlight-source-", "brush:"};
+    const char *hit = NULL;
+    size_t plen = 0;
+    for (int k = 0; k < 4 && !hit; k++) {
+        const char *f = strstr(cls, prefixes[k]);
+        if (f && (f == cls || f[-1] == ' ' || f[-1] == '\t')) {
+            hit = f;
+            plen = strlen(prefixes[k]);
+        }
+    }
+    if (!hit) {
+        free(cls);
+        return 0;
+    }
+    hit += plen;
+    while (*hit == ' ')
+        hit++;
+    size_t k = 0;
+    while (hit[k] && hit[k] != ' ' && hit[k] != ';' && k + 1 < n) {
+        out[k] = hit[k];
+        k++;
+    }
+    out[k] = 0;
+    free(cls);
+clean:
+    {
+        size_t w = 0;
+        for (size_t i = 0; out[i] && w + 1 < n; i++) {
+            unsigned char ch = (unsigned char)out[i];
+            if (isalnum(ch) || ch == '+' || ch == '#' || ch == '-' || ch == '.')
+                out[w++] = (char)ch;
+        }
+        out[w] = 0;
+        if (w > 20)
+            out[20] = 0;
+    }
+    return out[0] != 0;
+}
+
+/* Adds the code of a <pre> (its inner HTML [p, end)): tags dropped (<br> is
+ * a new line), entities decoded, spaces kept, tabs as 4 spaces, control
+ * bytes dropped, trailing spaces and blank first and last lines trimmed. */
+static void add_code(conv_t *c, const tag_t *pre, const char *p, const char *end)
+{
+    char lang[32] = "";
+    code_lang(pre, lang, sizeof(lang));
+    strbuf code;
+    sb_init(&code);
+    int col = 0;
+    while (p < end) {
+        if (*p == '<') {
+            tag_t t;
+            const char *after = parse_tag(p, end, &t);
+            if (after) {
+                if (!t.closing && !lang[0] && strcmp(t.name, "code") == 0)
+                    code_lang(&t, lang, sizeof(lang));
+                if (strcmp(t.name, "br") == 0) {
+                    sb_putc(&code, '\n');
+                    col = 0;
+                }
+                p = after;
+                continue;
+            }
+        }
+        unsigned char ch = (unsigned char)*p;
+        if (ch == '&') {
+            size_t used;
+            unsigned cp = decode_entity(p, end, &used);
+            if (cp) {
+                p += used;
+                if (cp == 0xA0)
+                    cp = ' ';
+                char u[4];
+                sb_append(&code, u, (size_t)utf8_encode(cp, u));
+                col++;
+                continue;
+            }
+        }
+        p++;
+        if (ch == '\r')
+            continue;
+        if (ch == '\t') {
+            do
+                sb_putc(&code, ' ');
+            while (++col % 4);
+            continue;
+        }
+        if (ch == '\n') {
+            sb_putc(&code, '\n');
+            col = 0;
+            continue;
+        }
+        if (ch < 0x20 || ch == 0x7F)
+            continue;
+        sb_putc(&code, (char)ch);
+        if ((ch & 0xC0) != 0x80)
+            col++;
+    }
+    char *t = sb_take(&code);
+    if (!t)
+        return;
+    /* Lines: trailing spaces off; blank lines at the start and end off. */
+    strbuf out;
+    sb_init(&out);
+    sb_putc(&out, HTML_CODE_START);
+    sb_puts(&out, lang);
+    int lines = 0, blank_run = 0;
+    for (char *line = t; line;) {
+        char *nl = strchr(line, '\n');
+        if (nl)
+            *nl = 0;
+        size_t len = strlen(line);
+        while (len && line[len - 1] == ' ')
+            len--;
+        if (!len) {
+            if (lines)
+                blank_run++;
+        } else {
+            for (; blank_run; blank_run--)
+                sb_putc(&out, '\n');
+            sb_putc(&out, '\n');
+            sb_append(&out, line, len);
+            lines++;
+        }
+        line = nl ? nl + 1 : NULL;
+    }
+    free(t);
+    if (!lines) {
+        sb_free(&out);
+        return;
+    }
+    sb_putc(&out, '\n');
+    sb_putc(&out, HTML_CODE_END);
+    flush_para(c);
+    if (c->n == c->cap) {
+        int cap = c->cap ? c->cap * 2 : 32;
+        para_t *np = realloc(c->paras, sizeof(para_t) * cap);
+        if (!np) {
+            sb_free(&out);
+            return;
+        }
+        c->paras = np;
+        c->cap = cap;
+    }
+    c->paras[c->n].text = sb_take(&out);
+    memcpy(c->paras[c->n].ids, c->cid, sizeof(c->cid));
+    c->paras[c->n].is_image = 0;
+    c->paras[c->n].is_code = 1;
     c->n++;
 }
 
@@ -421,6 +594,7 @@ static void add_image(conv_t *c, const tag_t *t)
     sb_free(&b);
     flush_para(c);
     c->paras[c->n - 1].is_image = 1;
+    c->paras[c->n - 1].is_code = 0;
 }
 
 static void add_text(conv_t *c, const char *p, const char *end)
@@ -571,6 +745,14 @@ static void convert(conv_t *c, const char *html, size_t len)
             continue;
         }
         track_container(c, &t);
+        if (!t.closing && strcmp(t.name, "pre") == 0) {
+            /* Code: kept as it is, in a block of its own. */
+            const char *close = find_close(p, end, "pre");
+            add_code(c, &t, p, close);
+            const char *gt = close < end ? memchr(close, '>', (size_t)(end - close)) : NULL;
+            p = gt ? gt + 1 : end;
+            continue;
+        }
         if (in_list(t.name, block_tags)) {
             flush_para(c);
             if (!t.closing && strcmp(t.name, "li") == 0)
@@ -596,7 +778,7 @@ static char *join(conv_t *c, int kind, int id, int min_chars)
     for (int i = 0; i < c->n; i++) {
         if (kind >= 0 && c->paras[i].ids[kind] != id)
             continue;
-        if (min_chars && !c->paras[i].is_image) {
+        if (min_chars && !c->paras[i].is_image && !c->paras[i].is_code) {
             /* Count characters, not bytes, so Arabic is not penalized. */
             int chars = 0;
             for (const unsigned char *s = (unsigned char *)c->paras[i].text; *s; s++)
@@ -700,13 +882,40 @@ static int image_url_ok(const char *u)
 char *html_extract_article(const char *html, size_t len) { return extract_article(html, len, 0); }
 char *html_extract_article_imgs(const char *html, size_t len) { return extract_article(html, len, 1); }
 
+const char *html_code_lang_name(const char *lang)
+{
+    static const char *const names[][2] = {
+        {"py", "Python"},     {"python", "Python"}, {"js", "JavaScript"}, {"javascript", "JavaScript"},
+        {"ts", "TypeScript"}, {"typescript", "TypeScript"}, {"sh", "Shell"}, {"bash", "Shell"},
+        {"shell", "Shell"},   {"console", "Shell"}, {"zsh", "Shell"},    {"cpp", "C++"},
+        {"c++", "C++"},       {"cs", "C#"},         {"csharp", "C#"},    {"html", "HTML"},
+        {"xml", "XML"},       {"css", "CSS"},       {"json", "JSON"},    {"yaml", "YAML"},
+        {"yml", "YAML"},      {"sql", "SQL"},       {"php", "PHP"},      {"rb", "Ruby"},
+        {"golang", "Go"},     {"rs", "Rust"},       {"kt", "Kotlin"},    {"md", "Markdown"},
+        {"objc", "Objective-C"}, {"text", ""},      {"plaintext", ""},   {"txt", ""}, {"none", ""},
+    };
+    for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); i++)
+        if (!strcasecmp(lang, names[i][0]))
+            return names[i][1];
+    static char buf[32];
+    snprintf(buf, sizeof(buf), "%s", lang);
+    if (buf[0] >= 'a' && buf[0] <= 'z')
+        buf[0] = (char)(buf[0] - 'a' + 'A');
+    return buf;
+}
+
+int html_marker_line(const char *p)
+{
+    return p && (*p == HTML_IMG_MARK || *p == HTML_CODE_START || *p == HTML_CODE_END);
+}
+
 int html_text_chars(const char *text)
 {
     int n = 0;
     for (const char *p = text; p && *p;) {
         const char *e = strchr(p, '\n');
         size_t l = e ? (size_t)(e - p) : strlen(p);
-        if (*p != HTML_IMG_MARK)
+        if (!html_marker_line(p))
             for (size_t k = 0; k < l; k++)
                 n += ((unsigned char)p[k] & 0xC0) != 0x80;
         p += l + (e ? 1 : 0);
@@ -714,14 +923,19 @@ int html_text_chars(const char *text)
     return n;
 }
 
-char *html_strip_images(const char *text)
+char *html_plain_text(const char *text, int keep_code)
 {
     strbuf b;
     sb_init(&b);
+    int in_code = 0;
     for (const char *p = text ? text : ""; *p;) {
         const char *e = strchr(p, '\n');
         size_t l = e ? (size_t)(e - p) : strlen(p);
-        if (*p != HTML_IMG_MARK && l) {
+        if (*p == HTML_CODE_START)
+            in_code = 1;
+        else if (*p == HTML_CODE_END)
+            in_code = 0;
+        else if (*p != HTML_IMG_MARK && l && (keep_code || !in_code)) {
             if (b.len)
                 sb_putc(&b, '\n');
             sb_append(&b, p, l);
@@ -730,6 +944,8 @@ char *html_strip_images(const char *text)
     }
     return b.s ? sb_take(&b) : xstrdup("");
 }
+
+char *html_strip_images(const char *text) { return html_plain_text(text, 1); }
 
 int html_take_images(char **text, const char *base, int max, char ***urls_out)
 {
