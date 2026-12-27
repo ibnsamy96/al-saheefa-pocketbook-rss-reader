@@ -9,6 +9,21 @@
  * short lines written for the reader's owner). scripts/release.sh checks
  * that the version being released is here. */
 const whatsnew_t whatsnew_table[] = {
+    {"2.4.0",
+     "• Settings → Backup: Back up now saves everything in the app in one file in the main folder: "
+     "sources and tags, articles with their text and pictures, highlights and notes, settings and "
+     "statistics. Copy it to a computer to keep it safe.\n"
+     "• Restore a backup shows what a backup holds and asks, then puts everything back as it was, on this "
+     "reader or on another one. A damaged backup changes nothing.\n"
+     "• Export → JSON now makes the same full backup. Import a JSON file can still add only the sources "
+     "of a backup.",
+     "• الإعدادات ← النسخ الاحتياطي: يحفظ «إنشاء نسخة احتياطية الآن» كل ما في التطبيق في ملف واحد في "
+     "المجلد الرئيسي: المصادر والوسوم، والمقالات بنصوصها وصورها، والتظليلات والملاحظات، والإعدادات "
+     "والإحصاءات. انسخه إلى حاسوب ليبقى في أمان.\n"
+     "• تعرض «استعادة نسخة احتياطية» ما في النسخة وتسألك، ثم تعيد كل شيء كما كان، على هذا الجهاز أو على "
+     "جهاز آخر. والنسخة التالفة لا تغيّر شيئًا.\n"
+     "• صار «تصدير» بصيغة JSON يصنع النسخة الاحتياطية الكاملة نفسها، ويمكن لـ«استيراد ملف JSON» أن يضيف "
+     "مصادر نسخة احتياطية فقط."},
     {"2.3.0",
      "• Make a book: tick articles in Select (up to 100) and tap Book at the top. They become one PDF, "
      "saved in the Articles folder.\n"
