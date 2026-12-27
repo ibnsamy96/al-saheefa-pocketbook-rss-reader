@@ -180,13 +180,25 @@ int file_write(const char *path, const void *data, size_t len)
     return 0;
 }
 
+int file_stage(const char *path, const void *data, size_t len)
+{
+    char tmp[1024];
+    snprintf(tmp, sizeof(tmp), "%s.tmp", path);
+    return write_tmp(tmp, data, len, 1);
+}
+
 int file_write_safe(const char *path, const void *data, size_t len)
+{
+    if (file_stage(path, data, len))
+        return -1;
+    return file_commit(path);
+}
+
+int file_commit(const char *path)
 {
     char tmp[1024], bak[1024];
     snprintf(tmp, sizeof(tmp), "%s.tmp", path);
     snprintf(bak, sizeof(bak), "%s.bak", path);
-    if (write_tmp(tmp, data, len, 1))
-        return -1;
     /* The previous version becomes the backup. Between the two renames only
      * the backup exists, which the loaders fall back to. */
     if (file_exists(path) && rename(path, bak) != 0) {

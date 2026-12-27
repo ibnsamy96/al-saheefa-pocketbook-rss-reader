@@ -866,15 +866,20 @@ int store_import_sources(const srcfile_t *f, int use_folders, int *skipped, int 
     return added;
 }
 
+void store_sources_file(srcfile_t *out)
+{
+    memset(out, 0, sizeof(*out));
+    for (int i = 0; i < s_nsources; i++) {
+        const tag_t *t = tags_by_id(s_sources[i].tag);
+        srcfile_add(out, s_sources[i].name, s_sources[i].url, t ? t->name : NULL, s_sources[i].disabled,
+                    s_sources[i].max_articles);
+    }
+}
+
 int store_export_sources(const char *path, sources_format_t format)
 {
     srcfile_t f;
-    memset(&f, 0, sizeof(f));
-    for (int i = 0; i < s_nsources; i++) {
-        const tag_t *t = tags_by_id(s_sources[i].tag);
-        srcfile_add(&f, s_sources[i].name, s_sources[i].url, t ? t->name : NULL, s_sources[i].disabled,
-                    s_sources[i].max_articles);
-    }
+    store_sources_file(&f);
     char *txt = format == SOURCES_OPML ? srcfile_write_opml(&f, "Al-Saheefa", (int64_t)time(NULL)) : srcfile_write_json(&f);
     srcfile_free(&f);
     if (!txt)

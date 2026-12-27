@@ -31,6 +31,12 @@ int file_write(const char *path, const void *data, size_t len);
 /* Like file_write, for files that matter: flushed to the storage before it
  * replaces path, and the previous version is kept as path.bak. */
 int file_write_safe(const char *path, const void *data, size_t len);
+/* file_write_safe in two steps, for files that change together: file_stage
+ * writes path.tmp and flushes it to the storage (nothing else changes; on
+ * failure nothing is left), file_commit puts it in place, keeping the
+ * previous version as path.bak. Both return 0 or -1. */
+int file_stage(const char *path, const void *data, size_t len);
+int file_commit(const char *path);
 int file_exists(const char *path);
 int mkdir_p(const char *path);
 

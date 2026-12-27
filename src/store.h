@@ -213,6 +213,9 @@ int store_import_sources(const srcfile_t *f, int use_folders, int *skipped, int 
  * Returns 0 or -1. */
 typedef enum { SOURCES_JSON, SOURCES_OPML } sources_format_t;
 int store_export_sources(const char *path, sources_format_t format);
+/* Every source as a sources file holds it (tag names, maximums, turned-off
+ * sources), for srcfile_write_json or _opml. srcfile_free it after. */
+void store_sources_file(srcfile_t *out);
 /* First run only (no sources.json yet): adds the default feeds and saves
  * them. Returns how many were added. Deleted defaults never come back. */
 int store_add_defaults_if_new(void);
