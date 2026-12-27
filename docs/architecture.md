@@ -31,7 +31,9 @@ and PC tools that render the same screens to PNG.
 | `src/srcfile.c` | sources files, read and written: the app's JSON (with each source's tag name, maximum and on/off) and OPML (feeds at any depth, folders from the outlines around them; written with one folder per tag). Pure functions: the store imports and exports through them |
 | `src/html.c` | HTML to text, main-article extraction, og:image discovery, picture markers and their URLs |
 | `src/charset.c`, `charset_tables.c` | windows-1256, ISO-8859-6, windows-1252 to UTF-8 (the code-page tables are in `charset_tables.c`) |
-| `src/util.c` | strings, URLs, hashing, dates; file helpers: `file_write` (temp file and rename, for bodies and pictures) and `file_write_safe` (also fsync and a `.bak` of the previous version, for the JSON data files) |
+| `src/util.c` | strings, URLs, hashing, dates, base64; file helpers: `file_write` (temp file and rename, for bodies and pictures) and `file_write_safe` (also fsync and a `.bak` of the previous version, for the JSON data files), split in `file_stage` and `file_commit` for files that change together |
+| `src/jsonstream.c` | reads a JSON object too big to load whole, one member at a time, and an array member one element at a time, through a 64 KB buffer: string escapes and nesting tracked, a size limit per value, a cut-off file or trailing content is an error |
+| `src/backup.c` | the full backup (see Backup below): `backup_write` streams every data file and each article with its text and pictures into one JSON file, `backup_peek` reads its header, `backup_restore` reads it one article at a time and replaces the data only once the whole file was read, `backup_read_sources` gives Add sources its sources |
 | `src/datafiles.h` | the one list of the user's data files and folders, used by the updater's cleanup (never removes them) and the file picker (never lists them) |
 | `src/net.c` | libcurl downloads (one reused handle, retry on timeout), failure reasons, abort flag, Wi-Fi connect |
 | `src/img.c` | picture decoding (stb_image), list thumbnails, article picture and pictures in the text |
@@ -59,8 +61,9 @@ and PC tools that render the same screens to PNG.
 | `src/ui_fonts.c` | font list with previews (for the app, or for PDFs), "How to add a font" page |
 | `src/ui_sources.c` | manage sources: on/off switches, delete mode, export |
 | `src/ui_form.c` | source details (add/edit/delete), Add sources page (Add source, Import a JSON file, Import an OPML file) |
-| `src/ui_files.c` | file picker for sources files (`.json`, or `.opml` and `.xml`), each shown with its folder's name (Main folder, Download folder, the app's folder, SD card); picking one imports it once (`store_import_sources`), asking first whether an OPML file's folders become tags |
-| `src/ui_settings.c` | the settings hub and its small sections: Language (with the no-Arabic-font notice), Sources and words, Device Library, About & help (a masthead with both names) |
+| `src/ui_files.c` | file picker (`files_open`): sources files (`.json` up to 2 MB, backups of any size) or OPML files (`.opml`, `.xml`) for Add sources, or the backups for Settings → Backup; each shown with its folder's name (Main folder, Download folder, the app's folder, SD card), a backup also with its date and articles. Picking a sources file imports it once (`store_import_sources`; from a backup only its sources), asking first whether an OPML file's folders become tags; picking a backup asks before restoring it |
+| `src/ui_backup.c` | Settings → Backup: the section, Back up now with a progress box (redrawn every 2%), the question before a restore (date, version, counts), the restore, and the messages |
+| `src/ui_settings.c` | the settings hub and its small sections: Language (with the no-Arabic-font notice), Sources and words, Device Library, Backup (drawn by `ui_backup.c`), About & help (a masthead with both names) |
 | `src/ui_story.c` | About & help → What is Al-Saheefa?: the story of the name and the newspapers, in pages that never split a newspaper's entry |
 | `src/ui_licenses.c` | About & help → Licenses: the list, and one license file reflowed into pages (rules, headings, wrapped lines joined) |
 | `src/main_device.c` | InkView event loop, touch/keys, keyboard, platform hooks |
@@ -73,7 +76,7 @@ Stored in `applications/rssreader/` (the folder next to the binary, found throug
 
 | Path | Contents |
 | --- | --- |
-| `settings.json` | language, `library_visible` (0/1), `last_version`, font (`{"family","regular","bold"}` file paths, absent = Automatic), `pdf` (`{"template","theme","font","header","footer","highlights","cover"}`, font absent = the app's font; header = bits title 1, source 2, date 4, absent = 3; footer = bits page number 1, app name 2, site 4, export date 8, absent = 3; highlights 0 off, 1 shown, 2 shown with the notes; cover = the book cover, 0 Front page, 1 Frame, 2 Block, 3 Minimal, 4 Pattern, 5 Picture), `filter` (`{"read":0 all/1 unread/2 read,"star","sources":[urls],"tags":[tag ids],"untagged":true}`, absent = no filters; an article passes the tag part if it has any of the tags, or no tag with `untagged`), `keywords` (`[words]`, at most 50), `suggest` (`"highlight"` or `"tick"`), `excluded` (`[words]`), `theme` (`{"mode":"device|light|dark|custom","bg","fg","invert_pictures"}`), `reading` (sizes, spacing, margin, align; the mode is worked out from the values), `zen`, `tips` (bits of one-time tips shown), `notes_view` (`"article"`/`"all"`), `notes_export` (`{"format","group","newest","include"}`) |
+| `settings.json` | language, `library_visible` (0/1), `last_version`, `last_backup` (when the last backup was made, absent = never), font (`{"family","regular","bold"}` file paths, absent = Automatic), `pdf` (`{"template","theme","font","header","footer","highlights","cover"}`, font absent = the app's font; header = bits title 1, source 2, date 4, absent = 3; footer = bits page number 1, app name 2, site 4, export date 8, absent = 3; highlights 0 off, 1 shown, 2 shown with the notes; cover = the book cover, 0 Front page, 1 Frame, 2 Block, 3 Minimal, 4 Pattern, 5 Picture), `filter` (`{"read":0 all/1 unread/2 read,"star","sources":[urls],"tags":[tag ids],"untagged":true}`, absent = no filters; an article passes the tag part if it has any of the tags, or no tag with `untagged`), `keywords` (`[words]`, at most 50), `suggest` (`"highlight"` or `"tick"`), `excluded` (`[words]`), `theme` (`{"mode":"device|light|dark|custom","bg","fg","invert_pictures"}`), `reading` (sizes, spacing, margin, align; the mode is worked out from the values), `zen`, `tips` (bits of one-time tips shown), `notes_view` (`"article"`/`"all"`), `notes_export` (`{"format","group","newest","include"}`) |
 | `notes.json` | `{"notes":[{"id","article_id","article_title","source_name","link","quote","note","start","end","created","edited"}]}`; `start`/`end` are character offsets in the article text (all text blocks in order). The title and quote are copies, so a note outlives its article. After a Download again, `notes_reanchor` moves each highlight whose quote is no longer at `start`/`end` to where the quote is found |
 | `tags.json` | `{"next":7,"tags":[{"id":3,"name":"Sport","color":"green"}]}`, at most 50; names are unique after `search_normalize`; `next` keeps ids from being reused. Colors: red, orange, yellow, green, teal, blue, purple, pink, brown, gray |
 | `reading.json` | reading statistics: per day (seconds, pages, opened, finished, words), per article, per hour and weekday. One page view counts at most 5 minutes |
@@ -118,12 +121,60 @@ Stored in `applications/rssreader/` (the folder next to the binary, found throug
 - Every source is the user's own: typed with Add source, or added once from a file
   (Choose file: `srcfile_read_json`, then `store_import_sources`, which skips links
   already there).
-- Export asks OPML or JSON (`ui_do_export`), then writes every source to
-  `/mnt/ext1/Al-Saheefa-sources-<date>.opml` or `.json` (`store_export_sources`).
+- Export asks OPML or JSON (`ui_do_export`). OPML writes every source to
+  `/mnt/ext1/Al-Saheefa-sources-<date>.opml` (`store_export_sources`); JSON makes the
+  full backup (see Backup). Up to 2.3.0 JSON wrote only the sources, in the format
+  `store_export_sources` still writes for `SOURCES_JSON`.
 - Up to 2.0.0 sources files could also be synced: `sync_files` and `ignored` in
   `settings.json` (`import_url` before that), `sync` (or `"imported":true`) on the
   sources. They are no longer read: when a file still has them, `store_init` saves both
   files again without them (`s_old_sync`), and those sources stay as the user's own.
+
+## Backup
+
+A backup (`Al-Saheefa-backup-<date>.json` in the main folder) is one JSON object:
+
+```json
+{"app":"Al-Saheefa","backup":1,"version":"2.4.0","created":1798848000,
+ "contents":{"sources":12,"tags":5,"articles":340,"notes":48},
+ "settings":{...settings.json...}, "tags":{...tags.json...},
+ "sources":[{"name","url","tag":"<tag name>","max","disabled"}],
+ "notes":[...], "reading":{...reading.json...}, "seen":[...], "deleted":[...],
+ "articles":[{...its articles/index.json entry..., "text":"...",
+              "picture":"<base64>", "pictures":{"3":"<base64>"}}]}
+```
+
+- The header comes first and must start with `"app":"Al-Saheefa"`, so `backup_peek`
+  reads it (for the picker and the question) without reading the rest. `backup` is the
+  format; a higher one is refused (`BACKUP_NEWER`), and Add sources can still take its
+  sources. `articles` is last.
+- Every member except `sources` is the data file's own JSON, so a restore writes the
+  files back and the usual loaders check them. `sources` is in the sources-file format
+  (tag names, not ids), so `srcfile_read_json` reads it too.
+- Thumbnails are not in the file: `img_make_thumb` makes them again from the article
+  picture. Fonts are not in it (a missing font falls back to Automatic).
+- Writing (`backup_write`): `store_save_all`, then a free-space check (data × 1.4 + 1 MB),
+  then `<file>.tmp` through a 64 KB buffer. Each article's entry and text go through
+  cJSON; its pictures (the hero, and the `\x1E<k>` lines of its text) are read and
+  base64-encoded 48 KB at a time straight into the file. Then fsync and rename. Peak
+  memory is about one article (a 500-article backup of 163 MB used under 4 MB more than
+  the app at rest on the PC).
+- Restoring (`backup_restore`), in one pass with `jsonstream.c`: the small members are
+  kept; each article is written as it is read (its id must be 16 hex digits and picture
+  numbers 0 to 99, since they become file names; `has_image` only if its picture was
+  written and a thumbnail made). Only when the whole file was read are the eight JSON
+  files written, all of them first (`file_stage`: `<name>.tmp`, fsync) and then put in
+  place (`file_commit`: old file to `.bak`). `last_version` becomes this version (no
+  What's new) and `last_backup` the backup's date. Then the store is loaded again and
+  the files of the articles that were there before are deleted (`store_delete_orphans`).
+  A damaged or cut-off file, or a failed write, changes no JSON file and deletes the
+  article files written so far.
+- After a restore the UI applies the font and language (`ui_apply_font_and_language`,
+  the same as at start), drops the headlines of the last check, resets to the list
+  with the restored sizes and theme (`ui_init`), and asks for a Library scan if the
+  Library setting changed (`ui_after_restore`).
+- `refresh_cli <data_dir> --backup FILE` and `--restore FILE` do the same on the PC and
+  print the time and the peak memory.
 
 ## Read marks and deleting articles
 

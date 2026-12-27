@@ -4,8 +4,8 @@
 news reader (RSS and Atom) for the PocketBook 632 (Touch HD 3). It has full Arabic
 support, an Arabic or English interface, offline reading with all of an article's
 pictures, a headlines page to pick what to download, suggested words, search, filters,
-read marks, reading times, your choice of font, PDF export, and a QR code to open any
-article on your phone. Before version 2.0.0 it was called RSS Reader.
+read marks, reading times, your choice of font, PDF export, a full backup in one file,
+and a QR code to open any article on your phone. Before version 2.0.0 it was called RSS Reader.
 
 The name remembers the Arabic newspapers that carried the awakening of the 19th century
 and the struggles for independence of the 20th. The app tells their story in
@@ -116,6 +116,10 @@ Settings → About & help → **What is Al-Saheefa?**
 | Use the folders as tags? | المجلدات وسومًا؟ | Export: OPML or JSON | صيغة التصدير |
 | --- | --- | --- | --- |
 | <img src="screenshots/opml-folders-en.png" width="200"> | <img src="screenshots/opml-folders-ar.png" width="200"> | <img src="screenshots/export-format-en.png" width="200"> | <img src="screenshots/export-format-ar.png" width="200"> |
+
+| Backup | النسخ الاحتياطي | Restore a backup | استعادة نسخة احتياطية |
+| --- | --- | --- | --- |
+| <img src="screenshots/backup-en.png" width="200"> | <img src="screenshots/backup-ar.png" width="200"> | <img src="screenshots/restore-en.png" width="200"> | <img src="screenshots/restore-ar.png" width="200"> |
 
 | Read articles | Select | اختيار المقالات | Pictures in the text |
 | --- | --- | --- | --- |
@@ -534,9 +538,10 @@ Open it from **Settings → Manage sources**.
   main folder, the folder you see first over USB:
   - **OPML** (`Al-Saheefa-sources-<date>.opml`): to use them in another feed reader.
     Each tag becomes a folder.
-  - **JSON** (`Al-Saheefa-sources-<date>.json`): a full backup for this app, with each
-    source's tag, maximum and on/off. Add it back with **Import a JSON file**, on this
-    reader or on another one.
+  - **JSON** (`Al-Saheefa-backup-<date>.json`): a full backup of the app, the same file
+    **Settings → Backup** makes (see Backup and restore below). **Import a JSON file**
+    adds only its sources; **Settings → Backup → Restore a backup** brings back
+    everything.
 
   **Cancel** saves nothing.
 
@@ -560,8 +565,10 @@ The app reads two kinds of sources files: its own JSON and OPML.
   skipped, and so are duplicates.
 - `name` is optional. The site's address is used if it is missing.
 - `tag`, `max` and `disabled` are optional: the source's tag (its name), its maximum
-  articles, and `true` for a source that is turned off. Export writes them, so an
-  Export file is a full backup of your sources.
+  articles, and `true` for a source that is turned off.
+- A full backup (see Backup and restore) has its sources in the same format, so
+  **Import a JSON file** can add them from a backup too. Up to version 2.3.0, Export →
+  JSON wrote only this list of sources.
 - A ready-made example comes with the app: `applications/rssreader/sources-sample.json`.
 
 **OPML** is the file other feed readers export and import. The app reads every feed in
@@ -571,13 +578,15 @@ it (an `outline` with an `xmlUrl`, at any depth). A feed's name is its `title`, 
 To add the sources of a file, open **Settings → Manage sources → Add**, tap **Choose
 file** under **Import a JSON file** or **Import an OPML file**, and pick the file. The
 app looks in the main folder, the `Download` folder, `applications/rssreader` and the
-SD card, for `.json` files or for `.opml` and `.xml` files.
+SD card, for `.json` files (sources files up to 2 MB, and backups of any size) or for
+`.opml` and `.xml` files.
 
 - The sources are added once, exactly as if you had typed them. Links that are already
   on the reader are skipped, and their settings stay as they are. A message says how
   many were added and skipped.
-- A JSON file's tags are made if they don't exist yet. Use this to restore an Export
-  backup, or to try `sources-sample.json`.
+- A JSON file's tags are made if they don't exist yet. Use this to add the sources of a
+  backup or of an older Export file, or to try `sources-sample.json`. From a backup,
+  only the sources are added, and the message says so.
 - If an OPML file has folders, the app asks **Use the folders as tags?** **Yes** gives
   each feed the tag named after its folder, and makes the tags that don't exist yet.
   **No** adds the feeds without tags. **Cancel** adds nothing.
@@ -627,6 +636,8 @@ Settings is a list of sections:
   there too. When you change this, the app asks the reader to update its Library. If
   nothing changes after a few seconds, restart the reader, or connect it to a computer
   and unplug it. Exported PDFs always appear in the Library.
+- **Backup**: everything in the app in one file, and bringing a backup back (see
+  Backup and restore below). The row shows when the last backup was made.
 - **About & help** opens like a newspaper's masthead: the name in Arabic and English,
   the version, and what the name means. Then:
   - **What is Al-Saheefa?**: what ṣaḥīfa means, and some of the Arabic newspapers that
@@ -724,6 +735,37 @@ The list is updated each time you open it, so there's no need to reinstall anyth
 **Rescan fonts** checks the folders again. The same steps are on the
 **How to add a font** page in the app.
 
+## Backup and restore
+
+A backup is one file with everything in the app: your sources and tags, the articles
+with their text and pictures, highlights and notes, settings, reading statistics, where
+you stopped in each article, and which headlines were already seen or deleted. Open
+**Settings → Backup**.
+
+- **Back up now** saves `Al-Saheefa-backup-<date>.json` in the reader's main folder
+  (`-2`, `-3`… for more on the same day), with a progress bar, then says what is in it
+  and how big it is. Copy it to a computer to keep it safe. The pictures make it large
+  (about a third more than the pictures themselves); the app checks first that there is
+  room for it. **Manage sources → Export → JSON** makes the same file.
+- **Restore a backup** lists the backups in the main folder, the `Download` folder,
+  `applications/rssreader` and the SD card, with their date and number of articles. Pick
+  one: the app shows when it was made, by which version, and how many sources, articles
+  and notes it holds, and asks. **Restore** replaces everything in the app with what the
+  backup holds, then opens the list in the backup's language and look. **Cancel**
+  changes nothing.
+- The whole file is read before anything is replaced: a damaged or incomplete backup,
+  or one there isn't room for, changes nothing. A restore can't be undone, so back up
+  first if you want to keep what is in the app now.
+- To move to another reader, back up on the old one, copy the file to the new one's
+  main folder, install the app there and restore it.
+- Not in a backup: font files (if the font a backup names isn't on the reader, the app
+  uses Automatic) and exported PDFs (they are files in the reader's `Articles` folder).
+- A backup made by a newer version of the app is refused until the app is updated.
+  **Import a JSON file** can still add its sources.
+- The file is JSON (UTF-8), so a computer can read it. The pictures are in it as
+  base64. The app writes and reads it one article at a time, so a big backup needs no
+  more memory than a small one.
+
 ## Your data
 
 Everything is stored in `applications/rssreader/` on the reader, out of the reader's
@@ -734,7 +776,8 @@ Starred articles, articles with a tag you added yourself, and articles you kept 
 deleting their source are never deleted automatically. Highlights and notes are in
 `notes.json` and reading statistics in `reading.json`, in the same folder; deleting
 articles doesn't touch them. Your tags are in `tags.json`; which articles and sources
-have them is saved with the articles and sources.
+have them is saved with the articles and sources. To keep a copy of all of it, or to
+move it to another reader, use **Settings → Backup** (see Backup and restore).
 
 Each save is written to a new file first and then put in place, and the previous
 version is kept as `<name>.bak` (for example `sources.json.bak`), so a reader that

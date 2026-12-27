@@ -22,8 +22,9 @@
 9. **Manage sources**: tick two sources, delete them, and check their articles are gone.
    Open a source, rename it, and check the list shows the new name.
 10. **Export**: Cancel saves nothing. Export as OPML, then as JSON, and check
-    `Al-Saheefa-sources-<date>.opml` and `.json` in the main folder over USB. Each tag
-    is a folder in the OPML file.
+    `Al-Saheefa-sources-<date>.opml` and `Al-Saheefa-backup-<date>.json` in the main
+    folder over USB. Each tag is a folder in the OPML file; the JSON file is a full
+    backup (item 53).
 11. **Add → Import a JSON file → sources-sample.json**: new sources are added and
     duplicates are skipped. Then **Import an OPML file** with a file exported from
     another feed reader, with folders: Cancel adds nothing, Yes adds the feeds with
@@ -191,6 +192,18 @@
     Contents on page 2, whose titles open their articles; the footer's page numbers match
     the reader's; the reader's Contents lists Contents and the three articles. The book is
     in the Library after a few seconds, under its name.
+53. **Backup and restore**: with sources, tags, starred and read articles, a few
+    highlights and notes, and changed settings (dark, Arabic, a font), open
+    **Settings → Backup → Back up now**: the bar moves, and the message gives the counts,
+    the size and the file. The Backup row says "Last backup: <now>". Copy the file to a
+    computer. Then delete an article, unstar one, add a note and switch to light.
+    **Restore a backup** lists the file with its date and article count; the question
+    shows the same counts; **Restore**: the list opens, and the deleted article (with its
+    pictures), the star, the notes, the theme, the language, the tags and the statistics
+    are as they were at the backup. On a second reader, install the app, copy the backup
+    into the main folder and restore it: everything is there. Cut the file short on a
+    computer, copy it back and restore it: "damaged or incomplete", and nothing changes.
+    **Add → Import a JSON file** lists the backup too and adds only its sources.
 
 ## Debugging
 
