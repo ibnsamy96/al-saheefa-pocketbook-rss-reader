@@ -22,6 +22,9 @@ typedef struct {
  * for article id. Returns 0 on success, -1 if the image cannot be used
  * (unsupported format, too small, corrupt). */
 int img_process(const char *id, const unsigned char *data, size_t len);
+/* Writes only the list thumbnail of article id, from its picture (a backup
+ * keeps the pictures, not the thumbnails). Returns 0 or -1. */
+int img_make_thumb(const char *id, const unsigned char *data, size_t len);
 /* Writes picture k of an article's text: images/<id>_<k>.jpg. Returns 0,
  * or -1 if it cannot be used (unsupported, too small, corrupt). */
 int img_process_inline(const char *id, int k, const unsigned char *data, size_t len);

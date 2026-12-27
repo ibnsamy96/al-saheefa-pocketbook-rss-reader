@@ -88,6 +88,9 @@ void store_set_library_visible(int visible);
 int store_apply_library_visibility(void);
 /* 1 if settings.json existed when the store was opened. */
 int store_settings_existed(void);
+/* When the last full backup was made (backup.h), 0 never. Save settings after. */
+int64_t store_last_backup(void);
+void store_set_last_backup(int64_t t);
 /* The version that last ran ("" before 1.1.0 or on a fresh install). */
 const char *store_last_version(void);
 void store_set_last_version(const char *v);
@@ -259,6 +262,15 @@ int store_source_over_max(int i, int max);
  * app then deletes nothing automatically until the next start. */
 int store_data_damaged(void);
 int store_save_index(void);
+/* Saves every data file (settings, sources, the article index, seen
+ * headlines, deleted articles, tags, notes, statistics), so the files hold
+ * what the app has now. 0, or -1 if one could not be saved. */
+int store_save_all(void);
+/* Writes an article's text file (as store_add_article does). 0 or -1. */
+int store_write_body(const char *id, const char *text);
+/* Deletes the text and picture files of articles that are not in the index
+ * (not while store_data_damaged). */
+void store_delete_orphans(void);
 
 /* Builds paths inside the data directory. */
 void store_path(char *buf, size_t n, const char *rel);

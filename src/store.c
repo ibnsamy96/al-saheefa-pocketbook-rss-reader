@@ -133,8 +133,11 @@ void store_set_library_visible(int visible)
 
 static char s_last_version[32];
 static int s_settings_existed;
+static int64_t s_last_backup;
 
 int store_settings_existed(void) { return s_settings_existed; }
+int64_t store_last_backup(void) { return s_last_backup; }
+void store_set_last_backup(int64_t t) { s_last_backup = t > 0 ? t : 0; }
 
 const char *store_last_version(void) { return s_last_version; }
 void store_set_last_version(const char *v) { snprintf(s_last_version, sizeof(s_last_version), "%s", v ? v : ""); }
@@ -533,6 +536,7 @@ static void load_settings(void)
     s_lang = i18n_from_code(jstr(root, "lang"));
     s_library_visible = jint(root, "library_visible") ? 1 : 0;
     store_set_last_version(jstr(root, "last_version"));
+    store_set_last_backup(jint(root, "last_backup"));
     /* Before 2.1.0: "sync_files" (sources files synced on demand), "ignored"
      * (their sources the user deleted) and, before that, "import_url". Not
      * read: store_init saves the files again without them. */
@@ -598,6 +602,8 @@ int store_save_settings(void)
     cJSON_AddNumberToObject(root, "library_visible", s_library_visible);
     if (s_last_version[0])
         cJSON_AddStringToObject(root, "last_version", s_last_version);
+    if (s_last_backup)
+        cJSON_AddNumberToObject(root, "last_backup", (double)s_last_backup);
     if (s_font_regular) {
         cJSON *font = cJSON_AddObjectToObject(root, "font");
         cJSON_AddStringToObject(font, "family", s_font_family ? s_font_family : "");
@@ -1365,7 +1371,8 @@ static void delete_orphans(const char *sub)
     struct dirent *e;
     char path[1280], id[17];
     while ((e = readdir(d))) {
-        if (e->d_name[0] == '.' || strcmp(e->d_name, "index.json") == 0)
+        /* The index itself, and its .bak, .tmp and .broken copies. */
+        if (e->d_name[0] == '.' || strncmp(e->d_name, "index.json", 10) == 0)
             continue;
         if (strlen(e->d_name) < 16) {
             snprintf(path, sizeof(path), "%s/%s", dir, e->d_name);
@@ -1380,6 +1387,32 @@ static void delete_orphans(const char *sub)
         }
     }
     closedir(d);
+}
+
+void store_delete_orphans(void)
+{
+    delete_orphans("articles");
+    delete_orphans("images");
+}
+
+int store_write_body(const char *id, const char *text)
+{
+    char path[1024];
+    body_path(path, sizeof(path), id);
+    return file_write(path, text ? text : "", text ? strlen(text) : 0);
+}
+
+int store_save_all(void)
+{
+    int rc = tags_save();
+    rc |= store_save_settings();
+    rc |= store_save_sources();
+    rc |= store_save_index();
+    rc |= store_save_seen();
+    rc |= save_tombs();
+    rc |= notes_save();
+    rc |= stats_save();
+    return rc ? -1 : 0;
 }
 
 /* Deletes the body and every image file of one article. */
@@ -1578,6 +1611,7 @@ void store_shutdown(void)
     s_lang = LANG_EN;
     s_library_visible = 0;
     s_last_version[0] = 0;
+    s_last_backup = 0;
     s_filter_read = FILTER_READ_ALL;
     s_filter_star = FILTER_STAR_ALL;
     filter_clear_sources();

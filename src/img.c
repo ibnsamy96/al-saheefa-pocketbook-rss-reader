@@ -152,45 +152,67 @@ static int write_fit(const gray_t *src, int max_w, int max_h, const char *path)
     return rc;
 }
 
-int img_process(const char *id, const unsigned char *data, size_t len)
+/* Thumbnail: square, raw "PBT1" + w + h + pixels. */
+static int write_thumb(const char *id, const gray_t *src)
+{
+    gray_t th;
+    if (img_scale_cover(src, IMG_THUMB_SIZE, IMG_THUMB_SIZE, &th) != 0)
+        return -1;
+    auto_levels(&th);
+    strbuf b;
+    sb_init(&b);
+    unsigned char hdr[8] = {'P', 'B', 'T', '1', (unsigned char)(th.w & 0xFF), (unsigned char)(th.w >> 8),
+                            (unsigned char)(th.h & 0xFF), (unsigned char)(th.h >> 8)};
+    sb_append(&b, (const char *)hdr, 8);
+    sb_append(&b, (const char *)th.px, (size_t)th.w * th.h);
+    char path[1024];
+    store_image_path(path, sizeof(path), id, ".thumb");
+    int rc = b.s ? file_write(path, b.s, b.len) : -1;
+    sb_free(&b);
+    img_free(&th);
+    return rc;
+}
+
+/* Decodes a picture to grayscale; NULL if it can't be used. */
+static unsigned char *decode_gray(const unsigned char *data, size_t len, gray_t *out)
 {
     int w, h, comp;
     if (len > 0x7fffffff)
-        return -1;
+        return NULL;
     unsigned char *px = stbi_load_from_memory(data, (int)len, &w, &h, &comp, 1);
     if (!px)
-        return -1;
-    gray_t src = {w, h, px};
+        return NULL;
     if (w < 64 || h < 48) { /* icons and tracking pixels */
         stbi_image_free(px);
+        return NULL;
+    }
+    *out = (gray_t){w, h, px};
+    return px;
+}
+
+int img_process(const char *id, const unsigned char *data, size_t len)
+{
+    gray_t src;
+    unsigned char *px = decode_gray(data, len, &src);
+    if (!px)
         return -1;
-    }
-
+    int rc = write_thumb(id, &src);
     char path[1024];
-    int rc = 0;
-
-    /* Thumbnail: square, raw "PBT1" + w + h + pixels. */
-    gray_t th;
-    if (img_scale_cover(&src, IMG_THUMB_SIZE, IMG_THUMB_SIZE, &th) == 0) {
-        auto_levels(&th);
-        strbuf b;
-        sb_init(&b);
-        unsigned char hdr[8] = {'P', 'B', 'T', '1', (unsigned char)(th.w & 0xFF), (unsigned char)(th.w >> 8),
-                                (unsigned char)(th.h & 0xFF), (unsigned char)(th.h >> 8)};
-        sb_append(&b, (const char *)hdr, 8);
-        sb_append(&b, (const char *)th.px, (size_t)th.w * th.h);
-        store_image_path(path, sizeof(path), id, ".thumb");
-        rc |= file_write(path, b.s, b.len);
-        sb_free(&b);
-        img_free(&th);
-    } else {
-        rc = -1;
-    }
-
     store_picture_path(path, sizeof(path), id, -1);
     rc |= write_fit(&src, IMG_HERO_MAX_W, IMG_HERO_MAX_H, path);
     stbi_image_free(px);
     return rc ? -1 : 0;
+}
+
+int img_make_thumb(const char *id, const unsigned char *data, size_t len)
+{
+    gray_t src;
+    unsigned char *px = decode_gray(data, len, &src);
+    if (!px)
+        return -1;
+    int rc = write_thumb(id, &src);
+    stbi_image_free(px);
+    return rc;
 }
 
 int img_process_inline(const char *id, int k, const unsigned char *data, size_t len)

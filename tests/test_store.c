@@ -1,5 +1,7 @@
 #define _GNU_SOURCE /* memmem */
 #include "fonts.h"
+#include "gfx.h"
+#include "img.h"
 #include "check.h"
 #include "search.h"
 #include "export.h"
@@ -1148,6 +1150,85 @@ static void test_safe_files(const char *dir)
     store_shutdown();
 }
 
+/* What a full backup needs from the store: everything saved at once, the
+ * date of the last backup, article files written and their orphans deleted
+ * (never the index's own copies), a thumbnail made from a stored picture. */
+static void test_backup_helpers(const char *dir)
+{
+    char p[700];
+    CHECK(store_init(dir) == 0);
+    CHECK(store_add_source("A", "https://a.example/feed.xml") == SRC_ADDED);
+    article_t a;
+    memset(&a, 0, sizeof(a));
+    strcpy(a.id, "00112233445566aa");
+    a.source_url = "https://a.example/feed.xml";
+    a.source_name = "A";
+    a.title = "Kept";
+    a.link = "https://a.example/kept";
+    a.summary = "";
+    CHECK(store_add_article(&a, "The text.") == 0);
+    CHECK(store_last_backup() == 0);
+    store_set_last_backup(1798848000);
+    CHECK(store_save_all() == 0);
+    CHECK(store_save_all() == 0); /* the first save is now each file's .bak */
+    static const char *const files[] = {"settings.json", "sources.json", "articles/index.json", "seen.json",
+                                        "deleted.json",  "tags.json",    "notes.json",          "reading.json"};
+    for (int i = 0; i < 8; i++) {
+        snprintf(p, sizeof(p), "%s/%s", dir, files[i]);
+        CHECK(file_exists(p));
+        snprintf(p, sizeof(p), "%s/%s.bak", dir, files[i]);
+        CHECK(file_exists(p));
+    }
+    store_shutdown();
+    CHECK(store_init(dir) == 0);
+    CHECK(store_last_backup() == 1798848000);
+
+    /* Files of an article the index doesn't have are orphans. */
+    CHECK(store_write_body("ffeeddccbbaa0099", "Not in the index.") == 0);
+    char pic[700];
+    store_picture_path(pic, sizeof(pic), "ffeeddccbbaa0099", 2);
+    write_text(dir, pic + strlen(dir) + 1, "jpeg");
+    snprintf(p, sizeof(p), "%s/articles/ffeeddccbbaa0099.rsa", dir);
+    CHECK(file_exists(p) && file_exists(pic));
+    store_delete_orphans();
+    CHECK(!file_exists(p) && !file_exists(pic));
+    snprintf(p, sizeof(p), "%s/articles/00112233445566aa.rsa", dir);
+    CHECK(file_exists(p));
+    char *body = store_load_body("00112233445566aa");
+    CHECK_STR(body, "The text.");
+    free(body);
+    snprintf(p, sizeof(p), "%s/articles/index.json.bak", dir);
+    CHECK(file_exists(p)); /* before 2.4.0 the orphan cleanup deleted it */
+    store_prune();
+    CHECK(file_exists(p));
+
+    /* A thumbnail made again from the stored picture. */
+    CHECK(gfx_init(240, 200) == 0);
+    gfx_clear(GFX_WHITE);
+    gfx_fill(0, 120, 200, 80, GFX_GRAY);
+    gfx_circle(150, 50, 30, 0, GFX_DARK);
+    char png[700];
+    snprintf(png, sizeof(png), "%s/picture.png", dir);
+    CHECK(gfx_save_png(png) == 0);
+    size_t len;
+    char *data = file_read(png, &len);
+    CHECK(data && img_process("00112233445566aa", (const unsigned char *)data, len) == 0);
+    free(data);
+    char thumb[700];
+    store_image_path(thumb, sizeof(thumb), "00112233445566aa", ".thumb");
+    CHECK(file_exists(thumb));
+    unlink(thumb);
+    store_picture_path(pic, sizeof(pic), "00112233445566aa", -1);
+    data = file_read(pic, &len);
+    CHECK(data && img_make_thumb("00112233445566aa", (const unsigned char *)data, len) == 0);
+    free(data);
+    gray_t g;
+    CHECK(img_load_thumb("00112233445566aa", &g) == 0 && g.w == IMG_THUMB_SIZE && g.h == IMG_THUMB_SIZE);
+    img_free(&g);
+    CHECK(img_make_thumb("00112233445566aa", (const unsigned char *)"junk", 4) == -1);
+    store_shutdown();
+}
+
 int main(void)
 {
     char dir[] = "/tmp/pbrss-test-XXXXXX";
@@ -1215,6 +1296,12 @@ int main(void)
     if (!mkdtemp(strcpy(dir10, "/tmp/pbrss-test-XXXXXX")))
         return 1;
     test_safe_files(dir10);
+    snprintf(cmd0, sizeof(cmd0), "rm -rf '%s'", dir10);
+    if (system(cmd0)) {
+    }
+    if (!mkdtemp(strcpy(dir10, "/tmp/pbrss-test-XXXXXX")))
+        return 1;
+    test_backup_helpers(dir10);
     snprintf(cmd0, sizeof(cmd0), "rm -rf '%s'", dir10);
     if (system(cmd0)) {
     }
