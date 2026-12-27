@@ -412,6 +412,15 @@ static void overlay_shots(void)
     sync_status_set(st, r + 8, SS_ARTICLES, 0, 0, 7, SE_NONE);
     refresh_overlay_show(st, 1);
     shot("refresh_follow");
+    /* Stop while downloading asks to keep or remove what came so far. */
+    refresh_overlay_stage_stop(0, 0);
+    shot("refresh_stop_question");
+    {
+        int hx, hy, hw, hh;
+        if (hit_rect(ACT_DIALOG_OK, &hx, &hy, &hw, &hh))
+            fprintf(stderr, "refresh-check: FAIL Stop did not ask to keep or remove\n");
+    }
+    ui_key(UIK_BACK); /* Back on the question: Keep */
 
     /* Cancelled: the rest skipped; then the summary. */
     sync_status_set(st, r + 8, SS_FAILED, 0, 0, 0, SE_NO_INTERNET);
@@ -432,6 +441,11 @@ static void overlay_shots(void)
     shot("refresh_finished");
     refresh_overlay_action(ACT_PAGE_NEXT);
     shot("refresh_finished_p2");
+    refresh_overlay_action(ACT_PAGE_PREV);
+    refresh_overlay_stage_stop(1, 37);
+    shot("refresh_stopped_kept");
+    refresh_overlay_stage_stop(2, 37);
+    shot("refresh_stopped_removed");
     refresh_overlay_hide();
     sync_status_free(st);
     for (int i = store_source_count() - 1; i >= before; i--)

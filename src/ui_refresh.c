@@ -6,11 +6,13 @@
 #include "platform.h"
 #include "store.h"
 #include "sync.h"
+#include "stats.h"
 #include "ui_internal.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 
 #define TICK_MS 300
@@ -26,6 +28,11 @@ static sync_result_t result;
 static int mode; /* 0 checking feeds, 1 downloading picked articles */
 static headlines_t hl; /* headlines of the last check, until downloaded or dropped */
 static int open_headlines_pending;
+/* Stop while downloading: the question (keep or remove what was downloaded
+ * so far), the answer, then what was done once the worker had finished. */
+enum { STOP_NONE = 0, STOP_ASKING, STOP_KEEP, STOP_REMOVE };
+enum { OUT_NONE = 0, OUT_KEPT, OUT_REMOVED };
+static int stop_choice, stop_outcome, stop_count;
 
 headlines_t *refresh_headlines(void) { return &hl; }
 
@@ -63,8 +70,19 @@ static const char *error_text(sync_error_t e)
     }
 }
 
+/* A stopped download taken back: what this line had downloaded is gone. */
+static int row_removed(const sync_row_t *r)
+{
+    return stop_outcome == OUT_REMOVED &&
+           (r->state == SS_DONE || r->state == SS_PARTIAL || (r->state == SS_SKIPPED && r->done > 0));
+}
+
 static void status_text(const sync_row_t *r, char *buf, size_t n)
 {
+    if (row_removed(r)) {
+        snprintf(buf, n, "%s", tr(S_ST_REMOVED));
+        return;
+    }
     switch (r->state) {
     case SS_WAITING: snprintf(buf, n, "%s", tr(S_ST_WAITING)); break;
     case SS_FEED: snprintf(buf, n, "%s", tr(S_ST_LOADING_FEED)); break;
@@ -109,7 +127,7 @@ static void draw_row(int k, int i)
     int y = rows_y() + k * row_h(), h = row_h();
     gfx_fill(0, y, ui_W, h, GFX_WHITE);
     int busy = r->state == SS_FEED || r->state == SS_ARTICLES;
-    icon_draw(state_icon(r->state), mx(m, is), y + (h - is) / 2, is, GFX_BLACK);
+    icon_draw(row_removed(r) ? ICON_DASH : state_icon(r->state), mx(m, is), y + (h - is) / 2, is, GFX_BLACK);
     int tx = m + is + gap, tw = ui_W - m - tx;
     int lh1 = text_line_height(FS.button), lh2 = text_line_height(FS.meta);
     int ty = y + (h - lh1 - lh2 - px(6)) / 2;
@@ -130,7 +148,7 @@ static void draw_footer(void)
     gfx_hline(0, y, ui_W, px(4), GFX_BLACK);
     if (!shown_finished) {
         int bw = px(420);
-        const char *label = cancel_requested ? tr(S_STOPPING) : tr(S_CANCEL);
+        const char *label = cancel_requested ? tr(S_STOPPING) : tr(S_STOP);
         draw_button((ui_W - bw) / 2, y + (footer_h() - bh) / 2, bw, bh, label, BTN_OUTLINE,
                     cancel_requested ? ACT_NONE : ACT_REFRESH_CANCEL, 0);
         return;
@@ -139,6 +157,10 @@ static void draw_footer(void)
     char l1[128], l2[256];
     if (mode == 0)
         snprintf(l1, sizeof(l1), tr(S_HEADLINES_FOUND), result.headlines, result.new_headlines);
+    else if (stop_outcome == OUT_KEPT)
+        snprintf(l1, sizeof(l1), tr(S_STOPPED_KEPT), stop_count);
+    else if (stop_outcome == OUT_REMOVED)
+        snprintf(l1, sizeof(l1), tr(S_STOPPED_REMOVED), stop_count);
     else
         snprintf(l1, sizeof(l1), tr(S_NEW_ARTICLES), result.new_articles);
     snprintf(l2, sizeof(l2), tr(S_SOURCES_SUMMARY), result.ok_sources, result.partial_sources, result.failed_sources);
@@ -258,7 +280,7 @@ static void apply(int force)
     int whole = snapshot(force, &old, &nold);
     if (whole < 0)
         return;
-    if (whole) {
+    if (whole || ui_dialog_active()) { /* a dialog stays on top */
         ui_refresh_screen(0);
     } else {
         /* Only the lines that changed, each with its own partial update. */
@@ -280,11 +302,49 @@ static void apply(int force)
 
 static void show_headlines(void);
 
+/* Once the download has stopped and the question is answered: keep the
+ * articles saved so far, or take them back (they are offered again by the
+ * next check). The picked headlines that are now saved are this download's:
+ * a check offers only headlines that are not saved. */
+static void finish_stop(void)
+{
+    if (running || stop_outcome || (stop_choice != STOP_KEEP && stop_choice != STOP_REMOVE))
+        return;
+    char **ids = malloc(sizeof(char *) * (size_t)(hl.n ? hl.n : 1));
+    int n = 0, suggested = 0;
+    for (int i = 0; ids && i < hl.n; i++)
+        if (hl.items[i].picked && store_find_article(hl.items[i].id) >= 0) {
+            ids[n++] = hl.items[i].id;
+            suggested += hl.items[i].suggested;
+        }
+    if (stop_choice == STOP_REMOVE) {
+        int removed = store_remove_new_articles(ids, n);
+        stats_downloaded(-removed, -(removed < suggested ? removed : suggested), time(NULL));
+        stats_save();
+        list_reset();
+        stop_outcome = OUT_REMOVED;
+        stop_count = removed;
+    } else {
+        stop_outcome = OUT_KEPT;
+        stop_count = n;
+    }
+    free(ids);
+    ui_refresh_screen(1);
+}
+
+static void on_stop_choice(int remove, void *ud)
+{
+    (void)ud;
+    stop_choice = remove ? STOP_REMOVE : STOP_KEEP;
+    finish_stop();
+}
+
 static void tick(void)
 {
     if (!active || !st)
         return;
     apply(0);
+    finish_stop();
     if (open_headlines_pending) {
         open_headlines_pending = 0;
         show_headlines();
@@ -313,6 +373,7 @@ static void start(void)
     active = running = 1;
     page = 0;
     cancel_requested = shown_cancel = 0;
+    stop_choice = stop_outcome = stop_count = 0;
     shown_finished = 0;
     shown_version = 0;
     free(shown);
@@ -385,6 +446,10 @@ static void cancel(void)
     cancel_requested = 1;
     sync_status_cancel(st);
     apply(1);
+    if (mode == 1) { /* downloading: keep what came, or take it back? */
+        stop_choice = STOP_ASKING;
+        ui_choice(tr(S_STOP_Q), tr(S_KEEP_THEM), tr(S_REMOVE_THEM), on_stop_choice, NULL);
+    }
 }
 
 void refresh_overlay_action(action_t a)
@@ -452,6 +517,7 @@ void refresh_overlay_show(sync_status_t *staged, int download)
     running = 0;
     page = 0;
     cancel_requested = shown_cancel = 0;
+    stop_choice = stop_outcome = stop_count = 0;
     shown_finished = 0;
     free(shown);
     shown = NULL;
@@ -470,4 +536,19 @@ void refresh_overlay_hide(void)
     free(shown);
     shown = NULL;
     nshown = 0;
+}
+
+/* ---- test hooks: the Stop question and its outcomes on a staged overlay */
+void refresh_overlay_stage_stop(int step, int count)
+{
+    if (step == 0) { /* the question, over the stopping overlay */
+        cancel_requested = 1;
+        stop_choice = STOP_ASKING;
+        ui_choice(tr(S_STOP_Q), tr(S_KEEP_THEM), tr(S_REMOVE_THEM), NULL, NULL);
+        return;
+    }
+    stop_choice = step == 1 ? STOP_KEEP : STOP_REMOVE;
+    stop_outcome = step == 1 ? OUT_KEPT : OUT_REMOVED;
+    stop_count = count;
+    ui_refresh_screen(0);
 }

@@ -538,5 +538,7 @@ void ui_after_restore(int library_was_visible);
  * as a check (download 0) or a download (1). */
 void refresh_overlay_show(sync_status_t *staged, int download);
 void refresh_overlay_hide(void);
+/* Test hook: 0 the Stop question, 1 kept, 2 removed (count articles). */
+void refresh_overlay_stage_stop(int step, int count);
 
 #endif

@@ -6,6 +6,7 @@
 #include "search.h"
 #include "export.h"
 #include "pdf.h"
+#include "stats.h"
 #include "store.h"
 #include "sha256.h"
 #include "sync.h"
@@ -390,6 +391,25 @@ static void test_read_delete(const char *dir)
     store_remove_source(1, 0);
     store_prune();
     CHECK(store_is_deleted(a2.id) && !store_is_deleted(b1.id));
+    /* A stopped download's articles taken back: no tombstone, files gone,
+     * other articles kept, not counted as deleted. */
+    {
+        article_t n1 = mk("n1", "https://a.com/rss", 400), n2 = mk("n2", "https://a.com/rss", 500);
+        store_add_article(&n1, "new one");
+        store_add_article(&n2, "new two");
+        store_picture_path(p, sizeof(p), n1.id, 0);
+        file_write(p, "x", 1);
+        stats_summary_t before, after;
+        stats_compute(&before, time(NULL));
+        int kept = store_article_count() - 2;
+        char *nids[3] = {n1.id, n2.id, (char *)"zzzzzzzzzzzzzzzz"};
+        CHECK(store_remove_new_articles(nids, 3) == 2);
+        CHECK(store_article_count() == kept && store_find_article(a1.id) >= 0);
+        CHECK(!store_is_deleted(n1.id) && !store_is_deleted(n2.id));
+        CHECK(!file_exists(p) && store_load_body(n2.id) == NULL);
+        stats_compute(&after, time(NULL));
+        CHECK(after.deleted == before.deleted);
+    }
     store_shutdown();
 }
 

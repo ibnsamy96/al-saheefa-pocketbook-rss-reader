@@ -237,6 +237,10 @@ void store_set_last_read(int i, int64_t t);
 /* Deletes articles (by id) with their files, and remembers the ids so a
  * refresh does not download them again. Saves the index. */
 void store_delete_articles(char *const *ids, int n);
+/* Takes back articles just downloaded (a stopped download, "Remove them"):
+ * no tombstone, so the next check offers them again, and not counted as
+ * deleted. Returns how many were removed. */
+int store_remove_new_articles(char *const *ids, int n);
 /* 1 if the user deleted this article id. */
 int store_is_deleted(const char *id);
 /* Forgets that the user deleted this id (it is being downloaded again). */

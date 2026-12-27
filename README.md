@@ -292,7 +292,7 @@ source that is turned on, each with its state:
 | check mark | 12 headlines, 5 new | done: headlines you haven't downloaded yet |
 | check mark | No new articles | done, nothing new |
 | X | a short reason | failed: can't reach resource, timed out, feed not found, not a valid RSS or Atom feed, server error, or unknown error |
-| dash | Skipped | not done, because you tapped Cancel |
+| dash | Skipped | not done, because you tapped Stop |
 
 When every feed was read, the headlines page opens by itself. If some failed, the list
 stays so you can see why, with **Show headlines**.
@@ -326,7 +326,11 @@ pictures):
 - Only the line that changes is redrawn, so the screen doesn't flash.
 - If the list is longer than the screen, it shows the page with the source being
   loaded. Use the page keys or arrows to see the others.
-- **Cancel** stops at once. Articles already downloaded are kept.
+- **Stop** stops at once, then asks what to do with the articles downloaded so far:
+  - **Keep them** (also the Back key): they stay, and the summary says how many were
+    kept.
+  - **Remove them**: they are taken away again, their lines say "Removed", and the
+    next check offers them again. They don't count as deleted in the statistics.
 - A failing source never stops the others.
 - At the end you see the number of new articles and how many sources were done, partly
   done and failed. The list stays on screen until you tap **Close**.

@@ -1246,6 +1246,24 @@ void store_delete_articles(char *const *ids, int n)
     }
 }
 
+int store_remove_new_articles(char *const *ids, int n)
+{
+    int removed = 0;
+    for (int k = 0; k < n; k++) {
+        int i = store_find_article(ids[k]);
+        if (i < 0)
+            continue;
+        delete_article_files(s_articles[i].id);
+        free_article(&s_articles[i]);
+        memmove(&s_articles[i], &s_articles[i + 1], sizeof(article_t) * (size_t)(s_narticles - i - 1));
+        s_narticles--;
+        removed++;
+    }
+    if (removed)
+        store_save_index();
+    return removed;
+}
+
 char *store_load_body(const char *id)
 {
     char path[1024];

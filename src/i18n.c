@@ -670,6 +670,13 @@ static const char *const strings_en[S_COUNT] = {
     [S_ST_SRC_REMOVED] = "%s · %d finished · Removed source",
     [S_ST_DL_IN_ALL] = "%d in all",
     [S_ST_READ_IN_ALL] = "%d in all",
+    [S_STOP] = "Stop",
+    [S_STOP_Q] = "Downloading stopped. Keep the articles downloaded so far, or remove them? Removed ones are offered again at the next check.",
+    [S_KEEP_THEM] = "Keep them",
+    [S_REMOVE_THEM] = "Remove them",
+    [S_STOPPED_KEPT] = "Stopped. Articles kept: %d",
+    [S_STOPPED_REMOVED] = "Stopped. New articles removed: %d",
+    [S_ST_REMOVED] = "Removed",
 };
 
 static const char *const strings_ar[S_COUNT] = {
@@ -1349,6 +1356,13 @@ static const char *const strings_ar[S_COUNT] = {
     [S_ST_SRC_REMOVED] = "%s · أُكمل %d · مصدر محذوف",
     [S_ST_DL_IN_ALL] = "%d إجمالًا",
     [S_ST_READ_IN_ALL] = "%d إجمالًا",
+    [S_STOP] = "إيقاف",
+    [S_STOP_Q] = "توقّف التنزيل. هل تُبقي المقالات التي نُزّلت حتى الآن أم تحذفها؟ ما يُحذف يُعرض عليك مجددًا في الفحص التالي.",
+    [S_KEEP_THEM] = "أبقِها",
+    [S_REMOVE_THEM] = "احذفها",
+    [S_STOPPED_KEPT] = "توقّف. المقالات المُبقاة: %d",
+    [S_STOPPED_REMOVED] = "توقّف. المقالات الجديدة المحذوفة: %d",
+    [S_ST_REMOVED] = "حُذفت",
 };
 
 static const char *const months_en[12] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",

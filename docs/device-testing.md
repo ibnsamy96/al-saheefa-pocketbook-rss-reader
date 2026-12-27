@@ -34,9 +34,10 @@
     no longer offers Sync with sources files.
 13. **Check feeds overlay**: each line goes from Waiting to Loading feed to its headline
     count, and while downloading to "N of M", without the whole screen flashing. Tap
-    **Cancel** during a download: it stops within a second
-    or two, the rest shows Skipped, and the downloaded articles are in the list after
-    **Close**. Add a source with a wrong link (for example `https://feed.invalid/rss`)
+    **Stop** during a download: it stops within a second or two, the rest shows
+    Skipped, and it asks Keep them / Remove them. Keep: the downloaded articles are in
+    the list after **Close**. Do it again and choose Remove: the lines say Removed,
+    the list has none of them, and the next check offers those headlines again. Add a source with a wrong link (for example `https://feed.invalid/rss`)
     and check it fails with "Can't reach resource" while the others succeed (the
     headlines page then waits for **Show headlines**). Check feeds with Wi-Fi off and check there is one "No internet connection" message.
 14. **Fonts**: Settings → Font lists the reader's fonts. Copy a `.ttf` into
