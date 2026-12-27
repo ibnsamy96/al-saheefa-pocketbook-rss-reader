@@ -1,7 +1,11 @@
 /* Host tool: runs a real refresh into a data folder.
  * Usage: refresh_cli <data_dir> [--import FILE] [--add NAME URL]... [--cancel-after SECONDS]
+ *        refresh_cli <data_dir> --backup FILE | --restore FILE
  * --import adds the sources of a JSON or OPML file once (folders become tags).
- * --cancel-after presses Cancel from another thread, like the overlay does. */
+ * --cancel-after presses Cancel from another thread, like the overlay does.
+ * --backup and --restore make or restore a full backup instead of a refresh,
+ * and print how long it took and the most memory the process used. */
+#include "backup.h"
 #include "img.h"
 #include "net.h"
 #include "srcfile.h"
@@ -14,6 +18,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/resource.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -34,11 +39,51 @@ static void *canceller(void *ud)
     return NULL;
 }
 
+static double seconds(void)
+{
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return (double)t.tv_sec + (double)t.tv_nsec / 1e9;
+}
+
+/* The most memory the process has used so far, in KB. */
+static long peak_kb(void)
+{
+    struct rusage u;
+    getrusage(RUSAGE_SELF, &u);
+    return u.ru_maxrss;
+}
+
+static int backup_cmd(const char *what, const char *path)
+{
+    int restore = !strcmp(what, "--restore");
+    long before = peak_kb();
+    double t = seconds();
+    backup_info_t info;
+    backup_result_t r = restore ? backup_restore(path, &info, NULL, NULL) : backup_write(path, &info, NULL, NULL);
+    printf("%s %s: result %d (0 is OK), %d sources, %d tags, %d articles, %d notes, %lld bytes, in %.2f s; "
+           "peak memory %ld KB (%ld KB before)\n",
+           restore ? "restore" : "backup", path, (int)r, info.sources, info.tags, info.articles, info.notes,
+           info.bytes, seconds() - t, peak_kb(), before);
+    if (restore)
+        printf("now: %d sources, %d tags, %d articles\n", store_source_count(), tags_count(), store_article_count());
+    return r == BACKUP_OK ? 0 : 1;
+}
+
 int main(int argc, char **argv)
 {
     if (argc < 2) {
-        fprintf(stderr, "usage: %s <data_dir> [--import FILE] [--add NAME URL] [--cancel-after S]...\n", argv[0]);
+        fprintf(stderr, "usage: %s <data_dir> [--import FILE] [--add NAME URL] [--cancel-after S]...\n"
+                        "       %s <data_dir> --backup FILE | --restore FILE\n",
+                argv[0], argv[0]);
         return 2;
+    }
+    if (argc == 4 && (!strcmp(argv[2], "--backup") || !strcmp(argv[2], "--restore"))) {
+        if (store_init(argv[1]))
+            return 1;
+        int rc = backup_cmd(argv[2], argv[3]);
+        store_shutdown();
+        return rc;
     }
     if (store_init(argv[1]) || net_init("assets/cacert.pem"))
         return 1;
