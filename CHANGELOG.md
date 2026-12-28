@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.5.0 - 2026-12-28
+
+- Make a book from the home screen: the books icon at the top, tick articles, then Next. Statistics is in Settings.
+- Code in articles: a box in a code font; swipe inside it for long lines, or wrap them (Settings → Reading). PDFs wrap them.
+- Check feeds: Stop asks whether to keep or remove the articles downloaded so far.
+- Followed words and Muted words (were Suggested and Excluded), with simpler pages; reading modes can be combined.
+- Statistics keep removed sources and deleted articles; notes opened from an article show only its notes.
+- First start asks the language; a short splash; the app's own icon in Applications where the reader supports it.
+
 ## 2.4.0 - 2026-12-27
 
 - Settings → Backup: Back up now saves everything in the app in one file in the main folder: sources and tags, articles with their text and pictures, highlights and notes, settings and statistics. Copy it to a computer to keep it safe.
