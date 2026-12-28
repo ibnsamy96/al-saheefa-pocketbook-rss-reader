@@ -9,6 +9,24 @@
  * short lines written for the reader's owner). scripts/release.sh checks
  * that the version being released is here. */
 const whatsnew_t whatsnew_table[] = {
+    {"2.5.0",
+     "• Make a book from the home screen: tap the books icon at the top, tick articles, then Next. Statistics is in Settings.\n"
+     "• Code in articles is shown in a box, in a code font. Swipe inside the box to see long lines, or "
+     "wrap them in Settings → Reading. PDFs wrap them.\n"
+     "• Check feeds: Stop asks whether to keep or remove the articles downloaded so far.\n"
+     "• Suggested words are now Followed words and Excluded words are Muted words, with simpler pages.\n"
+     "• Reading modes can be combined, for example Large print with High contrast.\n"
+     "• Statistics keep removed sources and deleted articles. Notes opened from an article show only its "
+     "notes.\n"
+     "• On readers that support it, the app gets its own icon in Applications (after a restart).",
+     "• أنشئ كتابًا من الشاشة الرئيسية: اضغط أيقونة الكتب في الأعلى، واختر المقالات ثم «التالي». والإحصاءات في الإعدادات.\n"
+     "• تظهر الشيفرة البرمجية في المقالات داخل إطار وبخط خاص بها. اسحب داخل الإطار لترى الأسطر الطويلة، "
+     "أو اجعلها تلتف من الإعدادات ← القراءة. وفي ملفات PDF تلتف دائمًا.\n"
+     "• فحص المصادر: يسألك «إيقاف» هل تُبقي المقالات التي نُزّلت حتى الآن أم تحذفها.\n"
+     "• صارت «الكلمات المقترحة» «الكلمات المتابَعة»، و«الكلمات المستبعدة» «الكلمات المكتومة»، بصفحات أبسط.\n"
+     "• يمكن الجمع بين أوضاع القراءة، مثل الخط الكبير مع التباين العالي.\n"
+     "• تحتفظ الإحصاءات بالمصادر والمقالات المحذوفة. والملاحظات المفتوحة من مقالة تعرض ملاحظاتها فقط.\n"
+     "• في الأجهزة التي تدعم ذلك يظهر للتطبيق رمزه الخاص في قائمة التطبيقات (بعد إعادة التشغيل)."},
     {"2.4.0",
      "• Settings → Backup: Back up now saves everything in the app in one file in the main folder: "
      "sources and tags, articles with their text and pictures, highlights and notes, settings and "
