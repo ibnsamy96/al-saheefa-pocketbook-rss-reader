@@ -136,3 +136,15 @@ backup-en en_settings_backup
 backup-ar ar_settings_backup
 restore-en en_restore_q
 restore-ar ar_restore_q
+splash-en en_splash
+splash-ar ar_splash
+lang-first-ar ar_lang_first
+modes-ar ar_appearance_modes
+code-en en_article_code
+code-scrolled-ar ar_article_code_scrolled
+code-wrapped-en en_article_code_wrapped
+reading-code-ar ar_reading_spacing_code
+notes-article-ar ar_notes_of_article
+library-en en_settings_library
+stop-question-en en_refresh_stop_question
+stopped-ar ar_refresh_stopped_removed

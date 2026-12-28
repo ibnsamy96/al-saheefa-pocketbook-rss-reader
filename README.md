@@ -121,6 +121,18 @@ Settings → About & help → **What is Al-Saheefa?**
 | --- | --- | --- | --- |
 | <img src="screenshots/backup-en.png" width="200"> | <img src="screenshots/backup-ar.png" width="200"> | <img src="screenshots/restore-en.png" width="200"> | <img src="screenshots/restore-ar.png" width="200"> |
 
+| Splash | شاشة البداية | First start: the language | Reading modes, combined |
+| --- | --- | --- | --- |
+| <img src="screenshots/splash-en.png" width="200"> | <img src="screenshots/splash-ar.png" width="200"> | <img src="screenshots/lang-first-ar.png" width="200"> | <img src="screenshots/modes-ar.png" width="200"> |
+
+| Code in an article | الشيفرة بعد التمرير | Long lines wrapped | أسطر الشيفرة الطويلة |
+| --- | --- | --- | --- |
+| <img src="screenshots/code-en.png" width="200"> | <img src="screenshots/code-scrolled-ar.png" width="200"> | <img src="screenshots/code-wrapped-en.png" width="200"> | <img src="screenshots/reading-code-ar.png" width="200"> |
+
+| ملاحظات المقالة | Device Library | Stop downloading? | أُوقف التنزيل وحُذفت المقالات |
+| --- | --- | --- | --- |
+| <img src="screenshots/notes-article-ar.png" width="200"> | <img src="screenshots/library-en.png" width="200"> | <img src="screenshots/stop-question-en.png" width="200"> | <img src="screenshots/stopped-ar.png" width="200"> |
+
 | Read articles | Select | اختيار المقالات | Pictures in the text |
 | --- | --- | --- | --- |
 | <img src="screenshots/list-read-en.png" width="200"> | <img src="screenshots/select-en.png" width="200"> | <img src="screenshots/select-ar.png" width="200"> | <img src="screenshots/article-pictures-ar.png" width="200"> |
