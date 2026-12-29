@@ -9,6 +9,15 @@
  * short lines written for the reader's owner). scripts/release.sh checks
  * that the version being released is here. */
 const whatsnew_t whatsnew_table[] = {
+    {"2.7.0",
+     "• Settings → Appearance → Custom colors opens its own page with ten background colors and eight text "
+     "colors. A color reader shows them in real color; other readers show each as its gray.\n"
+     "• Books and PDFs come in nine colors: Cream, Mint, Rose, Lavender and Slate join Classic, Sepia, "
+     "Night and Blue. They show as a row of swatches.",
+     "• الإعدادات ← المظهر ← ألوان مخصصة تفتح صفحة خاصة بها عشرة ألوان للخلفية وثمانية ألوان للنص. يعرضها "
+     "الجهاز الملون بألوانها الحقيقية، وتعرض الأجهزة الأخرى كل لون بدرجة الرمادي المقابلة له.\n"
+     "• الكتب وملفات PDF بتسعة ألوان: كريمي ونعناعي ووردي ولافندر وأردوازي مع كلاسيكي وبنّي "
+     "وليلي وأزرق. تظهر صفًا من العينات."},
     {"2.6.1",
      "• The app's icon is now a square in thin lines, the same size and weight as the reader's own icons.\n"
      "• The start screen shows only the app's name.",
