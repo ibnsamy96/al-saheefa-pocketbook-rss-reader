@@ -9,6 +9,25 @@
  * short lines written for the reader's owner). scripts/release.sh checks
  * that the version being released is here. */
 const whatsnew_t whatsnew_table[] = {
+    {"2.6.0",
+     "• Books: two new covers, Magazine and Comic, and every cover carries the app's name. Block, Pattern, "
+     "Picture, Magazine and Comic can use a picture from your reader.\n"
+     "• Books: Articles and order sorts the articles, groups them by tag, source, day, week, month or "
+     "language (as chapters, contents headings or neither), and stars the ones the cover lists.\n"
+     "• Books: Preview shows every page before the book is made.\n"
+     "• PDF: each header and footer item can go in the header, the footer or neither, with reading time, "
+     "words and the book's name as new items.\n"
+     "• Settings → Backup and reset: Reset the app starts again as when installed (your PDFs stay).\n"
+     "• A lighter app icon, and the start screen stays three seconds.",
+     "• الكتب: غلافان جديدان، «مجلة» و«قصة مصورة»، وكل غلاف يحمل اسم التطبيق. ويمكن لأغلفة «كتلة» و«زخرفة» "
+     "و«صورة» و«مجلة» و«قصة مصورة» أن تستخدم صورة من جهازك.\n"
+     "• الكتب: «المقالات وترتيبها» يرتّب المقالات، ويجمعها حسب الوسم أو المصدر أو اليوم أو الأسبوع أو الشهر "
+     "أو اللغة (فصولًا أو عناوين في الفهرس أو بلا أسماء)، وتختار بالنجمة ما يعرضه الغلاف.\n"
+     "• الكتب: «معاينة» تعرض كل صفحات الكتاب قبل إنشائه.\n"
+     "• PDF: يمكن وضع كل عنصر من الترويسة والتذييل في الترويسة أو التذييل أو إخفاؤه، ومن العناصر الجديدة "
+     "وقت القراءة وعدد الكلمات واسم الكتاب.\n"
+     "• الإعدادات ← النسخ الاحتياطي وإعادة الضبط: «إعادة ضبط التطبيق» تعيده كما كان عند تثبيته (وتبقى ملفات PDF).\n"
+     "• رمز أخف للتطبيق، وتبقى شاشة البدء ثلاث ثوانٍ."},
     {"2.5.0",
      "• Make a book from the home screen: tap the books icon at the top, tick articles, then Next. Statistics is in Settings.\n"
      "• Code in articles is shown in a box, in a code font. Swipe inside the box to see long lines, or "
