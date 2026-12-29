@@ -323,7 +323,6 @@ static const str_id chapter_names[BC_COUNT] = {S_CH_PAGES, S_CH_CONTENTS, S_CH_N
 static void draw(void)
 {
     static const str_id tpl_names[EXP_TEMPLATE_COUNT] = {S_TPL_EREADER, S_TPL_A4, S_TPL_LARGE, S_TPL_TEXT};
-    static const str_id theme_names[THEME_COUNT] = {S_THEME_CLASSIC, S_THEME_SEPIA, S_THEME_NIGHT, S_THEME_BLUE};
     int idx[BOOK_MAX_ARTICLES];
     int n = resolve(idx);
     char count[64];
@@ -366,7 +365,7 @@ static void draw(void)
 
     /* The article pages: the export screen's choices. */
     snprintf(value, sizeof(value), "%s  \xC2\xB7  %s  \xC2\xB7  %s", tr(tpl_names[store_pdf_template() % 4]),
-             tr(theme_names[store_pdf_theme() % 4]), font_label());
+             tr(ui_theme_name(store_pdf_theme())), font_label());
     char sum[1200];
     pdf_page_summary(sum, sizeof(sum));
     char *hl = strrchr(sum, '\n'); /* its last line: the highlights */

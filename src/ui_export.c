@@ -27,7 +27,53 @@ void export_open(int article_index) { open_for(article_index, 0); }
 void export_open_for_book(int article_index) { open_for(article_index, 1); }
 
 static const int tpl_names[EXP_TEMPLATE_COUNT] = {S_TPL_EREADER, S_TPL_A4, S_TPL_LARGE, S_TPL_TEXT};
-static const int theme_names[THEME_COUNT] = {S_THEME_CLASSIC, S_THEME_SEPIA, S_THEME_NIGHT, S_THEME_BLUE};
+static const str_id theme_names[THEME_COUNT] = {S_THEME_CLASSIC, S_THEME_SEPIA, S_THEME_NIGHT,
+                                               S_THEME_BLUE,    S_C_CREAM,     S_C_MINT,
+                                               S_C_ROSE,        S_C_LAVENDER,  S_THEME_SLATE};
+
+str_id ui_theme_name(int theme) { return theme_names[theme >= 0 && theme < THEME_COUNT ? theme : 0]; }
+
+void ui_theme_swatch(int theme, int x, int y, int w, int h)
+{
+    /* the shapes: the paper, a title bar, three lines, the accent stripe */
+    int r[6][5];
+    int mgn = w / 7, lx = x + mgn, lw = w - 2 * mgn, n = 0, rtl = i18n_rtl();
+    int tt = h / 7 > px(5) ? h / 7 : px(5), lt = h / 16 > px(2) ? h / 16 : px(2);
+    r[n][0] = x, r[n][1] = y, r[n][2] = w, r[n][3] = h, r[n++][4] = TC_BACKGROUND;
+    int ly = y + h / 6;
+    r[n][0] = rtl ? lx + lw / 4 : lx, r[n][1] = ly, r[n][2] = lw * 3 / 4, r[n][3] = tt, r[n++][4] = TC_TEXT;
+    ly += tt + h / 9;
+    for (int i = 0; i < 3; i++, ly += lt + h / 10) {
+        int len = i == 2 ? lw * 3 / 5 : lw;
+        r[n][0] = rtl ? lx + lw - len : lx, r[n][1] = ly, r[n][2] = len, r[n][3] = lt, r[n++][4] = TC_SECONDARY;
+    }
+    r[n][0] = lx, r[n][1] = y + h - h / 6 - lt, r[n][2] = lw / 2, r[n][3] = lt * 2, r[n++][4] = TC_ACCENT;
+    if (rtl)
+        r[n - 1][0] = lx + lw - lw / 2;
+    for (int i = 0; i < n; i++) /* the grays first: a fill hides the colors under it */
+        gfx_fill(r[i][0], r[i][1], r[i][2], r[i][3], export_theme_gray(theme, r[i][4]));
+    for (int i = 0; i < n; i++)
+        gfx_color_rect(r[i][0], r[i][1], r[i][2], r[i][3], export_theme_color(theme, r[i][4]));
+    gfx_frame(x - px(2), y - px(2), w + px(4), h + px(4), px(2), GFX_BLACK);
+}
+
+int ui_theme_row(int y, int lx, int w, int cur, action_t act)
+{
+    const int g = px(10);
+    int cw = (w - (THEME_COUNT - 1) * g) / THEME_COUNT, ch = cw * 9 / 10;
+    for (int i = 0; i < THEME_COUNT; i++) {
+        int cx = mx(lx + i * (cw + g), cw), on = i == cur;
+        ui_theme_swatch(i, cx + px(12), y + px(12), cw - px(24), ch - px(24));
+        gfx_frame(cx, y, cw, ch, on ? px(6) : px(2), on ? GFX_BLACK : GFX_GRAY);
+        hit_add(cx, y - px(6), cw + g, ch + px(12), act, i);
+    }
+    return ch;
+}
+
+void ui_theme_label(char *buf, size_t n, int cur)
+{
+    snprintf(buf, n, "%s: %s", tr(S_PDF_THEME), tr(ui_theme_name(cur)));
+}
 
 static const char *font_name(void)
 {
@@ -71,17 +117,6 @@ static void mini_page(int tpl, int cx, int top, int box_w, int box_h)
         int len = i % 4 == 3 ? lw * 3 / 5 : lw;
         gfx_fill(rtl ? lx + lw - len : lx, ly, len, lt, GFX_DARK);
     }
-}
-
-static void swatch(int theme, int x, int y, int w, int h)
-{
-    gfx_fill(x, y, w, h, export_theme_gray(theme, TC_BACKGROUND));
-    gfx_frame(x, y, w, h, px(2), GFX_BLACK);
-    int size = h * 45 / 100;
-    int th = text_line_height(size);
-    text_draw_dir("Aa", size, TFONT_BOLD, x, y + (h - th) / 2 - px(6), w, 1, TALIGN_CENTER,
-                  export_theme_gray(theme, TC_TEXT), TDIR_LTR);
-    gfx_fill(x + w / 4, y + h - px(18), w / 2, px(6), export_theme_gray(theme, TC_ACCENT));
 }
 
 static int section_label(const char *s, int y)
@@ -148,16 +183,12 @@ static void draw(void)
     }
     y += ch + px(30);
 
-    y += section_label(tr(S_PDF_THEME), y);
-    int sh = px(170), slab = text_line_height(FS.small);
-    for (int i = 0; i < THEME_COUNT; i++) {
-        int lx = m + i * (cw + gap), x = mx(lx, cw);
-        swatch(i, x + px(20), y + px(18), cw - px(40), sh - slab - px(48));
-        text_draw_simple(tr(theme_names[i]), FS.small, i == theme ? TFONT_BOLD : TFONT_REGULAR, x + px(8),
-                         y + sh - slab - px(14), cw - px(16), 1, TALIGN_CENTER, GFX_BLACK);
-        card_frame(lx, y, cw, sh, i == theme, ACT_PDF_THEME, i);
+    {
+        char tl[160];
+        ui_theme_label(tl, sizeof(tl), theme);
+        y += section_label(tl, y);
+        y += ui_theme_row(y, m, ui_W - 2 * m, theme, ACT_PDF_THEME) + px(12);
     }
-    y += sh + px(10);
     y += text_draw_simple(tr(S_PDF_COLORS_NOTE), FS.small, TFONT_REGULAR, m, y, ui_W - 2 * m, 2, align_start(),
                           GFX_DARK) + px(22);
 

@@ -84,11 +84,12 @@ static void draw(void)
     if (e->format == NEXP_PDF) {
         /* The PDF's look: template and colors as buttons, then the font. */
         static const str_id tpls[EXP_TEMPLATE_COUNT] = {S_TPL_EREADER, S_TPL_A4, S_TPL_LARGE, S_TPL_TEXT};
-        static const str_id themes[THEME_COUNT] = {S_THEME_CLASSIC, S_THEME_SEPIA, S_THEME_NIGHT, S_THEME_BLUE};
         y += label(tr(S_PDF_TEMPLATE), y);
         y += draw_segmented(y, tpls, EXP_TEMPLATE_COUNT, store_pdf_template(), ACT_NX_TEMPLATE) + px(22);
-        y += label(tr(S_PDF_THEME), y);
-        y += draw_segmented(y, themes, THEME_COUNT, store_pdf_theme(), ACT_NX_THEME) + px(22);
+        char tl[160];
+        ui_theme_label(tl, sizeof(tl), store_pdf_theme());
+        y += label(tl, y);
+        y += ui_theme_row(y, m, w, store_pdf_theme(), ACT_NX_THEME) + px(22);
         int fh = px(92);
         gfx_frame(mx(m, w), y, w, fh, px(2), GFX_BLACK);
         int lh = text_line_height(FS.button), lw = text_width(tr(S_PDF_FONT), FS.button, TFONT_BOLD);

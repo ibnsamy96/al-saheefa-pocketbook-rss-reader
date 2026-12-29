@@ -396,6 +396,15 @@ extern const screen_t screen_list, screen_article, screen_sources, screen_settin
     screen_files, screen_fonts, screen_font_help, screen_search, screen_share, screen_export, screen_report, screen_keywords, screen_headlines, screen_lang_first;
 extern const screen_t screen_licenses, screen_license, screen_story, screen_pdf_page, screen_book;
 extern const screen_t screen_book_cover, screen_book_order, screen_book_preview, screen_colors;
+/* The PDF colors' names (THEME_*). */
+str_id ui_theme_name(int theme);
+/* A PDF colors swatch: a small page with a title bar, lines and an accent
+ * stripe; in color on color screens, in gray on the others. */
+void ui_theme_swatch(int theme, int x, int y, int w, int h);
+/* The nine PDF colors as one row of swatches, the chosen framed thick;
+ * returns its height. ui_theme_label: "Colors: Mint". */
+int ui_theme_row(int y, int lx, int w, int cur, action_t act);
+void ui_theme_label(char *buf, size_t n, int cur);
 /* A color's name from the custom lists (fg: the text colors). */
 const char *ui_color_name(int fg, uint32_t rgb);
 /* A swatch in its real color on color screens, in its gray on the others. */

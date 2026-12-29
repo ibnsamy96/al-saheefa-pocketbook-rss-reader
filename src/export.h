@@ -8,7 +8,20 @@
 #include <stdint.h>
 
 enum { EXP_EREADER = 0, EXP_A4, EXP_LARGE, EXP_TEXT, EXP_TEMPLATE_COUNT };
-enum { THEME_CLASSIC = 0, THEME_SEPIA, THEME_NIGHT, THEME_BLUE, THEME_COUNT };
+/* The PDF's colors. The first four are from 1.x and keep their numbers;
+ * the others (2.7.0) match the custom colors of the app's screen. */
+enum {
+    THEME_CLASSIC = 0,
+    THEME_SEPIA,
+    THEME_NIGHT,
+    THEME_BLUE,
+    THEME_CREAM,
+    THEME_MINT,
+    THEME_ROSE,
+    THEME_LAVENDER,
+    THEME_SLATE,
+    THEME_COUNT
+};
 enum { TC_BACKGROUND = 0, TC_TEXT, TC_SECONDARY, TC_ACCENT, TC_HIGHLIGHT };
 
 /* Page size of a template, in points. */

@@ -1597,7 +1597,7 @@ int store_pdf_theme(void) { return s_pdf_theme; }
 void store_set_pdf_style(int template_, int theme)
 {
     s_pdf_template = template_ >= 0 && template_ < 16 ? template_ : 0;
-    s_pdf_theme = theme >= 0 && theme < 16 ? theme : 0;
+    s_pdf_theme = theme >= 0 && theme < THEME_COUNT ? theme : 0; /* unknown: Classic */
 }
 int hf_from_bits(int head, int foot)
 {

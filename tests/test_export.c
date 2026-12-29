@@ -13,6 +13,7 @@
 #include "text.h"
 #include "util.h"
 
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -102,8 +103,40 @@ static void export_as(const char *name, int article, int header, int footer, int
     printf("%s=%s\n", name, out);
 }
 
+/* Each PDF color set is readable: text 4.5:1, the secondary text and the
+ * accent 3:1 against the paper (WCAG, from the colors' luminance). */
+static double lum(uint32_t c)
+{
+    double v[3];
+    for (int i = 0; i < 3; i++) {
+        double x = (double)(c >> (16 - 8 * i) & 255) / 255.0;
+        v[i] = x <= 0.03928 ? x / 12.92 : pow((x + 0.055) / 1.055, 2.4);
+    }
+    return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+}
+
+static double contrast(uint32_t a, uint32_t b)
+{
+    double x = lum(a), y = lum(b);
+    return x > y ? (x + 0.05) / (y + 0.05) : (y + 0.05) / (x + 0.05);
+}
+
+static void test_theme_contrast(void)
+{
+    for (int t = 0; t < THEME_COUNT; t++) {
+        uint32_t bg = export_theme_color(t, TC_BACKGROUND);
+        double ct = contrast(bg, export_theme_color(t, TC_TEXT)), cs = contrast(bg, export_theme_color(t, TC_SECONDARY)),
+               ca = contrast(bg, export_theme_color(t, TC_ACCENT));
+        if (ct < 4.5 || cs < 3 || ca < 3)
+            fprintf(stderr, "theme %d: text %.2f, secondary %.2f, accent %.2f\n", t, ct, cs, ca);
+        CHECK(ct >= 4.5 && cs >= 3 && ca >= 3);
+    }
+    CHECK(export_theme_color(THEME_COUNT + 3, TC_TEXT) == export_theme_color(THEME_COUNT - 1, TC_TEXT));
+}
+
 int main(void)
 {
+    test_theme_contrast();
     if (gfx_init(200, 200) || text_init() || text_set_fallback(FONT, FONTB)) {
         fprintf(stderr, "no DejaVu Sans: skipped\n");
         return 77;
@@ -224,6 +257,17 @@ int main(void)
     CHECK(export_book(&b, &ao, NULL, NULL, again, sizeof(again)) == 0 && strstr(again, "Harbour reading (9).pdf") &&
           file_exists(again));
     printf("book_again=%s\n", again);
+    /* Every design in every color (2.7.0 added five colors). */
+    for (int t = 0; t < THEME_COUNT; t++)
+        for (int c = 0; c < COVER_COUNT; c++) {
+            export_opts_t to = {EXP_EREADER, t, {NULL, NULL}, hf_from_bits(PDF_HEAD_ALL, PDF_FOOT_PAGE), PDF_HL_NOTES};
+            export_book_t tb = b;
+            tb.name = "Colors check";
+            tb.cover = c;
+            char tout[1500];
+            CHECK(export_book(&tb, &to, NULL, NULL, tout, sizeof(tout)) == 0 && file_exists(tout));
+            printf("theme_book_%s_%d=%s\n", cover_names[c], t, tout);
+        }
     /* No articles: nothing written. */
     export_book_t none = {.name = "Nothing", .cover = COVER_FRONT, .articles = books, .n = 0};
     CHECK(export_book(&none, &ao, NULL, NULL, again, sizeof(again)) == -1);
