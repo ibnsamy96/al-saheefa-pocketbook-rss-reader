@@ -136,6 +136,8 @@ else()
   target_link_libraries(feed_dump pbcore)
   add_executable(update_cli tests/update_cli.c)
   target_link_libraries(update_cli pbcore)
+  add_executable(lan_serve tests/lan_serve.c)
+  target_link_libraries(lan_serve pbcore)
 
   add_executable(test_sync tests/test_sync.c)
   target_link_libraries(test_sync pbcore)

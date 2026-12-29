@@ -1649,6 +1649,27 @@ static void run(lang_t lang)
     }
     ui_goto(SCR_ADD_SOURCES);
     shot("add_sources");
+    /* From your phone: a made-up address, no server (phone_test_address). */
+    phone_test_address("192.168.1.23");
+    screen_add_sources.action(ACT_PHONE, 0);
+    if (ui_current() != SCR_PHONE || !phone_running())
+        fprintf(stderr, "phone-check: FAIL From your phone didn't open running\n");
+    {
+        char line[200];
+        snprintf(line, sizeof(line), tr(S_PHONE_LOG_ADDED), lang == LANG_AR ? "أخبار المدار" : "The Verge");
+        phone_test_log(line);
+        snprintf(line, sizeof(line), tr(S_PHONE_LOG_DELETED), 2);
+        phone_test_log(line);
+        ui_refresh_screen(1);
+    }
+    shot("phone");
+    phone_test_stop(S_PHONE_WHY_IDLE);
+    ui_refresh_screen(1);
+    shot("phone_stopped");
+    ui_go_back();
+    if (ui_current() != SCR_ADD_SOURCES || phone_running())
+        fprintf(stderr, "phone-check: FAIL leaving From your phone\n");
+    phone_test_address(NULL);
     {
         /* A sources file in the reader's main folder: the newest file, so first. */
         char sp[1100];

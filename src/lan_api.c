@@ -52,6 +52,7 @@ static const struct {
     {"noSources", S_NO_SOURCES},
     {"add", S_ADD},
     {"addSource", S_ADD_SOURCE},
+    {"addSources", S_ADD_SOURCES},
     {"addHint", S_ADD_ONE_HINT},
     {"many", S_PHONE_MANY},
     {"manyHint", S_PHONE_MANY_HINT},

@@ -1,1 +1,551 @@
-<!DOCTYPE html><title>placeholder</title>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="only light">
+<meta name="referrer" content="no-referrer">
+<title>Al-Saheefa: from your phone</title>
+<script>if (!location.pathname.endsWith('/')) location.replace(location.pathname + '/' + location.search);</script>
+<style>
+@font-face{font-family:Plex;src:url(font/text.ttf) format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:Plex;src:url(font/text-bold.ttf) format("truetype");font-weight:700;font-display:swap}
+@font-face{font-family:Literata;src:url(font/brand-latin.ttf) format("truetype");font-weight:700;font-display:swap}
+@font-face{font-family:Rakkas;src:url(font/brand-arabic.ttf) format("truetype");font-weight:400;font-display:swap}
+:root{--bg:#fff;--ink:#000;--dark:#555;--gray:#aaa;--light:#ddd;--pad:max(16px,env(safe-area-inset-left,0px))}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Plex,"IBM Plex Sans Arabic","IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+:lang(ar) body,body:lang(ar){line-height:1.8}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px;box-shadow:0 0 0 2px var(--bg)}
+.wrap{max-width:640px;margin:0 auto;padding:0 var(--pad) 8px}
+body.withbar{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+[hidden]{display:none!important}
+
+/* The masthead: the app's two names over a black rule, as on the website. */
+.mast{text-align:center;padding:22px 0 0}
+.names{display:flex;justify-content:center;align-items:baseline;gap:.45em;flex-wrap:wrap;line-height:1.05}
+.lat{font-family:Literata,Georgia,serif;font-weight:700;font-size:clamp(30px,9vw,42px);letter-spacing:-.01em}
+.ara{font-family:Rakkas,"IBM Plex Sans Arabic",serif;font-size:clamp(36px,10.8vw,50px);line-height:1}
+.rule{border:0;border-top:4px solid var(--ink);margin:14px 0 0}
+.rule+.rule{border-top-width:1px;margin-top:3px}
+.dateline{display:flex;justify-content:center;gap:.6em;flex-wrap:wrap;color:var(--dark);font-size:14px;padding:6px 0 7px;border-bottom:1px solid var(--ink)}
+.lead{color:var(--dark);font-size:15px;margin:14px 0 4px}
+
+/* A screen's header, as the reader's: Back on the start side, the title in the middle. */
+.head{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:56px;border-bottom:2px solid var(--ink);margin:0 calc(-1*var(--pad));padding:0 var(--pad);position:sticky;top:0;background:var(--bg);z-index:2}
+.head h2{margin:0;font-size:18px;font-weight:700;text-align:center;grid-column:2}
+.head .end{grid-column:3;justify-self:end;color:var(--dark);font-size:14px}
+.backbtn{grid-column:1;justify-self:start;display:inline-flex;align-items:center;gap:6px;background:none;border:0;padding:10px 4px;min-height:44px;cursor:pointer;font-weight:700;font-size:15px}
+.chev{width:9px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);display:inline-block;flex:none}
+.backbtn .chev{transform:rotate(135deg)}
+[dir=rtl] .chev{transform:rotate(135deg)}
+[dir=rtl] .backbtn .chev{transform:rotate(-45deg)}
+
+h3{font-size:19px;margin:26px 0 4px;line-height:1.3}
+.hint{color:var(--dark);font-size:14px;margin:4px 0 14px}
+hr.sep{border:0;border-top:2px solid var(--gray);margin:26px 0 0}
+
+/* Sources: ruled rows, as Manage sources. */
+.list{list-style:none;margin:0;padding:0}
+.row{display:flex;align-items:center;gap:12px;border-bottom:2px solid var(--light);padding:12px 0;min-height:76px}
+.row:last-child{border-bottom:0}
+.open{flex:1;display:block;text-align:start;background:none;border:0;padding:0;cursor:pointer}
+.nm{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;line-height:1.35}
+.nm>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.row.off .nm>span:first-child{color:var(--dark)}
+.u{display:block;direction:ltr;text-align:start;font-size:13px;color:var(--dark);overflow-wrap:anywhere}
+[dir=rtl] .u{text-align:end}
+.info{display:block;font-size:13px;color:var(--dark)}
+.chip{display:inline-flex;align-items:center;gap:6px;flex:none;max-width:45%;border:2px solid var(--ink);border-radius:999px;padding:1px 10px 1px 5px;font-size:13px;font-weight:700;line-height:1.5}
+.chip i{width:14px;height:14px;border-radius:50%;flex:none;border:1px solid var(--ink)}
+.chip b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.empty{color:var(--dark);text-align:center;padding:40px 0}
+
+/* The app's switch: a pill, the knob at the end when on. */
+.sw{flex:none;width:52px;height:30px;border:2px solid var(--ink);border-radius:999px;background:var(--bg);position:relative;cursor:pointer;padding:0}
+.sw::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:20px;height:20px;border-radius:50%;background:var(--ink);transition:inset-inline-start .15s}
+.sw[aria-checked=true]{background:var(--ink)}
+.sw[aria-checked=true]::after{background:var(--bg);inset-inline-start:25px}
+.go{color:var(--gray);flex:none;padding:0 2px}
+.box{flex:none;width:28px;height:28px;border:2px solid var(--ink);background:var(--bg);display:grid;place-items:center;cursor:pointer;padding:0}
+.box[aria-checked=true]{background:var(--ink)}
+.box[aria-checked=true]::after{content:"";width:12px;height:7px;border:solid var(--bg);border-width:0 0 3px 3px;transform:translateY(-2px) rotate(-45deg)}
+.allrow{display:flex;align-items:center;gap:14px;border-bottom:2px solid var(--gray);padding:12px 0;font-weight:700;cursor:pointer;background:none;border-inline:0;border-top:0;width:100%;text-align:start}
+
+/* Fields, as the source form. */
+label.f{display:block;margin-top:16px}
+label.f>span{display:block;font-weight:700;font-size:14px;color:var(--dark);margin-bottom:6px}
+.in{display:block;width:100%;font-size:16px;border:2px solid var(--ink);border-radius:2px;background:var(--bg);padding:12px 14px;min-height:52px}
+.in::placeholder{color:var(--gray);opacity:1}
+.in.url{direction:ltr;text-align:left}
+textarea.in{min-height:120px;resize:vertical;direction:ltr;text-align:left}
+select.in{appearance:none;-webkit-appearance:none;padding-inline-end:40px;background-image:linear-gradient(45deg,transparent 50%,var(--ink) 50%),linear-gradient(-45deg,transparent 50%,var(--ink) 50%);background-size:7px 7px;background-repeat:no-repeat;background-position:calc(100% - 22px) 50%,calc(100% - 15px) 50%}
+[dir=rtl] select.in{background-position:15px 50%,22px 50%}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.err{color:var(--ink);font-weight:700;font-size:14px;margin:10px 0 0;white-space:pre-line}
+.facts{color:var(--dark);font-size:15px;margin:20px 0 0}
+.facts p{margin:2px 0}
+.results{list-style:none;padding:0;margin:12px 0 0;font-size:14px}
+.results li{border-bottom:1px solid var(--light);padding:6px 0;display:flex;gap:10px}
+.results .lnk{direction:ltr;flex:1;overflow-wrap:anywhere;color:var(--dark)}
+.results .r{flex:none;font-weight:700;max-width:50%}
+
+/* Buttons, as the app's: filled or outlined black, square corners of 2px. */
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:10px 18px;border:2px solid var(--ink);border-radius:2px;background:var(--bg);font-weight:700;font-size:16px;cursor:pointer;text-align:center;line-height:1.3}
+.btn.fill{background:var(--ink);color:var(--bg)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.wide{width:100%;margin-top:18px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:22px}
+.filebtn{position:relative;overflow:hidden}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+
+/* The bottom bar of Manage sources. */
+.bar{position:fixed;inset-inline:0;bottom:0;background:var(--bg);border-top:4px solid var(--ink);display:flex;z-index:3;padding-bottom:env(safe-area-inset-bottom,0px)}
+.bar button{flex:1;min-height:60px;background:none;border:0;font-weight:700;font-size:16px;cursor:pointer;position:relative;padding:8px}
+.bar button+button::before{content:"";position:absolute;inset-inline-start:0;top:14px;bottom:14px;border-inline-start:2px solid var(--gray)}
+
+/* The hotspot note, framed as on the reader. */
+.note{border:3px solid var(--ink);padding:14px 16px;margin:34px 0 0;font-size:14px}
+.imprint{margin:28px 0 0;padding:18px var(--pad) 22px;background:var(--ink);color:var(--bg);text-align:center}
+.imprint .lat{font-size:22px}.imprint .ara{font-size:26px}
+
+/* Dialogs, as the app's: a framed box, the text, the buttons. */
+.scrim{position:fixed;inset:0;background:color-mix(in srgb,var(--bg) 55%,transparent);display:grid;place-items:center;padding:16px;z-index:9}
+.dlg{background:var(--bg);border:3px solid var(--ink);width:min(100%,460px);padding:22px 20px 20px;text-align:center}
+.dlg p{margin:0 0 6px;white-space:pre-line;font-size:16px}
+.dlg .pair{margin-top:18px}
+.dlg .pair.three{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:10px}
+.toast{position:fixed;inset-inline:16px;bottom:78px;margin:0 auto;max-width:600px;background:var(--bg);border:3px solid var(--ink);padding:12px 16px;font-weight:700;z-index:8;white-space:pre-line}
+.lost{padding:40px 0}
+.lost p{font-size:17px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="mast" id="mast">
+    <div class="names" id="names"><span class="lat">Al-Saheefa</span><span class="ara" lang="ar">الصحيفة</span></div>
+    <hr class="rule"><hr class="rule">
+    <div class="dateline" id="dateline"><span id="dl-title">&nbsp;</span></div>
+  </header>
+
+  <main id="main">
+    <!-- Manage sources -->
+    <section id="v-list" hidden>
+      <p class="lead" id="lead"></p>
+      <div class="head" id="list-head">
+        <button class="backbtn" id="del-cancel" hidden type="button"><i class="chev"></i><span></span></button>
+        <h2 id="list-title"></h2>
+        <span class="end" id="list-count"></span>
+      </div>
+      <button class="allrow" id="allrow" hidden type="button"><span class="box" id="allbox" role="checkbox" aria-checked="false"></span><span id="all-label"></span></button>
+      <ul class="list" id="list"></ul>
+      <p class="empty" id="empty" hidden></p>
+    </section>
+
+    <!-- Add sources -->
+    <section id="v-add" hidden>
+      <div class="head"><button class="backbtn" type="button" data-back><i class="chev"></i><span class="t-back"></span></button><h2 class="t-addSources"></h2></div>
+      <h3 class="t-addSource"></h3>
+      <p class="hint t-addHint"></p>
+      <form id="add-form" novalidate>
+        <label class="f"><span class="t-name"></span><input class="in" id="a-name" autocomplete="off"></label>
+        <label class="f"><span class="t-url"></span><input class="in url" id="a-url" type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://"></label>
+        <div class="two">
+          <label class="f"><span class="t-tag"></span><select class="in" id="a-tag"></select></label>
+          <label class="f"><span class="t-max"></span><input class="in" id="a-max" inputmode="numeric" pattern="[0-9]*" autocomplete="off"></label>
+        </div>
+        <p class="err" id="a-err" hidden></p>
+        <button class="btn fill wide t-add" type="submit"></button>
+      </form>
+      <hr class="sep">
+      <h3 class="t-many"></h3>
+      <p class="hint t-manyHint"></p>
+      <textarea class="in" id="m-links" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://&#10;https://"></textarea>
+      <button class="btn wide t-add" id="m-add" type="button"></button>
+      <ul class="results" id="m-results"></ul>
+      <hr class="sep">
+      <h3 class="t-file"></h3>
+      <p class="hint t-fileHint"></p>
+      <label class="btn wide filebtn"><span class="t-chooseFile"></span><input type="file" id="file" accept=".json,.opml,.xml,application/json,text/xml,text/x-opml"></label>
+    </section>
+
+    <!-- A source -->
+    <section id="v-edit" hidden>
+      <div class="head"><button class="backbtn" type="button" data-back><i class="chev"></i><span class="t-back"></span></button><h2 class="t-details"></h2></div>
+      <form id="edit-form" novalidate>
+        <label class="f"><span class="t-name"></span><input class="in" id="e-name" autocomplete="off"></label>
+        <label class="f"><span class="t-url"></span><input class="in url" id="e-url" type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+        <div class="two">
+          <label class="f"><span class="t-tag"></span><select class="in" id="e-tag"></select></label>
+          <label class="f"><span class="t-max"></span><input class="in" id="e-max" inputmode="numeric" pattern="[0-9]*" autocomplete="off"></label>
+        </div>
+        <p class="err" id="e-err" hidden></p>
+        <div class="facts" id="e-facts"></div>
+        <div class="pair">
+          <button class="btn t-delete" id="e-delete" type="button"></button>
+          <button class="btn fill t-save" type="submit"></button>
+        </div>
+      </form>
+    </section>
+
+    <section id="v-lost" class="lost" hidden>
+      <p id="lost-text"></p>
+    </section>
+
+    <p class="note" id="note" hidden></p>
+  </main>
+</div>
+<footer class="imprint" id="imprint">
+  <div class="names"><span class="lat">Al-Saheefa</span><span class="ara" lang="ar">الصحيفة</span></div>
+</footer>
+
+<nav class="bar" id="bar" hidden>
+  <button type="button" id="b1"></button>
+  <button type="button" id="b2"></button>
+</nav>
+<div class="toast" id="toast" role="status" hidden></div>
+<div class="scrim" id="scrim" hidden><div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlg-text"><p id="dlg-text"></p><div class="pair" id="dlg-btns"></div></div></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+let st = null, S = {}, view = 'list', deleting = false, sel = new Set(), editing = null, busy = false, lost = false;
+
+/* "%d" and "%s" as the app's strings have them, in order. */
+const fmt = (t, ...a) => { let i = 0; return String(t).replace(/%[ds]/g, () => String(a[i++] ?? '')); };
+const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+async function api(path, body) {
+  try {
+    const r = await fetch('api/' + path, body === undefined ? {cache: 'no-store'} :
+      {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+    if (!r.ok) throw new Error(r.status);
+    return await r.json();
+  } catch (e) { showLost(); throw e; }
+}
+
+function showLost() {
+  lost = true;
+  for (const v of ['v-list', 'v-add', 'v-edit']) $(v).hidden = true;
+  $('bar').hidden = true;
+  document.body.classList.remove('withbar');
+  $('scrim').hidden = true;
+  $('v-lost').hidden = false;
+  $('lost-text').textContent = S.lost || 'The reader closed the page.';
+  $('note').hidden = !S.hotspot;
+}
+
+/* ---- the reader's colors and words */
+function applyState() {
+  const t = st.theme, r = document.documentElement.style;
+  for (const k of ['bg', 'ink', 'dark', 'gray', 'light']) r.setProperty('--' + k, t[k]);
+  let m = document.querySelector('meta[name=theme-color]');
+  if (!m) { m = document.createElement('meta'); m.name = 'theme-color'; document.head.append(m); }
+  m.content = t.bg;
+  S = st.s;
+  document.documentElement.lang = st.lang;
+  document.documentElement.dir = st.rtl ? 'rtl' : 'ltr';
+  document.title = (st.rtl ? 'الصحيفة' : 'Al-Saheefa') + ': ' + S.title;
+  for (const n of document.querySelectorAll('.names')) if (st.rtl) n.prepend(n.querySelector('.ara')); else n.prepend(n.querySelector('.lat'));
+  for (const el of document.querySelectorAll('[class*="t-"]')) {
+    const k = [...el.classList].find(c => c.startsWith('t-'));
+    if (k && S[k.slice(2)] !== undefined) el.textContent = S[k.slice(2)];
+  }
+  $('lead').textContent = S.lead;
+  $('note').textContent = S.hotspot;
+  $('note').hidden = false;
+  $('a-max').placeholder = $('e-max').placeholder = S.noLimit;
+  $('all-label').textContent = S.selectAll;
+  $('del-cancel').querySelector('span').textContent = S.cancel;
+  $('empty').textContent = S.noSources;
+}
+
+async function load() {
+  st = await api('state');
+  applyState();
+  const have = new Set(st.sources.map(s => s.url));
+  for (const u of [...sel]) if (!have.has(u)) sel.delete(u);
+  render();
+}
+
+const tagOf = id => st.tags.find(t => t.id === id);
+function chip(t) { return t ? `<span class="chip"><i style="background:${esc(t.color)}"></i><b>${esc(t.name)}</b></span>` : ''; }
+function tagOptions(sel_) {
+  return `<option value="0">${esc(S.noTag)}</option>` +
+    st.tags.map(t => `<option value="${t.id}"${t.id === sel_ ? ' selected' : ''}>${esc(t.name)}</option>`).join('');
+}
+const date = s => new Date(s * 1000).toLocaleDateString(st.rtl ? 'ar-u-nu-latn' : 'en-GB', {day: 'numeric', month: 'long', year: 'numeric'});
+
+/* ---- the views */
+function go(v) {
+  view = v;
+  if (v !== 'list') { deleting = false; sel.clear(); }
+  render();
+  scrollTo(0, 0);
+}
+
+function render() {
+  if (lost || !st) return;
+  $('v-list').hidden = view !== 'list';
+  $('v-add').hidden = view !== 'add';
+  $('v-edit').hidden = view !== 'edit';
+  $('mast').hidden = view !== 'list';
+  const n = st.sources.length;
+  $('dateline').innerHTML = `<span>${esc(S.title)}</span><span aria-hidden="true">·</span><span>${esc(fmt(S.sources))}: ${n}</span>`;
+  if (view === 'list') renderList();
+  $('bar').hidden = view !== 'list';
+  document.body.classList.toggle('withbar', view === 'list');
+  if (view === 'list') {
+    $('b1').textContent = deleting ? S.delWith : S.add;
+    $('b2').textContent = deleting ? S.delKeep : S.delete;
+  }
+}
+
+function renderList() {
+  const n = st.sources.length;
+  $('list-title').textContent = deleting ? S.deleteSources : S.sources;
+  $('list-count').textContent = deleting ? fmt(S.selected, sel.size) : '';
+  $('del-cancel').hidden = !deleting;
+  $('allrow').hidden = !deleting || !n;
+  $('allbox').setAttribute('aria-checked', String(n > 0 && sel.size === n));
+  $('empty').hidden = n > 0;
+  $('list').innerHTML = st.sources.map((s, i) => {
+    let info = [];
+    if (s.off) info.push(S.off);
+    info.push(fmt(S.saved, s.articles));
+    if (s.max) info.push(fmt(S.maxShort, s.max));
+    const lead = deleting
+      ? `<span class="box" role="checkbox" aria-checked="${sel.has(s.url)}" aria-label="${esc(s.name)}"></span>` : '';
+    const end = deleting ? '' :
+      `<button class="sw" type="button" role="switch" aria-checked="${!s.off}" aria-label="${esc(S.on)}: ${esc(s.name)}" data-sw="${i}"></button><i class="chev go" aria-hidden="true"></i>`;
+    return `<li class="row${s.off ? ' off' : ''}">${lead}<button class="open" type="button" data-open="${i}">` +
+      `<span class="nm"><span>${esc(s.name)}</span>${chip(tagOf(s.tag))}</span>` +
+      `<span class="u">${esc(s.url)}</span><span class="info">${esc(info.join('  ·  '))}</span></button>${end}</li>`;
+  }).join('');
+}
+
+function openEdit(i) {
+  const s = st.sources[i];
+  if (!s) return;
+  editing = s.url;
+  $('e-name').value = s.name;
+  $('e-url').value = s.url;
+  $('e-tag').innerHTML = tagOptions(s.tag);
+  $('e-max').value = s.max ? String(s.max) : '';
+  $('e-err').hidden = true;
+  let f = `<p>${esc(fmt(S.saved, s.articles))}</p>`;
+  if (s.latest) f += `<p>${esc(fmt(S.latest, date(s.latest)))}</p>`;
+  $('e-facts').innerHTML = f;
+  go('edit');
+}
+
+function openAdd() {
+  $('a-tag').innerHTML = tagOptions(0);
+  $('a-err').hidden = true;
+  go('add');
+  $('a-url').focus();
+}
+
+/* ---- dialogs, as the app's */
+function ask(text, buttons) {
+  return new Promise(res => {
+    $('dlg-text').textContent = text;
+    const b = $('dlg-btns');
+    b.className = 'pair' + (buttons.length === 3 ? ' three' : '');
+    b.innerHTML = buttons.map((t, i) => `<button class="btn${i === buttons.length - 1 ? ' fill' : ''}" type="button" data-i="${i}">${esc(t)}</button>`).join('');
+    if (buttons.length === 1) b.style.gridTemplateColumns = '1fr'; else b.style.gridTemplateColumns = '';
+    $('scrim').hidden = false;
+    b.lastElementChild.focus();
+    b.onclick = e => {
+      const k = e.target.closest('button');
+      if (!k) return;
+      $('scrim').hidden = true;
+      res(Number(k.dataset.i));
+    };
+  });
+}
+
+let toastTimer = 0;
+function toast(t) {
+  if (!t) return;
+  $('toast').textContent = t;
+  $('toast').hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $('toast').hidden = true; }, 4500);
+}
+
+/* The questions the reader would ask next (tag the old articles, delete over the maximum). */
+async function followUps(r) {
+  for (const q of r.ask || []) {
+    const yes = (await ask(q.text, [q.no, q.yes])) === 1;
+    await api('answer', {kind: q.kind, url: q.url, tag: q.tag, yes});
+  }
+}
+
+function maxValue(el, err) {
+  const v = el.value.trim();
+  if (v === '') return 0;
+  if (!/^[0-9]+$/.test(v) || Number(v) > st.maxLimit) {
+    err.textContent = fmt(S.maxInvalid, st.maxLimit);
+    err.hidden = false;
+    el.focus();
+    return -1;
+  }
+  return Number(v);
+}
+
+async function guarded(fn) {
+  if (busy) return;
+  busy = true;
+  document.body.setAttribute('aria-busy', 'true');
+  for (const b of document.querySelectorAll('.btn, .bar button')) b.disabled = true;
+  try { await fn(); } catch (e) { if (!lost) console.error(e); }
+  busy = false;
+  document.body.removeAttribute('aria-busy');
+  for (const b of document.querySelectorAll('.btn, .bar button')) b.disabled = false;
+}
+
+/* ---- events */
+document.addEventListener('click', e => {
+  const t = e.target;
+  if (t.closest('[data-back]')) { go('list'); return; }
+  const sw = t.closest('[data-sw]');
+  if (sw) {
+    const s = st.sources[Number(sw.dataset.sw)];
+    guarded(async () => { await api('switch', {url: s.url, on: !!s.off}); await load(); });
+    return;
+  }
+  const op = t.closest('[data-open]');
+  if (op || (deleting && t.closest('.row .box'))) {
+    const i = Number((op || t.closest('.row').querySelector('[data-open]')).dataset.open);
+    if (deleting) {
+      const u = st.sources[i].url;
+      sel.has(u) ? sel.delete(u) : sel.add(u);
+      renderList();
+    } else openEdit(i);
+  }
+});
+
+$('allrow').onclick = () => {
+  if (sel.size === st.sources.length) sel.clear(); else st.sources.forEach(s => sel.add(s.url));
+  renderList();
+};
+$('del-cancel').onclick = () => { deleting = false; sel.clear(); render(); };
+
+$('b1').onclick = () => deleting ? del(false) : openAdd();
+$('b2').onclick = () => {
+  if (deleting) { del(true); return; }
+  if (!st.sources.length) { toast(S.noSources); return; }
+  deleting = true; sel.clear(); render();
+};
+
+async function del(keep) {
+  if (!sel.size) { await ask(S.selectFirst, [S.ok]); return; }
+  const yes = await ask(fmt(keep ? S.delKeepQ : S.deleteNQ, sel.size), [S.cancel, S.delete]);
+  if (yes !== 1) return;
+  guarded(async () => {
+    await api('delete', {urls: [...sel], keep});
+    deleting = false; sel.clear();
+    await load();
+  });
+}
+
+$('add-form').onsubmit = e => {
+  e.preventDefault();
+  const err = $('a-err');
+  err.hidden = true;
+  const max = maxValue($('a-max'), err);
+  if (max < 0) return;
+  guarded(async () => {
+    const r = await api('add', {name: $('a-name').value, url: $('a-url').value, tag: Number($('a-tag').value), max});
+    if (!r.ok) { err.textContent = r.msg; err.hidden = false; return; }
+    $('a-name').value = ''; $('a-url').value = '';
+    await load();
+    toast(r.msg);
+  });
+};
+
+$('m-add').onclick = () => {
+  const links = $('m-links').value.split(/\s+/).map(l => l.trim()).filter(Boolean);
+  if (!links.length) return;
+  const err = $('a-err');
+  err.hidden = true;
+  const max = maxValue($('a-max'), err);
+  if (max < 0) return;
+  guarded(async () => {
+    const out = [];
+    for (const url of links) {
+      const r = await api('add', {name: '', url, tag: Number($('a-tag').value), max});
+      out.push(`<li><span class="lnk">${esc(url)}</span><span class="r">${esc(r.ok ? S.done : r.msg)}</span></li>`);
+    }
+    $('m-results').innerHTML = out.join('');
+    $('m-links').value = '';
+    await load();
+  });
+};
+
+$('file').onchange = e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  guarded(async () => {
+    if (f.size > 8 * 1024 * 1024) { await ask(S.fileHint, [S.ok]); return; }
+    const text = await f.text();
+    let r = await api('import', {text, folders: 'ask'});
+    const q = (r.ask || [])[0];
+    if (q && q.kind === 'folders') {
+      const a = await ask(q.text, [q.cancel, q.no, q.yes]); /* as the reader: Cancel, No, Yes */
+      if (a === 0) return;
+      r = await api('import', {text, folders: a === 2 ? 'yes' : 'no'});
+    }
+    if (!r.ok) { await ask(r.msg, [S.ok]); return; }
+    await load();
+    await ask(r.msg, [S.ok]);
+  });
+};
+
+$('edit-form').onsubmit = e => {
+  e.preventDefault();
+  const err = $('e-err');
+  err.hidden = true;
+  const max = maxValue($('e-max'), err);
+  if (max < 0) return;
+  guarded(async () => {
+    const r = await api('update', {url: editing, name: $('e-name').value, newUrl: $('e-url').value,
+                                   tag: Number($('e-tag').value), max});
+    if (!r.ok) {
+      err.textContent = r.msg; err.hidden = false;
+      if (!st.sources.some(s => s.url === editing)) await load();
+      return;
+    }
+    await followUps(r);
+    await load();
+    go('list');
+    toast(r.msg);
+  });
+};
+
+$('e-delete').onclick = async () => {
+  const s = st.sources.find(x => x.url === editing);
+  if (!s) return;
+  const yes = await ask(S.deleteQ + '\n' + s.name, [S.cancel, S.delete]);
+  if (yes !== 1) return;
+  guarded(async () => {
+    await api('delete', {urls: [editing], keep: false});
+    await load();
+    go('list');
+  });
+};
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !$('scrim').hidden) $('dlg-btns').firstElementChild.click();
+});
+
+load().then(() => go('list')).catch(() => {});
+}
+</script>
+</body>
+</html>
