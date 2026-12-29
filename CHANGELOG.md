@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.7.0 - 2026-12-29
+
+Settings → Appearance → Custom colors opens its own page with ten background colors and eight text colors. A color reader shows them in real color; other readers show each as its gray.
+Books and PDFs come in nine colors: Cream, Mint, Rose, Lavender and Slate join Classic, Sepia, Night and Blue.
+
 ## 2.6.1 - 2026-12-29
 
 The app's icon is now a square in thin lines, the same size and weight as the reader's own icons.
