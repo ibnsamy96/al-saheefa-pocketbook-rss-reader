@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.6.1 - 2026-12-29
+
+The app's icon is now a square in thin lines, the same size and weight as the reader's own icons.
+The start screen shows only the app's name.
+
 ## 2.6.0 - 2026-12-29
 
 - Books: Magazine and Comic covers; the app's name on every cover; a cover picture from your reader
