@@ -26,6 +26,13 @@ static unsigned px_at(const uint8_t *px, int size, double gx, double gy)
     return px[(int)(gy * size / 32) * size + (int)(gx * size / 32)];
 }
 
+/* A point of the drawing, given on its own grid (a 15-unit square at 8.5),
+ * on the icon: 1.1 times larger, centered at (16, 17). */
+static int at(const uint8_t *px, double ox, double oy)
+{
+    return px_at(px, APPICON_SIZE, 16 + (ox - 16) * 1.1, 17 + (oy - 16) * 1.1);
+}
+
 static void test_draw(void)
 {
     uint8_t px[APPICON_SIZE * APPICON_SIZE], fx[APPICON_SIZE * APPICON_SIZE];
@@ -37,23 +44,28 @@ static void test_draw(void)
         dark += px[i] < 128;
     CHECK(dark > APPICON_SIZE * APPICON_SIZE / 40 && dark < APPICON_SIZE * APPICON_SIZE / 8); /* light */
     /* Square, as the reader's icons: as wide as it is tall, sharp corners. */
-    CHECK(px_at(px, APPICON_SIZE, 8.5, 8.5) < 96 && px_at(px, APPICON_SIZE, 23.5, 23.5) < 96);
-    CHECK(px_at(px, APPICON_SIZE, 16, 23.5) < 64 && px_at(px, APPICON_SIZE, 23.5, 16) < 64);
-    CHECK(px_at(px, APPICON_SIZE, 16, 25) == 255 && px_at(px, APPICON_SIZE, 25, 16) == 255);
+    CHECK(at(px, 8.5, 8.5) < 96 && at(px, 23.5, 23.5) < 96);
+    CHECK(at(px, 16, 23.5) < 64 && at(px, 23.5, 16) < 64);
+    CHECK(at(px, 16, 25) == 255 && at(px, 25, 16) == 255);
     CHECK(px_at(px, APPICON_SIZE, 1, 1) == 255);   /* around it */
-    CHECK(px_at(px, APPICON_SIZE, 8.5, 16) < 64);  /* the square's outline */
-    CHECK(px_at(px, APPICON_SIZE, 9.6, 16) == 255); /* inside the square */
-    CHECK(px_at(px, APPICON_SIZE, 16, 10.7) < 64); /* the masthead's outline */
-    CHECK(px_at(px, APPICON_SIZE, 16, 11.75) == 255); /* inside the masthead */
-    CHECK(px_at(px, APPICON_SIZE, 12, 15.6) < 64); /* a line of text */
-    CHECK(px_at(px, APPICON_SIZE, 12, 16.85) == 255); /* between lines */
-    CHECK(px_at(px, APPICON_SIZE, 18.35, 19.6) < 64); /* the hill in the picture */
-    CHECK(px_at(px, APPICON_SIZE, 18.35, 16.2) == 255); /* the picture's sky */
-    /* Focused: the reader's selected look, white lines in a black circle. */
+    CHECK(at(px, 8.5, 16) < 64);  /* the square's outline */
+    CHECK(at(px, 9.6, 16) == 255); /* inside the square */
+    CHECK(at(px, 16, 10.7) < 64); /* the masthead's outline */
+    CHECK(at(px, 16, 11.75) == 255); /* inside the masthead */
+    CHECK(at(px, 12, 15.6) < 64); /* a line of text */
+    CHECK(at(px, 12, 16.85) == 255); /* between lines */
+    CHECK(at(px, 18.35, 19.6) < 64); /* the hill in the picture */
+    CHECK(at(px, 18.35, 16.2) == 255); /* the picture's sky */
+    /* Focused: the reader's selected look, white lines in a black circle
+     * 1.5 times the square across (radius 12.4 around (16, 17)), as Notes'. */
     CHECK(px_at(fx, APPICON_SIZE, 0.5, 0.5) == 255); /* a corner, outside the circle */
-    CHECK(px_at(fx, APPICON_SIZE, 16, 3) == 0);      /* the circle */
-    CHECK(px_at(fx, APPICON_SIZE, 9.6, 16) == 0);    /* inside the square */
-    CHECK(px_at(fx, APPICON_SIZE, 8.5, 16) > 192);   /* the outline, white */
+    CHECK(px_at(fx, APPICON_SIZE, 16, 5.2) == 0);    /* the circle's top */
+    CHECK(px_at(fx, APPICON_SIZE, 16, 4) == 255);    /* above it: no longer nearly the whole icon */
+    CHECK(px_at(fx, APPICON_SIZE, 3, 17) == 255);    /* beside it */
+    CHECK(px_at(fx, APPICON_SIZE, 16, 28.8) == 0);   /* its bottom */
+    CHECK(at(fx, 9.6, 16) == 0);                     /* inside the square */
+    CHECK(at(fx, 8.5, 16) > 192);                    /* the outline, white */
+    CHECK(at(fx, 8.5, 8.5) > 128 && at(fx, 23.5, 23.5) > 128); /* the square's corners stay in the circle */
 }
 
 static void test_bmp(void)

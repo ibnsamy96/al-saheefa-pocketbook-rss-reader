@@ -14,9 +14,17 @@
  * size and lines were measured from the reader's Notes and Apps icons beside
  * it: a square about 15 units (57 px at 122) with nearly square corners, and
  * lines about 0.65 units (2.5 px). Selected, the reader's icons are a black
- * circle with the drawing in white; the focused icon is that. */
+ * circle with the drawing in white; the focused icon is that.
+ *
+ * The shapes below are given on that first grid; the icon draws them 1.1 times
+ * larger (a 16.5-unit square) centered a unit below the middle, so the drawing
+ * is as big as Notes and Apps and as near its name. The circle is 1.5 times the
+ * square across, as Notes' is (it was nearly the whole icon). */
 
 #define STROKE 0.65
+#define SCALE 1.1      /* the drawing's size on the icon */
+#define CENTER_Y 17.0  /* its center on the icon (x: 16) */
+#define CIRCLE_R 12.4  /* the selected circle, on the icon */
 
 /* Distance from (x, y) to the outline of a rounded rectangle (negative
  * inside, positive outside). */
@@ -51,7 +59,7 @@ static int in_triangle(double x, double y, const double *p)
 /* 1 where the drawing has ink. */
 static int ink(double x, double y)
 {
-    const double h = STROKE / 2;
+    const double h = STROKE / SCALE / 2;
     if (fabs(rrect_dist(x, y, 8.5, 8.5, 15, 15, 0.35)) <= h) /* the page: a square */
         return 1;
     if (fabs(rrect_dist(x, y, 10.7, 10.7, 10.6, 2.1, 0.15)) <= h) /* the masthead */
@@ -74,8 +82,8 @@ void appicon_draw(uint8_t *px, int size, int focused)
             for (int sy = 0; sy < ss; sy++)
                 for (int sx = 0; sx < ss; sx++) {
                     double x = (pxl + (sx + 0.5) / ss) * 32.0 / size, y = (py + (sy + 0.5) / ss) * 32.0 / size;
-                    int v = !ink(x, y);
-                    if (focused && (x - 16) * (x - 16) + (y - 16) * (y - 16) <= 15.4 * 15.4)
+                    int v = !ink(16 + (x - 16) / SCALE, 16 + (y - CENTER_Y) / SCALE);
+                    if (focused && (x - 16) * (x - 16) + (y - CENTER_Y) * (y - CENTER_Y) <= CIRCLE_R * CIRCLE_R)
                         v = !v; /* the circle: black, the drawing white */
                     white += v;
                 }
