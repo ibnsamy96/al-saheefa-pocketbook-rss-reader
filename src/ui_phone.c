@@ -114,9 +114,15 @@ static void start(void)
         why = S_PHONE_NO_IP;
         return;
     }
-    char token[9];
+    char token[9], fonts[1100], probe[1200];
     lan_token(token, 8);
     lan_api_set_token(token);
+    /* The app's own fonts (installed next to the app, as the reader uses them). */
+    snprintf(fonts, sizeof(fonts), "%s/fonts", store_dir());
+    lan_api_set_fonts(fonts);
+    snprintf(probe, sizeof(probe), "%s/IBMPlexSansArabic-Regular.ttf", fonts);
+    if (!file_exists(probe))
+        fprintf(stderr, "rssreader: phone page: no fonts in %s, the phone uses its own\n", fonts);
     uint32_t colors[5];
     theme_colors(colors);
     lan_api_set_theme(colors);
