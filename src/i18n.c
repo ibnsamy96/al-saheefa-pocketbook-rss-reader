@@ -700,6 +700,10 @@ static const char *const strings_en[S_COUNT] = {
     [S_TAB_HF] = "Header and footer",
     [S_TAB_HL] = "Highlights",
     [S_HF_INTRO] = "Choose where each item shows. Items at the start of a line come first, the rest at its end.",
+    [S_BOOK_GROUP_OTHER] = "Other",
+    [S_BOOK_GROUP_WEEK] = "Week of %s",
+    [S_BOOK_GROUP_ARABIC] = "In Arabic",
+    [S_BOOK_GROUP_OTHER_LANG] = "In other languages",
 };
 
 static const char *const strings_ar[S_COUNT] = {
@@ -1409,6 +1413,10 @@ static const char *const strings_ar[S_COUNT] = {
     [S_TAB_HF] = "الترويسة والتذييل",
     [S_TAB_HL] = "التظليلات",
     [S_HF_INTRO] = "اختر أين يظهر كل عنصر. بعضها في بداية السطر، والباقي في نهايته.",
+    [S_BOOK_GROUP_OTHER] = "أخرى",
+    [S_BOOK_GROUP_WEEK] = "أسبوع %s",
+    [S_BOOK_GROUP_ARABIC] = "بالعربية",
+    [S_BOOK_GROUP_OTHER_LANG] = "بلغات أخرى",
 };
 
 static const char *const months_en[12] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",
