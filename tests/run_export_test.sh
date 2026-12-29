@@ -55,6 +55,15 @@ lacks highlights 1 "$h" "1 / $h"
 lacks highlights 1 "$h" "Photograph the crane"
 
 has arabic 1 1 "Al-Saheefa"
+# Items moved: the page number, reading time and words in the header (from
+# page 1, as asked), the title and site in the footer; no app name.
+m=$(pages moved)
+has moved 1 1 "1 / $m"
+has moved 1 1 "min read"
+has moved 1 1 "words"
+has moved 2 2 "field-and-lab.example"
+lacks moved 1 "$m" "Al-Saheefa"
+[ "$(text moved 2 2 | grep -c "A quiet morning at the harbour")" -ge 1 ] || { echo "FAIL: moved, no title in the footer"; fail=1; }
 has arabic 1 1 "mukhtabar.example"
 
 # Books: the cover, the contents on page 2, each article from a new page

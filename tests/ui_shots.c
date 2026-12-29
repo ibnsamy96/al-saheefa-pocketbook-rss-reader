@@ -487,6 +487,17 @@ static int tap_action(action_t a)
     return 0;
 }
 
+/* Taps the target of action a with this param; a FAIL line when there is none. */
+static void tap_action_param(action_t a, int param)
+{
+    int x, y, w, h;
+    if (hit_rect_param(a, param, &x, &y, &w, &h)) {
+        fprintf(stderr, "tap-check: FAIL no target for action %d, %d on screen %d\n", (int)a, param, (int)ui_current());
+        return;
+    }
+    ui_tap(x + w / 2, y + h / 2);
+}
+
 /* Settings > Backup -> Restore a backup -> the file at path -> Restore. */
 static void restore_via_ui(const char *path, const char *scene_files, const char *scene_q)
 {
@@ -740,15 +751,22 @@ static void run(lang_t lang)
         if (ui_current() != SCR_PDF_PAGE)
             fprintf(stderr, "pdf-page-check: FAIL the tile did not open the page\n");
         shot("pdf_page");
-        screen_pdf_page.action(ACT_PDF_HEAD, PDF_HEAD_DATE);
-        screen_pdf_page.action(ACT_PDF_FOOT, PDF_FOOT_SITE);
-        screen_pdf_page.action(ACT_PDF_FOOT, PDF_FOOT_APP);
-        screen_pdf_page.action(ACT_PDF_HL, PDF_HL_NOTES);
+        /* Rows: title, source, date, book, page, app, site, exported, time,
+         * words; each Off, Header, Footer (row * 4 + place). */
+        tap_action_param(ACT_PDF_HF, 2 * 4 + HF_HEAD);  /* the date in the header */
+        tap_action_param(ACT_PDF_HF, 6 * 4 + HF_FOOT);  /* the site in the footer */
+        tap_action_param(ACT_PDF_HF, 5 * 4 + HF_OFF);   /* no app name */
+        tap_action_param(ACT_PDF_HF, 8 * 4 + HF_FOOT);  /* reading time in the footer */
+        tap_action_param(ACT_PDF_HF_FLAG, HF_RULES);
+        shot("pdf_page_hf");
+        int want = HF_PLACE(HF_TITLE, HF_HEAD) | HF_PLACE(HF_SOURCE, HF_HEAD) | HF_PLACE(HF_DATE, HF_HEAD) |
+                   HF_PLACE(HF_PAGE, HF_FOOT) | HF_PLACE(HF_SITE, HF_FOOT) | HF_PLACE(HF_TIME, HF_FOOT) | HF_RULES;
+        tap_action_param(ACT_PDF_TAB, 1);
+        tap_action_param(ACT_PDF_HL, PDF_HL_NOTES);
         shot("pdf_page_notes");
-        if (store_pdf_header() != PDF_HEAD_ALL || store_pdf_footer() != (PDF_FOOT_PAGE | PDF_FOOT_SITE) ||
-            store_pdf_highlights() != PDF_HL_NOTES)
-            fprintf(stderr, "pdf-page-check: FAIL header %d footer %d highlights %d\n", store_pdf_header(),
-                    store_pdf_footer(), store_pdf_highlights());
+        if (store_pdf_hf() != want || store_pdf_highlights() != PDF_HL_NOTES)
+            fprintf(stderr, "pdf-page-check: FAIL header and footer %x (want %x), highlights %d\n", store_pdf_hf(),
+                    want, store_pdf_highlights());
         ui_go_back();
         shot("export_highlights");
         screen_export.page(1);
@@ -761,9 +779,10 @@ static void run(lang_t lang)
             fprintf(stderr, "pdf-page-check: FAIL the export with highlights did not finish\n");
         ui_key(UIK_BACK); /* closes the message */
         screen_export.action(ACT_PDF_PAGE, 0);
+        screen_pdf_page.action(ACT_PDF_TAB, 1);
         screen_pdf_page.action(ACT_PDF_HL, PDF_HL_SHOW);
         shot("pdf_page_show");
-        store_set_pdf_page(PDF_HEAD_TITLE | PDF_HEAD_SOURCE, PDF_FOOT_PAGE | PDF_FOOT_APP, PDF_HL_OFF);
+        store_set_pdf_page(HF_DEFAULT, PDF_HL_OFF);
         store_save_settings();
         ui_go_back();
         for (int i = notes_count() - 1; i >= 0; i--)

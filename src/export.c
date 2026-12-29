@@ -236,47 +236,80 @@ static int collect_marks(doc_t *d)
     return numbered;
 }
 
-static void append_part(char *buf, size_t n, const char *part)
+/* The items of each side of a line, in the order they are joined; the page
+ * number is drawn last, at the end. */
+static const hf_item_t hf_start_items[] = {HF_BOOK, HF_TITLE, HF_APP, HF_SITE, HF_EXPORTED};
+static const hf_item_t hf_end_items[] = {HF_SOURCE, HF_DATE, HF_TIME, HF_WORDS};
+
+/* Adds part to a side's text: alone as it is, else each part kept in its
+ * own direction (RLE or LRE ... PDF) and joined with a dot. */
+static void hf_join(char *buf, size_t n, int *count, const char *part)
 {
+    if (!part || !*part)
+        return;
     size_t l = strlen(buf);
-    if (l < n)
-        snprintf(buf + l, n - l, "%s%s", l ? "  \xC2\xB7  " : "", part);
+    if (*count == 1 && l + 6 < n) { /* the first part, now one of several */
+        memmove(buf + 3, buf, l + 1);
+        memcpy(buf, text_is_rtl(buf + 3) ? "\xE2\x80\xAB" : "\xE2\x80\xAA", 3);
+        strcat(buf, "\xE2\x80\xAC");
+        l += 6;
+    }
+    if (*count == 0)
+        snprintf(buf, n, "%s", part);
+    else if (l < n)
+        snprintf(buf + l, n - l, "  \xC2\xB7  %s%s\xE2\x80\xAC", text_is_rtl(part) ? "\xE2\x80\xAB" : "\xE2\x80\xAA",
+                 part);
+    (*count)++;
 }
 
 /* What the header and footer say (build: the article is known). */
 static void header_footer_texts(doc_t *d, const char *title)
 {
     const article_t *a = d->a;
-    if ((d->header & PDF_HEAD_TITLE) && *title)
-        d->head_start = xstrdup(title);
+    char parts[HF_COUNT][300];
+    memset(parts, 0, sizeof(parts));
     int64_t at = a->date ? a->date : a->fetched;
-    const char *src = (d->header & PDF_HEAD_SOURCE) && a->source_name ? a->source_name : "";
-    char day[96] = "", text[800] = "";
-    if ((d->header & PDF_HEAD_DATE) && at > 0)
-        day_text(at, day, sizeof(day));
-    if (*src && *day) /* as the line under the title: the date in the interface's direction */
-        snprintf(text, sizeof(text), "%s%s  \xC2\xB7  %s%s\xE2\x80\xAC", src, d->rtl ? "\xE2\x80\x8F" : "\xE2\x80\x8E",
-                 i18n_rtl() ? "\xE2\x80\xAB" : "\xE2\x80\xAA", day);
-    else
-        snprintf(text, sizeof(text), "%s", *src ? src : day);
-    if (text[0])
-        d->head_end = xstrdup(text);
-
-    text[0] = 0;
-    if (d->footer & PDF_FOOT_APP)
-        append_part(text, sizeof(text), tr(S_APP_NAME));
-    if ((d->footer & PDF_FOOT_SITE) && a->link && *a->link) {
+    snprintf(parts[HF_TITLE], sizeof(parts[0]), "%s", title);
+    snprintf(parts[HF_SOURCE], sizeof(parts[0]), "%s", a->source_name ? a->source_name : "");
+    if (at > 0)
+        day_text(at, parts[HF_DATE], sizeof(parts[0]));
+    snprintf(parts[HF_APP], sizeof(parts[0]), "%s", tr(S_APP_NAME));
+    if (a->link && *a->link && hf_place(d->hf, HF_SITE)) {
         char *h = url_host(a->link);
-        if (h && *h)
-            append_part(text, sizeof(text), h);
+        snprintf(parts[HF_SITE], sizeof(parts[0]), "%s", h ? h : "");
         free(h);
     }
-    if (d->footer & PDF_FOOT_DATE) {
-        day_text((int64_t)time(NULL), day, sizeof(day));
-        append_part(text, sizeof(text), day);
+    day_text((int64_t)time(NULL), parts[HF_EXPORTED], sizeof(parts[0]));
+    if (d->book && d->book_name)
+        snprintf(parts[HF_BOOK], sizeof(parts[0]), "%s", d->book_name);
+    if (hf_place(d->hf, HF_TIME) || hf_place(d->hf, HF_WORDS)) {
+        int words = a->words;
+        if (words < 0) {
+            char *body = store_load_body(a->id);
+            words = body ? count_words(body) : 0;
+            free(body);
+        }
+        if (words > 0) {
+            char m[64];
+            format_minutes(reading_minutes(words), m, sizeof(m));
+            snprintf(parts[HF_TIME], sizeof(parts[0]), tr(S_READ_TIME), m);
+            format_words(words, parts[HF_WORDS], sizeof(parts[0]));
+        }
     }
-    if (text[0])
-        d->foot_start = xstrdup(text);
+    for (int line = 0; line < 2; line++)
+        for (int side = 0; side < 2; side++) {
+            const hf_item_t *items = side ? hf_end_items : hf_start_items;
+            int n = side ? (int)(sizeof(hf_end_items) / sizeof(hf_end_items[0]))
+                         : (int)(sizeof(hf_start_items) / sizeof(hf_start_items[0]));
+            char text[1200] = "";
+            int count = 0;
+            for (int i = 0; i < n; i++)
+                if (hf_place(d->hf, items[i]) == (line ? HF_FOOT : HF_HEAD))
+                    hf_join(text, sizeof(text), &count, parts[items[i]]);
+            d->hfn[line][side] = count;
+            if (count)
+                d->hft[line][side] = xstrdup(text);
+        }
 }
 
 static void doc_geometry(doc_t *d)
@@ -458,9 +491,8 @@ static void doc_free(doc_t *d)
     free(d->blk);
     free(d->rows);
     free(d->pfirst);
-    free(d->head_start);
-    free(d->head_end);
-    free(d->foot_start);
+    for (int i = 0; i < 4; i++)
+        free(d->hft[i / 2][i % 2]);
     free(d->marks);
 }
 
@@ -686,18 +718,48 @@ static void side_texts(doc_t *d, const char *start, text_dir_t sdir, const char 
     }
 }
 
-/* The header (not on the first page: the title is there) and the footer,
- * centred in the top and bottom margins. */
+/* One line of the header (0) or footer (1), centred on y_mid; a rule
+ * between it and the text when asked. */
+static void hf_line(doc_t *d, int line, int pg, int y_mid)
+{
+    char num[32] = "";
+    if (hf_place(d->hf, HF_PAGE) == (line ? HF_FOOT : HF_HEAD)) {
+        if (d->book)
+            snprintf(num, sizeof(num), "%d", d->page_base + pg + 1);
+        else if (d->npages > 1)
+            snprintf(num, sizeof(num), "%d / %d", pg + 1, d->npages);
+    }
+    const char *start = d->hft[line][0];
+    char end[1300];
+    int en = d->hfn[line][1];
+    snprintf(end, sizeof(end), "%s", d->hft[line][1] ? d->hft[line][1] : "");
+    if (num[0]) {
+        size_t l = strlen(end);
+        if (l && l < sizeof(end))
+            snprintf(end + l, sizeof(end) - l, "  \xC2\xB7  \xE2\x80\xAA%s\xE2\x80\xAC", num);
+        else
+            snprintf(end, sizeof(end), "%s", num);
+        en++;
+    }
+    if (!start && !end[0])
+        return;
+    text_dir_t ldir = (line ? i18n_rtl() : d->rtl) ? TDIR_RTL : TDIR_LTR;
+    side_texts(d, start, d->hfn[line][0] > 1 ? ldir : TDIR_AUTO, end[0] ? end : NULL, en > 1 ? ldir : TDIR_AUTO,
+               y_mid);
+    if (d->hf & HF_RULES) {
+        const double size = d->t->meta * 0.9;
+        int t = U(d, 0.5) > 0 ? U(d, 0.5) : 1, off = U(d, size * 0.95);
+        rect(d, d->m, line ? y_mid - off - t : y_mid + off, d->cw, t, TC_SECONDARY);
+    }
+}
+
+/* The header (not on an article's first page, where its title is, unless
+ * asked) and the footer, centred in the top and bottom margins. */
 static void header_footer(doc_t *d, int pg)
 {
-    if (pg > 0)
-        side_texts(d, d->head_start, TDIR_AUTO, d->head_end, d->rtl ? TDIR_RTL : TDIR_LTR, d->m / 2);
-    char num[32] = "";
-    if ((d->footer & PDF_FOOT_PAGE) && d->book)
-        snprintf(num, sizeof(num), "%d", d->page_base + pg + 1);
-    else if ((d->footer & PDF_FOOT_PAGE) && d->npages > 1)
-        snprintf(num, sizeof(num), "%d / %d", pg + 1, d->npages);
-    side_texts(d, d->foot_start, i18n_rtl() ? TDIR_RTL : TDIR_LTR, num[0] ? num : NULL, TDIR_LTR, d->ph - d->m / 2);
+    if (pg > 0 || (d->hf & HF_FIRST_PAGE))
+        hf_line(d, 0, pg, d->m / 2);
+    hf_line(d, 1, pg, d->ph - d->m / 2);
 }
 
 /* The highlights on one line of the article's text, as bands under it (the
@@ -880,8 +942,7 @@ export_opts_t export_saved_opts(void)
     export_opts_t o = {store_pdf_template(),
                        store_pdf_theme(),
                        {store_pdf_font_regular(), store_pdf_font_bold()},
-                       store_pdf_header(),
-                       store_pdf_footer(),
+                       store_pdf_hf(),
                        store_pdf_highlights()};
     return o;
 }
@@ -892,8 +953,7 @@ static void doc_init(doc_t *d, const export_opts_t *o, const article_t *a)
     d->t = &TPL[clampi(o->tpl, 0, EXP_TEMPLATE_COUNT - 1)];
     d->theme = clampi(o->theme, 0, THEME_COUNT - 1);
     d->a = a;
-    d->header = o->header;
-    d->footer = o->footer;
+    d->hf = o->hf;
     d->highlights = o->highlights;
 }
 
@@ -1207,6 +1267,7 @@ int export_book(const export_book_t *b, const export_opts_t *o, export_progress_
         d.u = 20;
         d.pdf = base.pdf;
         d.book = 1;
+        d.book_name = b->name;
         d.page_base = pdf_page_count(base.pdf) + contents;
         build(&d);
         paginate(&d);
@@ -1560,7 +1621,7 @@ int export_notes(const int *notes, int n, int format, int group, int newest, int
     memset(&d, 0, sizeof(d));
     d.t = &TPL[clampi(tpl, 0, EXP_TEMPLATE_COUNT - 1)];
     d.theme = clampi(theme, 0, THEME_COUNT - 1);
-    d.footer = PDF_FOOT_PAGE;
+    d.hf = HF_PLACE(HF_PAGE, HF_FOOT);
     d.u = 20;
     d.pdf = pdf_new();
     if (!d.pdf) {

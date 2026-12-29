@@ -60,10 +60,15 @@ typedef struct {
     pdf_t *pdf;
     int ox, oy;
     unsigned faces_done; /* bit per text face declared to the PDF */
-    /* header and footer (PDF_HEAD_*, PDF_FOOT_*), highlights (PDF_HL_*) */
-    int header, footer, highlights;
+    /* header and footer (HF_*), highlights (PDF_HL_*) */
+    int hf, highlights;
     int rtl; /* the article's direction: its start side is on the right */
-    char *head_start, *head_end, *foot_start; /* NULL: nothing there */
+    /* the header's and footer's texts, [0 header, 1 footer][0 start, 1 end],
+     * without the page number (added per page); NULL: nothing there.
+     * hfn: how many items each holds. */
+    char *hft[2][2];
+    int hfn[2][2];
+    const char *book_name; /* in a book */
     mark_t *marks;
     int nmarks;
     /* in a book: page numbers alone, counted from the cover; the

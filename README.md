@@ -494,16 +494,21 @@ to a computer over USB.
 - **Font**: any font in the font list. It starts as the app's font, and changing it here
   doesn't change the app's font. The font is embedded in the PDF, and letters it lacks
   come from the built-in font, as in the app.
-- **Header, footer and highlights**:
-  - **Header**, from page 2: the article's title, its source and its date;
-  - **Footer**, on every page: the page number (`2 / 5`, when there is more than one
-    page), the app's name, the site's address and the export date;
+- **Header, footer and highlights**, in two tabs:
+  - **Header and footer**: each item is **Off**, in the **Header** or in the **Footer**:
+    the article's title, its source, its date, the book's name (in books), the page
+    number (`2 / 5` when there is more than one page; in a book, the book's page), the
+    app's name, the site's address, the export date, the reading time and the number of
+    words. The title, book name, app name, site and export date go at the start of the
+    line, the others at its end, joined with a dot. **Header on the first page too**
+    (off: the header starts on page 2, under the article's title) and **Lines under
+    the header and over the footer** are below.
   - **Highlights**: **Off**, **Show** (your highlights, marked in the text) or **With
     notes** (highlights that have a note are also numbered in the margin, and their notes
     are listed after the article under **Notes**).
 
   It starts with the title and source in the header, and the page number and app name in
-  the footer, without highlights.
+  the footer, without highlights. Choices made with older versions are kept.
 - **Preview** shows any page as it will be saved. Turn its pages with the arrows under
   it, the page keys or a swipe.
 

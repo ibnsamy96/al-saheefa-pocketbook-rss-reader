@@ -104,15 +104,46 @@ const char *store_pdf_font_family(void);
 const char *store_pdf_font_regular(void);
 const char *store_pdf_font_bold(void);
 void store_set_pdf_font(const char *family, const char *regular, const char *bold);
-/* What an article PDF's header (from page 2) and footer show, and whether
- * it shows the article's highlights (and the notes, listed at its end). */
+/* What a PDF's header and footer show: each item is off, in the header or in
+ * the footer (HF_OFF, HF_HEAD, HF_FOOT), packed 2 bits an item into one int
+ * with two flags: the header also on an article's first page (where its
+ * title is), and a thin rule under the header and over the footer. */
+typedef enum {
+    HF_TITLE = 0, /* the article's title */
+    HF_SOURCE,
+    HF_DATE,      /* the article's date */
+    HF_PAGE,      /* page number */
+    HF_APP,       /* the app's name */
+    HF_SITE,      /* the article's website */
+    HF_EXPORTED,  /* the day the PDF was made */
+    HF_BOOK,      /* the book's name (in books) */
+    HF_TIME,      /* reading time */
+    HF_WORDS,     /* number of words */
+    HF_COUNT
+} hf_item_t;
+enum { HF_OFF = 0, HF_HEAD = 1, HF_FOOT = 2 };
+#define HF_FIRST_PAGE (1 << 28)
+#define HF_RULES (1 << 29)
+#define HF_PLACE(item, place) ((place) << (2 * (item)))
+static inline int hf_place(int hf, hf_item_t item) { return (hf >> (2 * item)) & 3; }
+static inline int hf_set(int hf, hf_item_t item, int place)
+{
+    return (hf & ~(3 << (2 * item))) | ((place == HF_HEAD || place == HF_FOOT ? place : 0) << (2 * item));
+}
+/* Title and source in the header, page number and app name in the footer. */
+#define HF_DEFAULT (HF_PLACE(HF_TITLE, HF_HEAD) | HF_PLACE(HF_SOURCE, HF_HEAD) | HF_PLACE(HF_PAGE, HF_FOOT) | \
+                    HF_PLACE(HF_APP, HF_FOOT))
+/* Before 2.6.0 the header and footer were two sets of bits; they are still
+ * read (settings of older versions) and written (for them). */
 enum { PDF_HEAD_TITLE = 1, PDF_HEAD_SOURCE = 2, PDF_HEAD_DATE = 4, PDF_HEAD_ALL = 7 };
 enum { PDF_FOOT_PAGE = 1, PDF_FOOT_APP = 2, PDF_FOOT_SITE = 4, PDF_FOOT_DATE = 8, PDF_FOOT_ALL = 15 };
+int hf_from_bits(int head, int foot);
+void hf_to_bits(int hf, int *head, int *foot);
+/* Whether a PDF shows the article's highlights (and the notes, listed at its end). */
 enum { PDF_HL_OFF = 0, PDF_HL_SHOW, PDF_HL_NOTES };
-int store_pdf_header(void);     /* PDF_HEAD_* bits: title and source unless changed */
-int store_pdf_footer(void);     /* PDF_FOOT_* bits: page number and app name unless changed */
+int store_pdf_hf(void);         /* HF_*: HF_DEFAULT unless changed */
 int store_pdf_highlights(void); /* PDF_HL_*: off unless changed */
-void store_set_pdf_page(int header, int footer, int highlights);
+void store_set_pdf_page(int hf, int highlights);
 /* A book's cover design (COVER_* in export.h; 6 of them), saved with the PDF
  * choices: Front page unless changed. */
 int store_book_cover(void);

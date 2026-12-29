@@ -504,7 +504,7 @@ static void fill_store(const char *dir)
     store_add_word(KW_EXCLUDE, "\xD8\xA5\xD8\xB9\xD9\x84\xD8\xA7\xD9\x86"); /* إعلان */
     store_set_suggest_mode(SUGGEST_TICK);
     store_set_pdf_style(2, 1);
-    store_set_pdf_page(PDF_HEAD_ALL, PDF_FOOT_PAGE, PDF_HL_NOTES);
+    store_set_pdf_page(hf_from_bits(PDF_HEAD_ALL, PDF_FOOT_PAGE) | HF_PLACE(HF_WORDS, HF_HEAD) | HF_RULES, PDF_HL_NOTES);
     store_set_book_cover(4);
     store_set_library_visible(1); /* pictures and texts as .jpg and .txt */
     CHECK(store_save_all() == 0);
@@ -586,7 +586,8 @@ static void test_backup_restore(void)
         const source_t *s0 = store_source(0);
         CHECK(s0 && s0->tag == tags_find("Sport") && s0->max_articles == 40 && store_source(2)->disabled);
         CHECK(store_filter_read() == FILTER_READ_UNREAD && store_filter_star() == FILTER_STAR_ONLY &&
-              store_suggest_mode() == SUGGEST_TICK && store_book_cover() == 4 && prefs_zen() && prefs_code_wrap());
+              store_suggest_mode() == SUGGEST_TICK && store_book_cover() == 4 &&
+              store_pdf_hf() == (hf_from_bits(PDF_HEAD_ALL, PDF_FOOT_PAGE) | HF_PLACE(HF_WORDS, HF_HEAD) | HF_RULES) && prefs_zen() && prefs_code_wrap());
         char *body = store_load_body(ID2);
         CHECK(body && strstr(body, "\t tab"));
         free(body);

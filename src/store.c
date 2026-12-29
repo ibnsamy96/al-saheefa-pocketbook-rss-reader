@@ -22,9 +22,9 @@ static lang_t s_lang = LANG_EN;
 static int s_old_sync; /* the files still have sources-file sync data (before 2.1.0) */
 static char *s_font_family, *s_font_regular, *s_font_bold;
 static int s_pdf_template, s_pdf_theme, s_pdf_font_set;
-#define PDF_HEAD_DEFAULT (PDF_HEAD_TITLE | PDF_HEAD_SOURCE)
-#define PDF_FOOT_DEFAULT (PDF_FOOT_PAGE | PDF_FOOT_APP)
-static int s_pdf_header = PDF_HEAD_DEFAULT, s_pdf_footer = PDF_FOOT_DEFAULT, s_pdf_hl = PDF_HL_OFF;
+/* settings.json "pdf"."hf": the place of each HF_* item, in order. */
+static const char *const hf_keys[HF_COUNT] = {"title", "source", "date", "page", "app", "site", "exported", "book", "time", "words"};
+static int s_pdf_hf = HF_DEFAULT, s_pdf_hl = PDF_HL_OFF;
 static int s_book_cover; /* COVER_* (export.h): Front page unless changed */
 static char *s_pdf_family, *s_pdf_regular, *s_pdf_bold;
 
@@ -549,10 +549,22 @@ static void load_settings(void)
     const cJSON *pdf = cJSON_GetObjectItemCaseSensitive(root, "pdf");
     if (cJSON_IsObject(pdf)) {
         store_set_pdf_style((int)jint(pdf, "template"), (int)jint(pdf, "theme"));
-        const cJSON *hd = cJSON_GetObjectItemCaseSensitive(pdf, "header");
-        const cJSON *ft = cJSON_GetObjectItemCaseSensitive(pdf, "footer");
-        store_set_pdf_page(cJSON_IsNumber(hd) ? hd->valueint : PDF_HEAD_DEFAULT,
-                           cJSON_IsNumber(ft) ? ft->valueint : PDF_FOOT_DEFAULT, (int)jint(pdf, "highlights"));
+        const cJSON *hf = cJSON_GetObjectItemCaseSensitive(pdf, "hf");
+        int v = HF_DEFAULT;
+        if (cJSON_IsObject(hf)) {
+            v = 0;
+            for (int i = 0; i < HF_COUNT; i++)
+                v = hf_set(v, (hf_item_t)i, (int)jint(hf, hf_keys[i]));
+            v |= jint(hf, "first_page") ? HF_FIRST_PAGE : 0;
+            v |= jint(hf, "rules") ? HF_RULES : 0;
+        } else { /* before 2.6.0 */
+            const cJSON *hd = cJSON_GetObjectItemCaseSensitive(pdf, "header");
+            const cJSON *ft = cJSON_GetObjectItemCaseSensitive(pdf, "footer");
+            if (cJSON_IsNumber(hd) || cJSON_IsNumber(ft))
+                v = hf_from_bits(cJSON_IsNumber(hd) ? hd->valueint : PDF_HEAD_TITLE | PDF_HEAD_SOURCE,
+                                 cJSON_IsNumber(ft) ? ft->valueint : PDF_FOOT_PAGE | PDF_FOOT_APP);
+        }
+        store_set_pdf_page(v, (int)jint(pdf, "highlights"));
         store_set_book_cover((int)jint(pdf, "cover"));
         const cJSON *pf = cJSON_GetObjectItemCaseSensitive(pdf, "font");
         if (cJSON_IsObject(pf))
@@ -614,8 +626,17 @@ int store_save_settings(void)
     cJSON *pdf = cJSON_AddObjectToObject(root, "pdf");
     cJSON_AddNumberToObject(pdf, "template", s_pdf_template);
     cJSON_AddNumberToObject(pdf, "theme", s_pdf_theme);
-    cJSON_AddNumberToObject(pdf, "header", s_pdf_header);
-    cJSON_AddNumberToObject(pdf, "footer", s_pdf_footer);
+    {
+        cJSON *hf = cJSON_AddObjectToObject(pdf, "hf");
+        for (int i = 0; i < HF_COUNT; i++)
+            cJSON_AddNumberToObject(hf, hf_keys[i], hf_place(s_pdf_hf, (hf_item_t)i));
+        cJSON_AddNumberToObject(hf, "first_page", (s_pdf_hf & HF_FIRST_PAGE) != 0);
+        cJSON_AddNumberToObject(hf, "rules", (s_pdf_hf & HF_RULES) != 0);
+        int head, foot; /* for older versions */
+        hf_to_bits(s_pdf_hf, &head, &foot);
+        cJSON_AddNumberToObject(pdf, "header", head);
+        cJSON_AddNumberToObject(pdf, "footer", foot);
+    }
     cJSON_AddNumberToObject(pdf, "highlights", s_pdf_hl);
     cJSON_AddNumberToObject(pdf, "cover", s_book_cover);
     if (s_pdf_font_set) {
@@ -1568,13 +1589,37 @@ void store_set_pdf_style(int template_, int theme)
     s_pdf_template = template_ >= 0 && template_ < 16 ? template_ : 0;
     s_pdf_theme = theme >= 0 && theme < 16 ? theme : 0;
 }
-int store_pdf_header(void) { return s_pdf_header; }
-int store_pdf_footer(void) { return s_pdf_footer; }
-int store_pdf_highlights(void) { return s_pdf_hl; }
-void store_set_pdf_page(int header, int footer, int highlights)
+int hf_from_bits(int head, int foot)
 {
-    s_pdf_header = header & PDF_HEAD_ALL;
-    s_pdf_footer = footer & PDF_FOOT_ALL;
+    int v = 0;
+    v |= head & PDF_HEAD_TITLE ? HF_PLACE(HF_TITLE, HF_HEAD) : 0;
+    v |= head & PDF_HEAD_SOURCE ? HF_PLACE(HF_SOURCE, HF_HEAD) : 0;
+    v |= head & PDF_HEAD_DATE ? HF_PLACE(HF_DATE, HF_HEAD) : 0;
+    v |= foot & PDF_FOOT_PAGE ? HF_PLACE(HF_PAGE, HF_FOOT) : 0;
+    v |= foot & PDF_FOOT_APP ? HF_PLACE(HF_APP, HF_FOOT) : 0;
+    v |= foot & PDF_FOOT_SITE ? HF_PLACE(HF_SITE, HF_FOOT) : 0;
+    v |= foot & PDF_FOOT_DATE ? HF_PLACE(HF_EXPORTED, HF_FOOT) : 0;
+    return v;
+}
+
+void hf_to_bits(int hf, int *head, int *foot)
+{
+    *head = (hf_place(hf, HF_TITLE) == HF_HEAD ? PDF_HEAD_TITLE : 0) |
+            (hf_place(hf, HF_SOURCE) == HF_HEAD ? PDF_HEAD_SOURCE : 0) |
+            (hf_place(hf, HF_DATE) == HF_HEAD ? PDF_HEAD_DATE : 0);
+    *foot = (hf_place(hf, HF_PAGE) == HF_FOOT ? PDF_FOOT_PAGE : 0) | (hf_place(hf, HF_APP) == HF_FOOT ? PDF_FOOT_APP : 0) |
+            (hf_place(hf, HF_SITE) == HF_FOOT ? PDF_FOOT_SITE : 0) |
+            (hf_place(hf, HF_EXPORTED) == HF_FOOT ? PDF_FOOT_DATE : 0);
+}
+
+int store_pdf_hf(void) { return s_pdf_hf; }
+int store_pdf_highlights(void) { return s_pdf_hl; }
+void store_set_pdf_page(int hf, int highlights)
+{
+    int v = hf & (HF_FIRST_PAGE | HF_RULES);
+    for (int i = 0; i < HF_COUNT; i++)
+        v = hf_set(v, (hf_item_t)i, hf_place(hf, (hf_item_t)i));
+    s_pdf_hf = v;
     s_pdf_hl = highlights >= PDF_HL_OFF && highlights <= PDF_HL_NOTES ? highlights : PDF_HL_OFF;
 }
 int store_book_cover(void) { return s_book_cover; }
@@ -1649,7 +1694,7 @@ void store_shutdown(void)
     store_set_pdf_font(NULL, NULL, NULL);
     s_pdf_font_set = 0;
     s_pdf_template = s_pdf_theme = 0;
-    store_set_pdf_page(PDF_HEAD_DEFAULT, PDF_FOOT_DEFAULT, PDF_HL_OFF);
+    store_set_pdf_page(HF_DEFAULT, PDF_HL_OFF);
     s_book_cover = 0;
     clear_tombs();
     s_lang = LANG_EN;

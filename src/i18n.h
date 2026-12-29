@@ -221,8 +221,6 @@ typedef enum {
     S_ARTICLES_HUNDREDS,
     S_BOOK_PICTURE_NONE,
     S_PDF_PAGE_TITLE,
-    S_PDF_HEADER,
-    S_PDF_FOOTER,
     S_PDF_HIGHLIGHTS,
     S_HF_TITLE,
     S_HF_SOURCE,
@@ -231,6 +229,18 @@ typedef enum {
     S_HF_APP,
     S_HF_SITE,
     S_HF_EXPORTED,
+    S_HF_BOOK,
+    S_HF_TIME,
+    S_HF_WORDS,
+    S_HF_OFF,
+    S_HF_IN_HEAD,
+    S_HF_IN_FOOT,
+    S_HF_FIRST,
+    S_HF_FIRST_D,
+    S_HF_RULES,
+    S_TAB_HF,
+    S_TAB_HL,
+    S_HF_INTRO,
     S_HL_OFF,
     S_HL_SHOW,
     S_HL_NOTES,
@@ -638,6 +648,9 @@ const char *tr_month(int month);
 const char *tr_month_full(int month);
 /* "12 articles", with Arabic number agreement. */
 void tr_articles(int n, char *buf, size_t size);
+/* "4 min" and "120 words", with the Arabic number forms. */
+void format_minutes(int minutes, char *buf, int n);
+void format_words(int words, char *buf, int n);
 /* Language code stored in settings ("en" / "ar") and back. */
 const char *i18n_code(lang_t lang);
 lang_t i18n_from_code(const char *code);

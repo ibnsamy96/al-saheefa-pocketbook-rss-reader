@@ -47,10 +47,12 @@ static int nhits;
 
 void hits_clear(void) { nhits = 0; }
 
-int hit_rect(action_t a, int *x, int *y, int *w, int *h)
+int hit_rect(action_t a, int *x, int *y, int *w, int *h) { return hit_rect_param(a, -1, x, y, w, h); }
+
+int hit_rect_param(action_t a, int param, int *x, int *y, int *w, int *h)
 {
     for (int i = 0; i < nhits; i++)
-        if (hits[i].action == a) {
+        if (hits[i].action == a && (param < 0 || hits[i].param == param)) {
             *x = hits[i].x;
             *y = hits[i].y;
             *w = hits[i].w;
@@ -322,23 +324,6 @@ void format_date(int64_t t, char *buf, int n)
                  tr_month(tm.tm_mon), tm.tm_hour, tm.tm_min);
     else
         snprintf(buf, (size_t)n, "%d %s %d", tm.tm_mday, tr_month(tm.tm_mon), tm.tm_year + 1900);
-}
-
-/* "4 min", with the Arabic number forms. */
-void format_minutes(int minutes, char *buf, int n)
-{
-    if (i18n_rtl() && minutes == 1)
-        snprintf(buf, (size_t)n, "%s", tr(S_MIN_ONE));
-    else if (i18n_rtl() && minutes == 2)
-        snprintf(buf, (size_t)n, "%s", tr(S_MIN_TWO));
-    else
-        snprintf(buf, (size_t)n, tr(i18n_rtl() && minutes <= 10 ? S_MIN_FEW : S_MIN_SHORT), minutes);
-}
-
-void format_words(int words, char *buf, int n)
-{
-    int few = i18n_rtl() && words % 100 >= 3 && words % 100 <= 10;
-    snprintf(buf, (size_t)n, tr(few ? S_WORDS_FEW : S_WORDS_N), words);
 }
 
 void format_meta(const char *source, int64_t t, int rtl, const char *extra, char *buf, int n)

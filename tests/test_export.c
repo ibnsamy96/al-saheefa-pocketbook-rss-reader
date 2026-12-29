@@ -94,7 +94,7 @@ static void on_progress(int k, int n, void *ud)
 
 static void export_as(const char *name, int article, int header, int footer, int highlights)
 {
-    export_opts_t o = {EXP_EREADER, THEME_CLASSIC, {NULL, NULL}, header, footer, highlights};
+    export_opts_t o = {EXP_EREADER, THEME_CLASSIC, {NULL, NULL}, hf_from_bits(header, footer), highlights};
     char out[1500];
     int rc = export_pdf(article, &o, out, sizeof(out));
     CHECK(rc == 0 && file_exists(out));
@@ -148,6 +148,16 @@ int main(void)
     export_as("plain", en_index, 0, PDF_FOOT_PAGE, PDF_HL_OFF);
     export_as("highlights", en_index, PDF_HEAD_TITLE, 0, PDF_HL_SHOW);
     export_as("arabic", ar_index, PDF_HEAD_ALL, PDF_FOOT_ALL, PDF_HL_NOTES);
+    {
+        /* Items in the other line: the title in the footer, the page number,
+         * reading time and words in the header, from the first page. */
+        int hf = HF_PLACE(HF_TITLE, HF_FOOT) | HF_PLACE(HF_PAGE, HF_HEAD) | HF_PLACE(HF_TIME, HF_HEAD) |
+                 HF_PLACE(HF_WORDS, HF_HEAD) | HF_PLACE(HF_SITE, HF_FOOT) | HF_FIRST_PAGE | HF_RULES;
+        export_opts_t o = {EXP_EREADER, THEME_CLASSIC, {NULL, NULL}, hf, PDF_HL_OFF};
+        char out[1500];
+        CHECK(export_pdf(en_index, &o, out, sizeof(out)) == 0);
+        printf("moved=%s\n", out);
+    }
 
     /* Code: in its box, the code font embedded, long lines wrapped; a
      * highlight inside it. */
@@ -164,7 +174,7 @@ int main(void)
         hash_hex("code", id_code);
         highlight(id_code, code, "return f.read()", "The whole file");
         char out[1500];
-        export_opts_t co = {EXP_EREADER, THEME_SEPIA, {NULL, NULL}, PDF_HEAD_ALL, PDF_FOOT_ALL, PDF_HL_NOTES};
+        export_opts_t co = {EXP_EREADER, THEME_SEPIA, {NULL, NULL}, hf_from_bits(PDF_HEAD_ALL, PDF_FOOT_ALL), PDF_HL_NOTES};
         CHECK(export_pdf(store_find_article(id_code), &co, out, sizeof(out)) == 0);
         size_t len = 0;
         char *pdf = file_read(out, &len);
@@ -187,8 +197,8 @@ int main(void)
     CHECK(export_book_has_picture(&b) == 1);
     static const char *const cover_names[COVER_COUNT] = {"front", "frame", "block", "minimal", "pattern", "picture"};
     for (int c = 0; c < COVER_COUNT; c++) {
-        export_opts_t bo = {c % 2 ? EXP_A4 : EXP_EREADER, c % THEME_COUNT, {NULL, NULL}, PDF_HEAD_ALL,
-                            PDF_FOOT_PAGE | PDF_FOOT_APP, PDF_HL_NOTES};
+        export_opts_t bo = {c % 2 ? EXP_A4 : EXP_EREADER, c % THEME_COUNT, {NULL, NULL},
+                            hf_from_bits(PDF_HEAD_ALL, PDF_FOOT_PAGE | PDF_FOOT_APP), PDF_HL_NOTES};
         b.cover = c;
         progress_calls = 0;
         progress_last = -1;
@@ -219,7 +229,7 @@ int main(void)
     /* The preview draws any page and says how many there are (the book's
      * third article moved the indexes). */
     en_index = store_find_article(id_en);
-    export_opts_t o = {EXP_EREADER, THEME_CLASSIC, {NULL, NULL}, PDF_HEAD_ALL, PDF_FOOT_ALL, PDF_HL_NOTES};
+    export_opts_t o = {EXP_EREADER, THEME_CLASSIC, {NULL, NULL}, hf_from_bits(PDF_HEAD_ALL, PDF_FOOT_ALL), PDF_HL_NOTES};
     int pages = export_preview(en_index, &o, 1, 0, 0, 200, 200);
     CHECK(pages >= 3);
     CHECK(export_preview(en_index, &o, 99, 0, 0, 200, 200) == pages); /* past the end: the last page */

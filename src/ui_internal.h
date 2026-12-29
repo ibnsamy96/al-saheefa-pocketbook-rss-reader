@@ -178,8 +178,9 @@ typedef enum {
     ACT_PDF_FONT,
     ACT_PDF_EXPORT,
     ACT_PDF_PAGE,        /* opens Header, footer and highlights */
-    ACT_PDF_HEAD,        /* param: a PDF_HEAD_* bit, turned on or off */
-    ACT_PDF_FOOT,        /* param: a PDF_FOOT_* bit */
+    ACT_PDF_HF,          /* param: row * 4 + place (HF_OFF, HF_HEAD, HF_FOOT) */
+    ACT_PDF_HF_FLAG,     /* param: HF_FIRST_PAGE or HF_RULES, turned on or off */
+    ACT_PDF_TAB,         /* param: 0 header and footer, 1 highlights */
     ACT_PDF_HL,          /* param: PDF_HL_* */
     ACT_MAKE_BOOK,       /* select mode: the chosen articles as a book */
     ACT_BOOK_START, /* home: tick articles for a book */
@@ -307,8 +308,6 @@ void format_date(int64_t t, char *buf, int n);
 /* "source · date · extra": extra (may be NULL) is in the interface language. */
 void format_meta(const char *source, int64_t t, int rtl, const char *extra, char *buf, int n);
 /* "4 min" and "850 words", with the Arabic number forms. */
-void format_minutes(int minutes, char *buf, int n);
-void format_words(int words, char *buf, int n);
 
 /* ---- navigation */
 void ui_goto(screen_id s);
@@ -533,6 +532,8 @@ int guide_start_whatsnew(const char *since, const char *current);
 int guide_steps(void);
 /* The first tap area registered for a, while a screen draws. Returns 0 if found. */
 int hit_rect(action_t a, int *x, int *y, int *w, int *h);
+/* The same for the target with this param (any when param < 0). */
+int hit_rect_param(action_t a, int param, int *x, int *y, int *w, int *h);
 
 /* ---- refresh overlay (ui_refresh.c): drawn instead of the current screen
  * while a refresh runs and until it is closed. */

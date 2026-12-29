@@ -234,25 +234,44 @@ static void test_defaults(const char *dir)
     CHECK(store_source_count() == 0);
 
     /* The PDF's header, footer and highlights: defaults, then kept. */
-    CHECK(store_pdf_header() == (PDF_HEAD_TITLE | PDF_HEAD_SOURCE));
-    CHECK(store_pdf_footer() == (PDF_FOOT_PAGE | PDF_FOOT_APP));
+    CHECK(store_pdf_hf() == HF_DEFAULT);
+    CHECK(hf_place(HF_DEFAULT, HF_TITLE) == HF_HEAD && hf_place(HF_DEFAULT, HF_PAGE) == HF_FOOT);
     CHECK(store_pdf_highlights() == PDF_HL_OFF);
     CHECK(store_book_cover() == 0);
     store_set_book_cover(9);
     CHECK(store_book_cover() == 0); /* no such cover */
     store_set_book_cover(4);
-    store_set_pdf_page(0, PDF_FOOT_SITE | PDF_FOOT_DATE | 64, PDF_HL_NOTES);
-    CHECK(store_pdf_footer() == (PDF_FOOT_SITE | PDF_FOOT_DATE)); /* unknown bits dropped */
+    int hf = HF_PLACE(HF_SITE, HF_FOOT) | HF_PLACE(HF_PAGE, HF_HEAD) | HF_PLACE(HF_WORDS, HF_FOOT) | HF_RULES;
+    store_set_pdf_page(hf | (3 << (2 * HF_TITLE)) | (1 << 26), PDF_HL_NOTES);
+    CHECK(store_pdf_hf() == hf); /* no place 3, unknown bits dropped */
     CHECK(store_save_settings() == 0);
     store_shutdown();
-    CHECK(store_pdf_header() == (PDF_HEAD_TITLE | PDF_HEAD_SOURCE)); /* reset with the store */
+    CHECK(store_pdf_hf() == HF_DEFAULT); /* reset with the store */
     CHECK(store_init(dir) == 0);
-    CHECK(store_pdf_header() == 0); /* nothing in the header stays nothing */
-    CHECK(store_pdf_footer() == (PDF_FOOT_SITE | PDF_FOOT_DATE));
+    CHECK(store_pdf_hf() == hf); /* nothing in the header but the page stays so */
     CHECK(store_pdf_highlights() == PDF_HL_NOTES);
     CHECK(store_book_cover() == 4);
-    store_set_pdf_page(PDF_HEAD_ALL, PDF_FOOT_ALL, 7);
+    store_set_pdf_page(hf, 7);
     CHECK(store_pdf_highlights() == PDF_HL_OFF);
+    store_shutdown();
+    /* Settings of 2.5.0 and before: two sets of bits. */
+    {
+        char p[700];
+        snprintf(p, sizeof(p), "%s/settings.json", dir);
+        FILE *f = fopen(p, "w");
+        if (f) {
+            fputs("{\"pdf\":{\"header\":5,\"footer\":12,\"highlights\":1}}", f);
+            fclose(f);
+        }
+        snprintf(p, sizeof(p), "%s/settings.json.bak", dir);
+        unlink(p);
+    }
+    CHECK(store_init(dir) == 0);
+    CHECK(store_pdf_hf() == (HF_PLACE(HF_TITLE, HF_HEAD) | HF_PLACE(HF_DATE, HF_HEAD) | HF_PLACE(HF_SITE, HF_FOOT) |
+                             HF_PLACE(HF_EXPORTED, HF_FOOT)));
+    int head, foot;
+    hf_to_bits(store_pdf_hf(), &head, &foot);
+    CHECK(head == 5 && foot == 12);
     store_shutdown();
 }
 

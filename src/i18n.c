@@ -263,8 +263,6 @@ static const char *const strings_en[S_COUNT] = {
     [S_ARTICLES_HUNDREDS] = "%d articles",
     [S_BOOK_PICTURE_NONE] = "None of these articles has a picture, so the Picture cover is drawn as Block.",
     [S_PDF_PAGE_TITLE] = "Header, footer and highlights",
-    [S_PDF_HEADER] = "Header (from page 2)",
-    [S_PDF_FOOTER] = "Footer",
     [S_PDF_HIGHLIGHTS] = "Highlights",
     [S_HF_TITLE] = "Article title",
     [S_HF_SOURCE] = "Source",
@@ -690,6 +688,18 @@ static const char *const strings_en[S_COUNT] = {
     [S_APP_RESET_BACKUP] = "Back up first",
     [S_APP_RESET_SURE] = "This can't be undone. Reset the app now?",
     [S_APP_RESET_FAILED] = "The app could not be reset. Restart the app and try again.",
+    [S_HF_BOOK] = "Book name (in books)",
+    [S_HF_TIME] = "Reading time",
+    [S_HF_WORDS] = "Number of words",
+    [S_HF_OFF] = "Off",
+    [S_HF_IN_HEAD] = "Header",
+    [S_HF_IN_FOOT] = "Footer",
+    [S_HF_FIRST] = "Header on the first page too",
+    [S_HF_FIRST_D] = "Off: it starts on page 2, under the article's title.",
+    [S_HF_RULES] = "Lines under the header and over the footer",
+    [S_TAB_HF] = "Header and footer",
+    [S_TAB_HL] = "Highlights",
+    [S_HF_INTRO] = "Choose where each item shows. Items at the start of a line come first, the rest at its end.",
 };
 
 static const char *const strings_ar[S_COUNT] = {
@@ -948,8 +958,6 @@ static const char *const strings_ar[S_COUNT] = {
     [S_ARTICLES_HUNDREDS] = "%d مقال",
     [S_BOOK_PICTURE_NONE] = "لا صورة في أي من هذه المقالات، فيُرسم غلاف «صورة» مثل «كتلة».",
     [S_PDF_PAGE_TITLE] = "الترويسة والتذييل والتظليلات",
-    [S_PDF_HEADER] = "الترويسة (من الصفحة الثانية)",
-    [S_PDF_FOOTER] = "التذييل",
     [S_PDF_HIGHLIGHTS] = "التظليلات",
     [S_HF_TITLE] = "عنوان المقال",
     [S_HF_SOURCE] = "المصدر",
@@ -1389,6 +1397,18 @@ static const char *const strings_ar[S_COUNT] = {
     [S_APP_RESET_BACKUP] = "نسخة احتياطية أولاً",
     [S_APP_RESET_SURE] = "لا يمكن التراجع عن هذا. هل تريد إعادة ضبط التطبيق الآن؟",
     [S_APP_RESET_FAILED] = "تعذّرت إعادة ضبط التطبيق. أعد تشغيل التطبيق وحاول مرة أخرى.",
+    [S_HF_BOOK] = "اسم الكتاب (في الكتب)",
+    [S_HF_TIME] = "مدة القراءة",
+    [S_HF_WORDS] = "عدد الكلمات",
+    [S_HF_OFF] = "لا",
+    [S_HF_IN_HEAD] = "الترويسة",
+    [S_HF_IN_FOOT] = "التذييل",
+    [S_HF_FIRST] = "الترويسة في الصفحة الأولى أيضاً",
+    [S_HF_FIRST_D] = "عند إيقافها تبدأ من الصفحة الثانية، فالعنوان في الأولى.",
+    [S_HF_RULES] = "خط تحت الترويسة وفوق التذييل",
+    [S_TAB_HF] = "الترويسة والتذييل",
+    [S_TAB_HL] = "التظليلات",
+    [S_HF_INTRO] = "اختر أين يظهر كل عنصر. بعضها في بداية السطر، والباقي في نهايته.",
 };
 
 static const char *const months_en[12] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",
@@ -1443,4 +1463,21 @@ const char *i18n_code(lang_t lang) { return lang == LANG_AR ? "ar" : "en"; }
 lang_t i18n_from_code(const char *code)
 {
     return code && strcmp(code, "ar") == 0 ? LANG_AR : LANG_EN;
+}
+
+/* "4 min", with the Arabic number forms. */
+void format_minutes(int minutes, char *buf, int n)
+{
+    if (i18n_rtl() && minutes == 1)
+        snprintf(buf, (size_t)n, "%s", tr(S_MIN_ONE));
+    else if (i18n_rtl() && minutes == 2)
+        snprintf(buf, (size_t)n, "%s", tr(S_MIN_TWO));
+    else
+        snprintf(buf, (size_t)n, tr(i18n_rtl() && minutes <= 10 ? S_MIN_FEW : S_MIN_SHORT), minutes);
+}
+
+void format_words(int words, char *buf, int n)
+{
+    int few = i18n_rtl() && words % 100 >= 3 && words % 100 <= 10;
+    snprintf(buf, (size_t)n, tr(few ? S_WORDS_FEW : S_WORDS_N), words);
 }

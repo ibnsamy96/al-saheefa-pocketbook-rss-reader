@@ -26,7 +26,7 @@ typedef struct {
 typedef struct {
     int tpl, theme;
     export_font_t font;
-    int header, footer; /* PDF_HEAD_* and PDF_FOOT_* bits (store.h) */
+    int hf;             /* what the header and footer show: HF_* (store.h) */
     int highlights;     /* PDF_HL_* */
 } export_opts_t;
 
