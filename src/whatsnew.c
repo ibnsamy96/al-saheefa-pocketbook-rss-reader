@@ -9,6 +9,15 @@
  * short lines written for the reader's owner). scripts/release.sh checks
  * that the version being released is here. */
 const whatsnew_t whatsnew_table[] = {
+    {"2.8.0",
+     "• Settings → Manage sources → Add → From your phone: scan the code on the reader and add, edit "
+     "or delete sources in your phone's browser, with the phone on the same Wi-Fi. If the page doesn't "
+     "open, connect the reader to your phone's hotspot.\n"
+     "• The app's icon is as big as the reader's own icons, and its selected circle the same size.",
+     "• الإعدادات ← إدارة المصادر ← إضافة ← من هاتفك: امسح الرمز الظاهر على القارئ، ثم أضف المصادر "
+     "وعدّلها واحذفها من متصفح هاتفك، والهاتف على شبكة Wi-Fi نفسها. إن لم تفتح الصفحة فصِل القارئ "
+     "بنقطة الاتصال في هاتفك.\n"
+     "• رمز التطبيق بحجم رموز الجهاز نفسها، ودائرته عند التحديد بالحجم نفسه."},
     {"2.7.0",
      "• Settings → Appearance → Custom colors opens its own page with ten background colors and eight text "
      "colors. A color reader shows them in real color; other readers show each as its gray.\n"
