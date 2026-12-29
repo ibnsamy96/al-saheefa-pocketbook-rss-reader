@@ -149,6 +149,14 @@ Settings → About & help → **What is Al-Saheefa?**
 | --- | --- | --- | --- |
 | <img src="screenshots/select-book-en.png" width="200"> | <img src="screenshots/book-en.png" width="200"> | <img src="screenshots/book-ar.png" width="200"> | <img src="screenshots/book-pages-ar.png" width="200"> |
 
+| Book cover | غلاف الكتاب | Articles and order | معاينة الكتاب |
+| --- | --- | --- | --- |
+| <img src="screenshots/book-cover-en.png" width="200"> | <img src="screenshots/book-cover-ar.png" width="200"> | <img src="screenshots/book-order-en.png" width="200"> | <img src="screenshots/book-preview-ar.png" width="200"> |
+
+| Header and footer items | عناصر الترويسة والتذييل | Reset the app | إعادة ضبط التطبيق |
+| --- | --- | --- | --- |
+| <img src="screenshots/pdf-page-hf-en.png" width="200"> | <img src="screenshots/pdf-page-hf-ar.png" width="200"> | <img src="screenshots/reset-en.png" width="200"> | <img src="screenshots/reset-ar.png" width="200"> |
+
 | Update available | تحديث متاح | Guide | الدليل |
 | --- | --- | --- | --- |
 | <img src="screenshots/update-en.png" width="200"> | <img src="screenshots/update-ar.png" width="200"> | <img src="screenshots/guide-en.png" width="200"> | <img src="screenshots/guide-ar.png" width="200"> |
@@ -526,27 +534,67 @@ shown), then tap **Next** at the bottom, or **Cancel** (or the Back key) to stop
   all the ticked articles have, their source when they all come from the same one,
   **Reading, \<month\> \<year\>** and **Selected articles**. It starts as the first
   suggestion.
-- **Cover**, six designs, each shown with your book's name and articles:
+- **Cover** (it shows the chosen cover, its picture and which articles it lists) opens
+  the cover page: eight designs, each drawn with your book's name and articles. Every
+  cover carries the app's name, **Al-Saheefa** (or «الصحيفة» in Arabic), in its own
+  font, placed to suit the design: under the masthead, inside the frame, on the band,
+  in the margin, on the panel, under the subtitle, as a tag or as a comic's badge.
   - **Front page**: the name as a newspaper's masthead, the date, the number of
-    articles and the first headlines in columns;
+    articles and the headlines in columns;
   - **Frame**: the name in a double frame;
-  - **Block**: the name on a solid band of the colors' accent, with the first titles
-    under it;
+  - **Block**: the name on a solid band of the colors' accent, with titles under it;
   - **Minimal**: the name under a short rule;
   - **Pattern**: the name on a panel over a pattern of stars;
-  - **Picture**: the picture of the first article that has one, with the name under
-    it. If none of the articles has a picture, the book gets the Block cover.
+  - **Picture**: a picture, with the name under it. Without any picture the book gets
+    the Block cover;
+  - **Magazine**: a picture over the whole page, the name as a masthead on a band at
+    the top, and three cover lines at the bottom;
+  - **Comic**: halftone dots, the name in a box with thick borders, the number of
+    articles in a burst ("No. 12"), a large panel with the picture and caption boxes
+    with titles.
+
+  **Cover picture**, for the designs that show one (Block, Pattern, Picture, Magazine
+  and Comic): **From an article** (the first article that has a picture), **From the
+  reader** or **None**. **From the reader** lists the JPEG, PNG, BMP and GIF pictures in
+  the reader's main folder, its `Download`, `Photo` and `Pictures` folders and the SD
+  card; the one you pick is kept as a gray copy in the app's folder, so the original
+  can be moved or deleted. Covers that list articles say how many they show (Front
+  page 7, Block 4, Magazine and Comic 3) and offer **Choose articles**.
+- **Articles and order** opens the list of the book's articles, in the book's order:
+  - **Order**: **As chosen** (the order you ticked them in), **Newest first**,
+    **Oldest first**, **By source**, **By title** or **Shortest first**;
+  - **Group**: **None**, **Tag** (an article's first tag; untagged ones go under
+    "Other"), **Source**, **Day**, **Week** (from Monday), **Month** or **Language**
+    (Arabic, then the others). Groups come in the order their first article does;
+  - **Group names in the book**, when grouped: **Chapter pages** (a page with
+    "Chapter 2" and the group's name before its articles, and the group's name in the
+    contents), **In the contents** (only a heading in the contents) or **Not shown**
+    (the groups only order the articles);
+  - each article has a **star**: starred articles are the ones the cover lists, in the
+    book's order (with none starred, the cover lists the first ones), and **arrows**
+    that move it one place up or down inside its group. The order then shows as
+    **As arranged**; tapping an order puts the articles back as they were chosen.
+
+  The order, the grouping and the group names are remembered for the next book; the
+  stars and an order arranged by hand are for this book.
 - **Article pages**: the same choices as Export PDF (template, colors, font, header,
   footer and highlights). They are the same settings, so a change here also applies to
   the next article you export.
+- **Preview** shows the book's pages as they will be in the PDF, one at a time: the
+  cover, the contents, the chapter pages and the articles' pages, with **Page 3 of 41**
+  at the top. Turn pages with the arrows, the page keys or a swipe; **Cover**,
+  **Contents** and **Next article** jump. Opening it lays the book out once (with a
+  progress bar for long books); turning pages is then quick. **Make book** is at the
+  bottom of the preview too.
 - **Make book** shows how far it has got, then saves `<book name>.pdf` in the
   `Articles` folder (an existing file is never overwritten) and offers **Open**.
 
 The book starts with its cover, then **Contents**: each article's title, source, date
-and page number, and tapping a title opens that page. Each article starts on a new
-page. The page numbers count from the cover, so they match the page the reader shows.
-The reader's own Contents list (bookmarks) has Contents and every article. The cover
-you chose is remembered.
+and page number (under their groups' names when grouped), and tapping a title opens
+that page. Each article starts on a new page. The page numbers count from the cover, so
+they match the page the reader shows. The reader's own Contents list (bookmarks) has
+Contents, then every group with its articles under it (or every article when not
+grouped). The cover and its picture are remembered.
 
 ### Manage sources
 

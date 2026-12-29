@@ -237,6 +237,22 @@
     of a first start, then the tour; the list has the two default sources and nothing
     else; Statistics is empty. Exported PDFs are still in the Library, and
     `applications/rssreader/` still has `fonts/`, `licenses/` and the backup.
+58. **Book cover picture**: copy a JPEG photo (a few MB) into the reader's `Download`
+    folder. Book → tick 5 articles → Next → Cover → Magazine → Cover picture → From the
+    reader: the photo is listed with "Download folder"; pick it. The Cover page comes
+    back with From the reader chosen and the Magazine card shows the photo in gray. Make
+    the book: the cover is the photo with the name on the band. Move or delete the photo
+    and make another book: the cover still has it.
+59. **Book order and preview**: Book → tick 50 articles from three sources → Next →
+    Articles and order → By source, Group Source, Chapter pages. Star two articles,
+    move one down. Back: the tile says As arranged and Group: Source. Preview: a progress
+    bar while it lays out (note how long it takes); then Page 1 of N with the cover
+    listing the two starred articles. Turn pages: each turn is quick. Next article jumps
+    to the next article's first page; Contents shows the sources as headings. Make book:
+    the PDF has as many pages as the preview said, a chapter page before each source,
+    and the reader's Contents list shows the sources with their articles under them.
+60. **Covers' name**: make a book with each of the eight covers in English and in
+    Arabic: each shows Al-Saheefa (or «الصحيفة») in the name's font, readable and not cut.
 
 ## Debugging
 

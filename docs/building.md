@@ -64,7 +64,7 @@ You need the -dev packages of freetype, harfbuzz, fribidi, libpng, expat and lib
 
 ```sh
 cmake -S . -B build-host && cmake --build build-host -j
-(cd build-host && ctest)                 # store, feed (parser), text (with the EN/AR strings check), data (stars, notes, tags, maximum), backup (base64, the streaming JSON reader, a full backup written and restored into an empty app and over other data, damaged and newer backups refused), sync (two-step check and downloading again, against tests/data served by a local python3 http.server), applabel (the name on the Applications screen), appicon (the icon drawn as a BMP and the entry merged into view.json), srcfile (JSON and OPML sources files), export (article PDFs with a header, footer, highlights and notes, and code in its box, and books with every cover, in English and Arabic; their text is checked with pdftotext and pdfinfo from poppler-utils when installed, and the books' structure, bookmarks and contents links with qpdf when installed), splash (the app's two names drawn with only their own fonts loaded)
+(cd build-host && ctest)                 # store, feed (parser), text (with the EN/AR strings check), data (stars, notes, tags, maximum), backup (base64, the streaming JSON reader, a full backup written and restored into an empty app and over other data, damaged and newer backups refused), sync (two-step check and downloading again, against tests/data served by a local python3 http.server), applabel (the name on the Applications screen), appicon (the icon drawn as a BMP and the entry merged into view.json), srcfile (JSON and OPML sources files), export (article PDFs with a header, footer, highlights and notes, and code in its box, and books with every cover, chapter pages and contents headings, and the book preview's pages, in English and Arabic; their text is checked with pdftotext and pdfinfo from poppler-utils when installed, and the books' structure, bookmarks and contents links with qpdf when installed), splash (the app's two names drawn with only their own fonts loaded), book (each sort and grouping of a book's articles, the tag and language fallbacks, weeks from Monday, moving inside a group)
 ```
 
 Tools:
@@ -90,7 +90,7 @@ cmake -S . -B build-asan -DCMAKE_BUILD_TYPE=Debug \
   -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
 cmake --build build-asan -j && build-asan/test_store && build-asan/test_feed && build-asan/test_text && \
   build-asan/test_data && build-asan/test_applabel && build-asan/test_appicon && build-asan/test_srcfile && \
-  build-asan/test_backup && build-asan/test_splash && \
+  build-asan/test_backup && build-asan/test_splash && build-asan/test_book && \
   sh tests/run_sync_test.sh build-asan/test_sync tests/data && sh tests/run_export_test.sh build-asan/test_export
 ```
 

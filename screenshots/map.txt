@@ -148,3 +148,13 @@ notes-article-ar ar_notes_of_article
 library-en en_settings_library
 stop-question-en en_refresh_stop_question
 stopped-ar ar_refresh_stopped_removed
+pdf-page-hf-en en_pdf_page_hf
+pdf-page-hf-ar ar_pdf_page_hf
+book-cover-en en_book_magazine
+book-cover-ar ar_book_comic
+book-order-en en_book_order
+book-order-ar ar_book_order
+book-preview-en en_book_preview_chapter
+book-preview-ar ar_book_preview
+reset-en en_reset_q
+reset-ar ar_reset_q
