@@ -153,6 +153,8 @@ int platform_library_scan(void)
 
 void platform_exit(void) { CloseApp(); }
 
+void platform_keep_awake(int on) { SetAutoPowerOff(on ? false : true); }
+
 /* The firmware's dark (inverted) screen setting, where it has one. Keys seen
  * in global.cfg differ between firmware versions; the debug report lists
  * the candidates so this can be checked on a reader. */
@@ -329,6 +331,10 @@ static int handler(int type, int par1, int par2)
     case EVT_BACKGROUND:
         if (ready)
             ui_app_background();
+        break;
+    case EVT_NET_DISCONNECTED:
+        if (ready)
+            ui_network_lost();
         break;
     case EVT_FOREGROUND:
         if (ready)

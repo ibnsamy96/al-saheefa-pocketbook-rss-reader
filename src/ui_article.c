@@ -1043,6 +1043,7 @@ static void note_page(void)
 
 void ui_app_background(void)
 {
+    phone_app_away(); /* the phone page never stays open behind another app */
     if (ui_current() != SCR_ARTICLE || !store_article(index_))
         return;
     note_page();

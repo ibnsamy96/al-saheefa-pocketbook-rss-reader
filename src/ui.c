@@ -792,7 +792,8 @@ static const screen_t *screens[SCR_COUNT] = {&screen_list, &screen_article, &scr
                                              &screen_tags, &screen_tag_articles, &screen_tag_edit, &screen_tag_pick,
                                              &screen_licenses, &screen_license, &screen_story, &screen_pdf_page,
                                              &screen_book, &screen_book_cover, &screen_book_order,
-                                             &screen_book_preview, &screen_lang_first, &screen_colors};
+                                             &screen_book_preview, &screen_lang_first, &screen_colors,
+                                             &screen_phone};
 static screen_id stack[16];
 static int depth = 1; /* stack[0] = SCR_LIST */
 
@@ -830,6 +831,8 @@ static void leaving(void)
         article_leave();
     if (ui_current() == SCR_BOOK_PREVIEW)
         book_preview_leave();
+    if (ui_current() == SCR_PHONE)
+        phone_leave();
 }
 
 void ui_goto(screen_id s)
@@ -879,6 +882,8 @@ void ui_go_back(void)
     }
     if (ui_current() == SCR_BOOK_PREVIEW)
         book_preview_leave();
+    if (ui_current() == SCR_PHONE)
+        phone_leave();
     depth--;
     if (screens[ui_current()]->enter)
         screens[ui_current()]->enter();

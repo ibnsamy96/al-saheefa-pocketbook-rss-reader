@@ -490,6 +490,7 @@ void refresh_overlay_back(void)
 
 int ui_shutdown(void)
 {
+    phone_leave();
     if (ui_current() == SCR_ARTICLE)
         article_leave(); /* closing the app on an article keeps the place */
     if (!st || !running)

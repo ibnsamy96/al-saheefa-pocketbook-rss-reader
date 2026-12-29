@@ -7,6 +7,7 @@
 #include "datafiles.h"
 #include "platform.h"
 #include "srcfile.h"
+#include "srcedit.h"
 #include "store.h"
 #include "tags.h"
 #include "ui_internal.h"
@@ -197,34 +198,14 @@ static void draw(void)
     draw_pager(pager_y + px(2), pager_h - px(2), page, pages());
 }
 
-static void append_line(char *buf, size_t size, const char *line)
-{
-    size_t k = strlen(buf);
-    if (k < size)
-        snprintf(buf + k, size - k, "\n%s", line);
-}
-
 /* Adds what was read (folders as tags or not), goes back to where Add
  * sources was opened from, and says what happened. Frees f. */
 static void import_read(srcfile_t *f, int use_folders, int from_backup)
 {
     int skipped = 0, new_tags = 0;
-    int added = store_import_sources(f, use_folders, &skipped, &new_tags);
-    srcfile_free(f);
-    if (added)
-        store_save_sources();
-    if (new_tags)
-        tags_save();
-    char msg[512], line[128];
-    snprintf(msg, sizeof(msg), tr(S_ADDED_SKIPPED), added, skipped);
-    if (new_tags) {
-        snprintf(line, sizeof(line), tr(S_NEW_TAGS), new_tags);
-        append_line(msg, sizeof(msg), line);
-    }
-    if (added)
-        append_line(msg, sizeof(msg), tr(S_TAP_REFRESH));
-    if (from_backup)
-        append_line(msg, sizeof(msg), tr(S_BACKUP_SOURCES_ADDED));
+    int added = srcedit_import(f, use_folders, &skipped, &new_tags);
+    char msg[512];
+    srcedit_import_message(msg, sizeof(msg), added, skipped, new_tags, from_backup);
     ui_go_back_n(2); /* back past Add sources to where it was opened from */
     ui_message(msg);
 }
@@ -256,17 +237,8 @@ static void pick(int i)
         return;
     }
     srcfile_t f;
-    int n = -1;
-    backup_result_t b = kind == FILES_JSON ? backup_peek(files[i].path, NULL) : BACKUP_NOT_BACKUP;
-    if (b == BACKUP_OK || b == BACKUP_NEWER) {
-        n = backup_read_sources(files[i].path, &f); /* the rest of a backup stays out */
-    } else if (b == BACKUP_NOT_BACKUP) {
-        size_t len;
-        char *txt = file_read(files[i].path, &len);
-        if (txt)
-            n = kind == FILES_OPML ? srcfile_read_opml(txt, len, &f) : srcfile_read_json(txt, len, &f);
-        free(txt);
-    }
+    int from_backup = 0;
+    int n = srcedit_read_file(files[i].path, kind == FILES_OPML, &f, &from_backup);
     if (n < 0) {
         ui_message(tr(kind == FILES_OPML ? S_OPML_INVALID : S_FILE_INVALID));
         return;
@@ -281,7 +253,7 @@ static void pick(int i)
         ui_choice3(q, tr(S_NO), tr(S_YES), on_folders, NULL);
         return;
     }
-    import_read(&f, 1, b != BACKUP_NOT_BACKUP); /* a JSON file's tags come back */
+    import_read(&f, 1, from_backup); /* a JSON file's tags come back */
 }
 
 int files_listed(void) { return nfiles; }

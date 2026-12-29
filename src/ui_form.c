@@ -2,6 +2,7 @@
  * (type one, or add once from a JSON or OPML file on the reader). */
 #include "icons.h"
 #include "platform.h"
+#include "srcedit.h"
 #include "store.h"
 #include "tags.h"
 #include "ui_internal.h"
@@ -158,13 +159,11 @@ static void ed_draw(void)
 static void on_delete(int yes, void *ud)
 {
     (void)ud;
-    if (!yes || !store_source(ed_index))
+    const source_t *s = store_source(ed_index);
+    if (!yes || !s)
         return;
-    store_remove_source(ed_index, 0);
-    store_save_sources();
-    store_save_settings();
-    store_prune();
-    store_save_index();
+    const char *url = s->url;
+    srcedit_delete(&url, 1, 0);
     list_reset();
     ed_index = -1;
     ui_go_back();
@@ -181,20 +180,12 @@ static void ed_save(void)
         ui_go_back(); /* nothing changed */
         return;
     }
-    src_result r = s ? store_update_source(ed_index, ed_name, ed_url) : store_add_source(ed_name, ed_url);
-    if (!s && r == SRC_ADDED) {
-        if (ed_tag)
-            store_set_source_tag(store_source_count() - 1, ed_tag);
-        store_set_source_max(store_source_count() - 1, ed_max);
-    }
+    src_result r = s ? srcedit_rename(ed_index, ed_name, ed_url) : srcedit_add(ed_name, ed_url, ed_tag, ed_max);
     if (r == SRC_DUPLICATE) {
         ui_message(tr(S_SOURCE_EXISTS));
     } else if (r == SRC_INVALID) {
         ui_message(tr(S_INVALID_URL));
     } else {
-        store_save_sources();
-        store_save_settings();
-        store_save_index();
         list_reset();
         ui_go_back();
         ui_message(tr(s ? S_SOURCE_SAVED : S_SOURCE_ADDED));
@@ -225,10 +216,7 @@ static void on_tag_chosen(int tag)
     int changed = s->tag != tag;
     store_set_source_tag(ed_index, tag);
     store_save_sources();
-    int untagged = 0;
-    for (int i = 0; tag && i < store_article_count(); i++)
-        if (!strcmp(store_article(i)->source_url, s->url) && !store_article_has_tag(i, tag))
-            untagged++;
+    int untagged = srcedit_untagged(ed_index, tag);
     if (changed && untagged) {
         char msg[300];
         snprintf(msg, sizeof(msg), tr(S_TAG_EXISTING_Q), untagged);
@@ -243,8 +231,7 @@ static void on_max_over(int yes, void *ud)
     (void)ud;
     if (!yes)
         return; /* they go after the next download */
-    store_prune();
-    store_save_index();
+    srcedit_prune();
     list_reset();
     ui_refresh_screen(0);
 }
@@ -347,7 +334,13 @@ static void add_draw(void)
 
     /* 3. Add once from an OPML file (from another feed reader). */
     y = draw_section_head(y, tr(S_IMPORT_OPML), tr(S_CHOOSE_FILE), BTN_OUTLINE, ACT_CHOOSE_OPML);
-    draw_paragraph(tr(S_IMPORT_OPML_HINT), y + px(12), FS.small + px(1), GFX_DARK);
+    y = draw_paragraph(tr(S_IMPORT_OPML_HINT), y + px(12), FS.small + px(1), GFX_DARK) + px(32);
+    gfx_hline(m, y, w, px(2), GFX_GRAY);
+    y += px(32);
+
+    /* 4. From your phone: a page on the local network. */
+    y = draw_section_head(y, tr(S_PHONE), tr(S_PDF_OPEN), BTN_OUTLINE, ACT_PHONE);
+    draw_paragraph(tr(S_PHONE_HINT), y + px(12), FS.small + px(1), GFX_DARK);
 }
 
 static void add_action(action_t a, int param)
@@ -360,6 +353,9 @@ static void add_action(action_t a, int param)
     case ACT_CHOOSE_FILE:
     case ACT_CHOOSE_OPML:
         files_open(a == ACT_CHOOSE_OPML ? FILES_OPML : FILES_JSON);
+        break;
+    case ACT_PHONE:
+        ui_goto(SCR_PHONE);
         break;
     default:
         break;

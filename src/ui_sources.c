@@ -2,6 +2,7 @@
  * source on or off (an off source isn't checked, its articles stay).
  * Bottom bar: Add, Delete, Export. Delete switches to delete mode: checkboxes, Select all, and a bar
  * to delete the ticked sources with or without their downloaded articles. */
+#include "srcedit.h"
 #include "store.h"
 #include "tags.h"
 #include "ui_internal.h"
@@ -198,15 +199,9 @@ static void on_delete(int yes, void *ud)
     int keep = ud != NULL;
     if (!yes)
         return;
-    for (int i = store_source_count() - 1; i >= 0; i--)
-        if (sel_find(store_source(i)->url) >= 0)
-            store_remove_source(i, keep);
+    srcedit_delete((const char *const *)sel, nsel, keep);
     sel_clear();
     deleting = 0; /* back to the normal page */
-    store_save_sources();
-    store_save_settings();
-    store_prune();
-    store_save_index();
     list_reset();
 }
 

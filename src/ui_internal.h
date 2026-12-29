@@ -51,6 +51,7 @@ typedef enum {
     SCR_BOOK_PREVIEW, /* the book's pages before it is made */
     SCR_LANG_FIRST,   /* the first start: choose the language, then the tour */
     SCR_COLORS,       /* Appearance > Custom colors: papers and text colors */
+    SCR_PHONE,        /* Add sources > From your phone: the page on the local network */
     SCR_COUNT
 } screen_id;
 
@@ -79,6 +80,7 @@ typedef enum {
     ACT_OPEN_SOURCE,     /* param: source index */
     ACT_CHOOSE_FILE,
     ACT_CHOOSE_OPML,
+    ACT_PHONE,      /* Add sources: From your phone */
     ACT_PICK_FILE,       /* param: file index */
     ACT_FONTS,
     ACT_CHECK_UPDATES,
@@ -395,7 +397,8 @@ void stats_open(void);
 extern const screen_t screen_list, screen_article, screen_sources, screen_settings, screen_edit, screen_add_sources,
     screen_files, screen_fonts, screen_font_help, screen_search, screen_share, screen_export, screen_report, screen_keywords, screen_headlines, screen_lang_first;
 extern const screen_t screen_licenses, screen_license, screen_story, screen_pdf_page, screen_book;
-extern const screen_t screen_book_cover, screen_book_order, screen_book_preview, screen_colors;
+extern const screen_t screen_book_cover, screen_book_order, screen_book_preview, screen_colors,
+    screen_phone;
 /* The PDF colors' names (THEME_*). */
 str_id ui_theme_name(int theme);
 /* A PDF colors swatch: a small page with a title bar, lines and an accent
@@ -414,6 +417,15 @@ int licenses_count(void);
 int license_pages(void);
 int story_pages(void);
 /* A QR code of text, centred, with its top at y; returns its side, or -1. */
+/* ---- From your phone (ui_phone.c) */
+void phone_leave(void);        /* the screen is left: the page stops */
+void phone_network_lost(void); /* Wi-Fi went away */
+void phone_app_away(void);     /* the app went to the background */
+int phone_running(void);
+/* Tests: a made-up address and no server; a stopped page; a change line. */
+void phone_test_address(const char *ip);
+void phone_test_stop(str_id reason);
+void phone_test_log(const char *line);
 int draw_qr_code(const char *text, int y, int max_side);
 
 /* Screen-specific entry points. */

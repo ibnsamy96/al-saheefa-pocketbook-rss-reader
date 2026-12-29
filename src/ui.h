@@ -20,6 +20,8 @@ int ui_shutdown(void);
 void ui_app_background(void);
 /* The app is shown again: reading time counts from now. */
 void ui_app_foreground(void);
+/* The reader's Wi-Fi went away (stops the phone page). */
+void ui_network_lost(void);
 /* Redraws the current screen with a full e-ink refresh. */
 void ui_redraw_full(void);
 /* The splash: the app's two names, alone on the screen, in the saved theme

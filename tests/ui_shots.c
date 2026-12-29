@@ -57,6 +57,8 @@ int platform_run_async(void (*fn)(void *ud), void *ud)
     return 0;
 }
 
+void platform_keep_awake(int on) { (void)on; }
+
 void platform_timer(int ms, void (*cb)(void))
 {
     (void)ms;

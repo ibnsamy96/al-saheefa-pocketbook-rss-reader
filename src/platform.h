@@ -30,6 +30,10 @@ int platform_open_file(const char *path);
  * added, renamed or removed. Returns 0 if the request was sent. */
 int platform_library_scan(void);
 
+/* on: the reader doesn't sleep by itself (while the phone page is open);
+ * 0: as the reader's settings say again. */
+void platform_keep_awake(int on);
+
 /* Leaves the app. */
 void platform_exit(void);
 /* 1 if the reader's own settings ask for a dark (inverted) screen; 0 when
