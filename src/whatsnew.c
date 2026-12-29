@@ -9,6 +9,11 @@
  * short lines written for the reader's owner). scripts/release.sh checks
  * that the version being released is here. */
 const whatsnew_t whatsnew_table[] = {
+    {"2.6.1",
+     "• The app's icon is now a square in thin lines, the same size and weight as the reader's own icons.\n"
+     "• The start screen shows only the app's name.",
+     "• رمز التطبيق الآن مربع بخطوط رفيعة، بحجم رموز الجهاز نفسها ووزنها.\n"
+     "• شاشة البدء تعرض اسم التطبيق فقط."},
     {"2.6.0",
      "• Books: two new covers, Magazine and Comic, and every cover carries the app's name. Block, Pattern, "
      "Picture, Magazine and Comic can use a picture from your reader.\n"
