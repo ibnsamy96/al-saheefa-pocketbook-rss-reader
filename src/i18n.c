@@ -683,6 +683,13 @@ static const char *const strings_en[S_COUNT] = {
     [S_CODE_WRAP] = "Wrap",
     [S_CODE] = "Code",
     [S_CODE_LANG] = "Code · %s",
+    [S_BACKUP_RESET] = "Backup and reset",
+    [S_APP_RESET] = "Reset the app",
+    [S_APP_RESET_D] = "Back to how it was when installed. Your exported PDFs and books stay in the Library.",
+    [S_APP_RESET_ASK] = "Reset the app?\n\nThese are deleted: sources and tags, downloaded articles, highlights and notes, statistics, and every setting. The app then starts as when it was installed.\n\nYour exported PDFs and books, and your backup files, stay.",
+    [S_APP_RESET_BACKUP] = "Back up first",
+    [S_APP_RESET_SURE] = "This can't be undone. Reset the app now?",
+    [S_APP_RESET_FAILED] = "The app could not be reset. Restart the app and try again.",
 };
 
 static const char *const strings_ar[S_COUNT] = {
@@ -1375,6 +1382,13 @@ static const char *const strings_ar[S_COUNT] = {
     [S_CODE_WRAP] = "التفاف",
     [S_CODE] = "شيفرة برمجية",
     [S_CODE_LANG] = "شيفرة · %s",
+    [S_BACKUP_RESET] = "النسخ الاحتياطي وإعادة الضبط",
+    [S_APP_RESET] = "إعادة ضبط التطبيق",
+    [S_APP_RESET_D] = "يعود التطبيق كما كان عند تثبيته. تبقى ملفات PDF والكتب التي صدّرتها في المكتبة.",
+    [S_APP_RESET_ASK] = "إعادة ضبط التطبيق؟\n\nسيُحذف: المصادر والوسوم، والمقالات المنزّلة، والتظليلات والملاحظات، والإحصاءات، وكل الإعدادات. ثم يبدأ التطبيق كما كان عند تثبيته.\n\nتبقى ملفات PDF والكتب التي صدّرتها، وملفات النسخ الاحتياطية.",
+    [S_APP_RESET_BACKUP] = "نسخة احتياطية أولاً",
+    [S_APP_RESET_SURE] = "لا يمكن التراجع عن هذا. هل تريد إعادة ضبط التطبيق الآن؟",
+    [S_APP_RESET_FAILED] = "تعذّرت إعادة ضبط التطبيق. أعد تشغيل التطبيق وحاول مرة أخرى.",
 };
 
 static const char *const months_en[12] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",

@@ -5,6 +5,8 @@
 #include "check.h"
 #include "search.h"
 #include "export.h"
+#include "notes.h"
+#include "prefs.h"
 #include "pdf.h"
 #include "stats.h"
 #include "store.h"
@@ -1250,6 +1252,66 @@ static void test_backup_helpers(const char *dir)
     store_shutdown();
 }
 
+/* Settings > Reset: a fresh install's data again; the app's own files,
+ * backups and exported PDFs stay. */
+static void test_reset(const char *dir)
+{
+    char p[700];
+    CHECK(store_init(dir) == 0);
+    CHECK(store_add_defaults_if_new() > 0);
+    int defaults = store_source_count();
+    CHECK(store_add_source("Mine", "https://mine.example/feed.xml") == SRC_ADDED);
+    int tag;
+    CHECK(tags_add("Work", TAG_RED, &tag) == TAG_OK);
+    article_t a;
+    memset(&a, 0, sizeof(a));
+    strcpy(a.id, "0123456789abcdef");
+    a.source_url = "https://mine.example/feed.xml";
+    a.source_name = "Mine";
+    a.title = "Gone";
+    a.link = "https://mine.example/gone";
+    a.summary = "";
+    CHECK(store_add_article(&a, "The text.") == 0);
+    CHECK(notes_add("0123456789abcdef", 0, 3, "The", "a note") >= 0);
+    stats_opened("0123456789abcdef", a.source_url, "Mine", time(NULL));
+    stats_finished("0123456789abcdef", a.source_url, "Gone", 2, time(NULL));
+    store_set_lang(LANG_AR);
+    prefs_set_theme_mode(THEME_DARK);
+    CHECK(store_save_all() == 0);
+    CHECK(store_save_all() == 0); /* .bak copies too */
+    write_text(dir, "cacert.pem", "certs");
+    write_text(dir, "Al-Saheefa-backup-1.json", "{}");
+    snprintf(p, sizeof(p), "%s/articles/0123456789abcdef.rsa", dir);
+    CHECK(file_exists(p));
+
+    CHECK(store_reset() == 0);
+    CHECK(store_source_count() == defaults);
+    CHECK(store_source_index("https://mine.example/feed.xml") < 0);
+    CHECK(store_article_count() == 0);
+    CHECK(notes_count() == 0);
+    CHECK(tags_count() == 0);
+    CHECK(store_lang() == LANG_EN);
+    CHECK(prefs_theme_mode() != THEME_DARK);
+    stats_summary_t st;
+    stats_compute(&st, time(NULL));
+    CHECK(st.total_sec == 0);
+    CHECK(!file_exists(p)); /* the text */
+    snprintf(p, sizeof(p), "%s/settings.json.bak", dir);
+    CHECK(!file_exists(p));
+    snprintf(p, sizeof(p), "%s/notes.json", dir);
+    CHECK(!file_exists(p));
+    snprintf(p, sizeof(p), "%s/cacert.pem", dir);
+    CHECK(file_exists(p));
+    snprintf(p, sizeof(p), "%s/Al-Saheefa-backup-1.json", dir);
+    CHECK(file_exists(p));
+    CHECK(!store_settings_existed()); /* the next start is a first start: language, tour */
+    /* And after opening it again. */
+    store_shutdown();
+    CHECK(store_init(dir) == 0);
+    CHECK(store_source_count() == defaults && store_article_count() == 0 && notes_count() == 0);
+    store_shutdown();
+}
+
 int main(void)
 {
     char dir[] = "/tmp/pbrss-test-XXXXXX";
@@ -1323,6 +1385,12 @@ int main(void)
     if (!mkdtemp(strcpy(dir10, "/tmp/pbrss-test-XXXXXX")))
         return 1;
     test_backup_helpers(dir10);
+    snprintf(cmd0, sizeof(cmd0), "rm -rf '%s'", dir10);
+    if (system(cmd0)) {
+    }
+    if (!mkdtemp(strcpy(dir10, "/tmp/pbrss-test-XXXXXX")))
+        return 1;
+    test_reset(dir10);
     snprintf(cmd0, sizeof(cmd0), "rm -rf '%s'", dir10);
     if (system(cmd0)) {
     }

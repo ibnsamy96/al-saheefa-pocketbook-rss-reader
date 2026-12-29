@@ -64,10 +64,20 @@ void backup_section_draw(int y)
     y += px(48);
     draw_button(m, y, w, bh, tr(S_RESTORE), BTN_OUTLINE, ACT_RESTORE, 0);
     y += bh + px(16);
-    text_draw_simple(tr(S_RESTORE_NOTE), FS.meta, TFONT_REGULAR, mx(m, w), y, w, 3, align_start(), GFX_DARK);
+    y += text_draw_simple(tr(S_RESTORE_NOTE), FS.meta, TFONT_REGULAR, mx(m, w), y, w, 3, align_start(), GFX_DARK);
+    /* Reset, apart from the rest under a rule. */
+    y += px(40);
+    gfx_hline(m, y, w, px(2), GFX_GRAY);
+    y += px(40);
+    draw_button(m, y, w, bh, tr(S_APP_RESET), BTN_OUTLINE, ACT_APP_RESET, 0);
+    y += bh + px(16);
+    text_draw_simple(tr(S_APP_RESET_D), FS.meta, TFONT_REGULAR, mx(m, w), y, w, 3, align_start(), GFX_DARK);
 }
 
-void backup_now(void)
+static void backup_done(int yes, void *ud);
+
+/* Makes a backup; its message then calls then(…) when closed (NULL: none). */
+static void backup_make(confirm_fn then)
 {
     char path[1024];
     ui_dated_path(path, sizeof(path), "Al-Saheefa-backup", "json");
@@ -85,8 +95,49 @@ void backup_now(void)
     } else {
         snprintf(msg, sizeof(msg), "%s", tr(S_EXPORT_FAILED));
     }
-    ui_message(msg);
+    if (then && r == BACKUP_OK)
+        ui_message_then(msg, then, NULL);
+    else
+        ui_message(msg);
 }
+
+void backup_now(void) { backup_make(NULL); }
+
+/* ---- Reset the app */
+
+static void reset_now(int yes, void *ud)
+{
+    (void)ud;
+    if (!yes)
+        return;
+    int library_was_visible = store_library_visible();
+    ui_progress(tr(S_APP_RESET), tr(S_GETTING_READY), 0, 0);
+    if (store_reset()) {
+        ui_message(tr(S_APP_RESET_FAILED));
+        return;
+    }
+    ui_after_restore(library_was_visible); /* English, the default theme and font, the list */
+    guide_on_start();                      /* a first start: the language, then the tour */
+}
+
+static void reset_answer(int choice, void *ud)
+{
+    (void)ud;
+    if (choice == 2)
+        ui_choice(tr(S_APP_RESET_SURE), tr(S_CANCEL), tr(S_RESET), reset_now, NULL);
+    else if (choice == 1)
+        backup_make(backup_done);
+}
+
+static void backup_done(int yes, void *ud)
+{
+    (void)yes;
+    (void)ud;
+    app_reset_ask(); /* the backup is made: ask again */
+}
+
+void app_reset_ask(void) { ui_choice3(tr(S_APP_RESET_ASK), tr(S_APP_RESET_BACKUP), tr(S_RESET), reset_answer, NULL); }
+
 
 /* ---- restoring */
 

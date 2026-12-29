@@ -206,6 +206,7 @@ typedef enum {
     ACT_STORY,        /* About: what the name means */
     ACT_BACKUP_NOW,   /* Settings > Backup */
     ACT_RESTORE,      /* Settings > Backup: choose a backup to restore */
+    ACT_APP_RESET,    /* Settings > Backup and reset: Reset the app (asks first) */
 } action_t;
 
 /* ---- layout: all sizes are for a 1072 px wide screen and scaled. */
@@ -461,6 +462,10 @@ const char *backup_summary(void);
 /* Saves everything to Al-Saheefa-backup-<date>.json in the main folder, with
  * a progress box, and says how it went. */
 void backup_now(void);
+/* Settings > Backup and reset > Reset the app: asks (offering a backup
+ * first), asks again, then resets (store_reset) and starts as a fresh
+ * install: the language, then the tour. */
+void app_reset_ask(void);
 /* Shows what the backup at path holds and asks; restores it if the answer is
  * yes. */
 void backup_restore_ask(const char *path);

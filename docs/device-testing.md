@@ -232,6 +232,11 @@
     doesn't; tap ‹ and ›; swipe outside the box: the page turns. In Settings → Reading →
     Spacing and layout choose **Wrap**: long lines wrap, with a dash before the rest.
     Export the post as a PDF: the code is in the same box, wrapped to the page.
+57. **Reset**: Settings → Backup and reset → Reset the app. Tap Back up first: a backup
+    is saved, then the question again. Tap Reset, then Reset again: the language screen
+    of a first start, then the tour; the list has the two default sources and nothing
+    else; Statistics is empty. Exported PDFs are still in the Library, and
+    `applications/rssreader/` still has `fonts/`, `licenses/` and the backup.
 
 ## Debugging
 

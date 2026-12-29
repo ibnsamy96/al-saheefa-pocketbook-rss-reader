@@ -1418,6 +1418,27 @@ void store_delete_orphans(void)
     delete_orphans("images");
 }
 
+int store_reset(void)
+{
+    static const char *const files[] = {"tags.json",    "sources.json", "settings.json", "notes.json",
+                                        "reading.json", "seen.json",    "deleted.json",  "articles/index.json"};
+    static const char *const ext[] = {"", ".bak", ".tmp", ".broken"};
+    char dir[1024];
+    snprintf(dir, sizeof(dir), "%s", data_dir);
+    store_shutdown();
+    for (size_t i = 0; i < sizeof(files) / sizeof(files[0]); i++)
+        for (size_t k = 0; k < sizeof(ext) / sizeof(ext[0]); k++) {
+            char p[1200];
+            snprintf(p, sizeof(p), "%s/%s%s", dir, files[i], ext[k]);
+            unlink(p);
+        }
+    if (store_init(dir))
+        return -1;
+    store_delete_orphans(); /* the index is empty: every text and picture */
+    store_add_defaults_if_new();
+    return 0;
+}
+
 int store_write_body(const char *id, const char *text)
 {
     char path[1024];

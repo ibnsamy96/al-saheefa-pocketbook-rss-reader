@@ -617,6 +617,30 @@ static void backup_shots(void)
     if (files_listed() != 3) /* the Export one, this one, the cut one: not the sources files */
         fprintf(stderr, "restore-check: FAIL the picker lists %d files\n", files_listed());
 
+    /* Reset the app, in the restored copy: asks (with Back up first), asks
+     * again, then a fresh install's data and the first-start language. */
+    {
+        lang_t was = i18n_lang();
+        store_shutdown();
+        store_init(restore_dir);
+        ui_init();
+        ui_open_screen(SCR_SETTINGS);
+        screen_settings.action(ACT_SECTION, SEC_BACKUP);
+        if (tap_action(ACT_APP_RESET) || !ui_dialog_active())
+            fprintf(stderr, "reset-check: FAIL no question before resetting\n");
+        shot("reset_q");
+        tap_action(ACT_DIALOG_OK);
+        if (!ui_dialog_active())
+            fprintf(stderr, "reset-check: FAIL no second question\n");
+        tap_action(ACT_DIALOG_OK);
+        if (ui_current() != SCR_LANG_FIRST || store_article_count() != 0 || notes_count() != 0 || tags_count() != 0 ||
+            store_source_count() != 2 || store_last_backup() != 0)
+            fprintf(stderr, "reset-check: FAIL after the reset: screen %d, %d articles, %d notes, %d sources\n",
+                    (int)ui_current(), store_article_count(), notes_count(), store_source_count());
+        guide_close();
+        i18n_set_lang(was);
+    }
+
     /* Back to the demo data, without the backups. */
     store_shutdown();
     store_init(storage_root);

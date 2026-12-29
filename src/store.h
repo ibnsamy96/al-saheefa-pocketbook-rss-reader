@@ -278,6 +278,13 @@ int store_write_body(const char *id, const char *text);
 /* Deletes the text and picture files of articles that are not in the index
  * (not while store_data_damaged). */
 void store_delete_orphans(void);
+/* Settings > Reset: back to a fresh install. Deletes the data files (sources,
+ * tags, articles with their texts and pictures, notes, statistics, seen and
+ * deleted lists, settings) with their .bak/.tmp/.broken copies, then opens
+ * the folder again with the default sources. The app's own files, the logs
+ * and exported PDFs are kept. Returns 0, or -1 if the folder can't be
+ * opened again. */
+int store_reset(void);
 
 /* Builds paths inside the data directory. */
 void store_path(char *buf, size_t n, const char *rel);

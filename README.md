@@ -688,8 +688,9 @@ Settings is a list of sections:
   When you change this, the app asks the reader to update its Library. If nothing
   changes after a few seconds, restart the reader, or connect it to a computer and
   unplug it.
-- **Backup**: everything in the app in one file, and bringing a backup back (see
-  Backup and restore below). The row shows when the last backup was made.
+- **Backup and reset**: everything in the app in one file, bringing a backup back, and
+  resetting the app (see Backup and restore below). The row shows when the last backup
+  was made.
 - **About & help** opens like a newspaper's masthead: the name in Arabic and English,
   the version, and what the name means. Then:
   - **What is Al-Saheefa?**: what ṣaḥīfa means, and some of the Arabic newspapers that
@@ -820,7 +821,7 @@ The list is updated each time you open it, so there's no need to reinstall anyth
 A backup is one file with everything in the app: your sources and tags, the articles
 with their text and pictures, highlights and notes, settings, reading statistics, where
 you stopped in each article, and which headlines were already seen or deleted. Open
-**Settings → Backup**.
+**Settings → Backup and reset**.
 
 - **Back up now** saves `Al-Saheefa-backup-<date>.json` in the reader's main folder
   (`-2`, `-3`… for more on the same day), with a progress bar, then says what is in it
@@ -845,6 +846,14 @@ you stopped in each article, and which headlines were already seen or deleted. O
 - The file is JSON (UTF-8), so a computer can read it. The pictures are in it as
   base64. The app writes and reads it one article at a time, so a big backup needs no
   more memory than a small one.
+
+**Reset the app** (at the bottom of the same page) puts the app back to how it was
+when installed: it deletes the sources and tags, the downloaded articles with their
+pictures, highlights and notes, statistics and every setting, then starts like a first
+start (the language, then the short tour) with the default sources. It asks first,
+offering **Back up first**, then asks once more, because it can't be undone. Your
+exported PDFs and books (in the reader's `Articles` folder), your backup files, and the
+app's own files (fonts, licenses) stay.
 
 ## Your data
 

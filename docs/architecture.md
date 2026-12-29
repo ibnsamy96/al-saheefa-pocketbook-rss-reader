@@ -64,7 +64,7 @@ and PC tools that render the same screens to PNG.
 | `src/ui_sources.c` | manage sources: on/off switches, delete mode, export |
 | `src/ui_form.c` | source details (add/edit/delete), Add sources page (Add source, Import a JSON file, Import an OPML file) |
 | `src/ui_files.c` | file picker (`files_open`): sources files (`.json` up to 2 MB, backups of any size) or OPML files (`.opml`, `.xml`) for Add sources, or the backups for Settings → Backup; each shown with its folder's name (Main folder, Download folder, the app's folder, SD card), a backup also with its date and articles. Picking a sources file imports it once (`store_import_sources`; from a backup only its sources), asking first whether an OPML file's folders become tags; picking a backup asks before restoring it |
-| `src/ui_backup.c` | Settings → Backup: the section, Back up now with a progress box (redrawn every 2%), the question before a restore (date, version, counts), the restore, and the messages |
+| `src/ui_backup.c` | Settings → Backup and reset: the section, Back up now with a progress box (redrawn every 2%), the question before a restore (date, version, counts), the restore, the messages, and Reset the app (two questions, Back up first, then `store_reset`, `ui_after_restore` and `guide_on_start`, which sees a first start) |
 | `src/ui_settings.c` | the settings hub and its small sections: Language (with the no-Arabic-font notice), Sources and words, Device Library, Backup (drawn by `ui_backup.c`), About & help (a masthead with both names) |
 | `src/ui_story.c` | About & help → What is Al-Saheefa?: the story of the name and the newspapers, in pages that never split a newspaper's entry |
 | `src/ui_licenses.c` | About & help → Licenses: the list, and one license file reflowed into pages (rules, headings, wrapped lines joined) |
@@ -178,6 +178,12 @@ A backup (`Al-Saheefa-backup-<date>.json` in the main folder) is one JSON object
   Library setting changed (`ui_after_restore`).
 - `refresh_cli <data_dir> --backup FILE` and `--restore FILE` do the same on the PC and
   print the time and the peak memory.
+- Reset the app (`store_reset`): the store is shut down, the eight JSON files and
+  their `.bak`, `.tmp` and `.broken` copies are deleted (a missing file with a `.bak`
+  would otherwise be loaded from it), the store is opened again (empty index, so
+  `store_delete_orphans` deletes every text and picture) and the default sources are
+  added. Nothing else in the folder is touched. `settings.json` is then missing, so
+  `guide_on_start` sees a first start. Tested in `test_store` and ui_shots.
 
 ## Read marks and deleting articles
 
