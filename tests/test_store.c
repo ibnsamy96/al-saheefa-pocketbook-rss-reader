@@ -241,6 +241,11 @@ static void test_defaults(const char *dir)
     store_set_book_cover(9);
     CHECK(store_book_cover() == 0); /* no such cover */
     store_set_book_cover(4);
+    CHECK(store_book_sort() == 0 && store_book_group() == 0 && store_book_chapters() == 0 && store_book_pic() == 0);
+    store_set_book_order(9, 3, 1); /* no such sort */
+    CHECK(store_book_sort() == 0 && store_book_group() == 3 && store_book_chapters() == 1);
+    store_set_book_order(2, 5, 2);
+    store_set_book_pic(1);
     int hf = HF_PLACE(HF_SITE, HF_FOOT) | HF_PLACE(HF_PAGE, HF_HEAD) | HF_PLACE(HF_WORDS, HF_FOOT) | HF_RULES;
     store_set_pdf_page(hf | (3 << (2 * HF_TITLE)) | (1 << 26), PDF_HL_NOTES);
     CHECK(store_pdf_hf() == hf); /* no place 3, unknown bits dropped */
@@ -251,6 +256,7 @@ static void test_defaults(const char *dir)
     CHECK(store_pdf_hf() == hf); /* nothing in the header but the page stays so */
     CHECK(store_pdf_highlights() == PDF_HL_NOTES);
     CHECK(store_book_cover() == 4);
+    CHECK(store_book_sort() == 2 && store_book_group() == 5 && store_book_chapters() == 2 && store_book_pic() == 1);
     store_set_pdf_page(hf, 7);
     CHECK(store_pdf_highlights() == PDF_HL_OFF);
     store_shutdown();

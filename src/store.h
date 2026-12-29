@@ -147,6 +147,15 @@ void store_set_pdf_page(int hf, int highlights);
 /* A book's cover design (COVER_* in export.h; 6 of them), saved with the PDF
  * choices: Front page unless changed. */
 int store_book_cover(void);
+/* How books are made, saved as the next book's start: the sort (BS_*), the
+ * grouping (BG_*), what groups become (BC_*), and the cover's picture
+ * (BOOK_PIC_*; the file is book_cover.jpg in the data folder). */
+int store_book_sort(void);
+int store_book_group(void);
+int store_book_chapters(void);
+int store_book_pic(void);
+void store_set_book_order(int sort, int group, int chapters);
+void store_set_book_pic(int mode);
 void store_set_book_cover(int cover);
 
 /* ---- word lists: suggested words (headlines whose title contains one are

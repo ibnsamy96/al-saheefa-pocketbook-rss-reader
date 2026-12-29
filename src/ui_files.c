@@ -55,6 +55,9 @@ static int ends_with(const char *name, const char *ext)
 
 static int wanted_file(const char *name)
 {
+    if (kind == FILES_IMAGE)
+        return ends_with(name, ".jpg") || ends_with(name, ".jpeg") || ends_with(name, ".png") ||
+               ends_with(name, ".bmp") || ends_with(name, ".gif");
     return kind == FILES_OPML ? ends_with(name, ".opml") || ends_with(name, ".xml") : ends_with(name, ".json");
 }
 
@@ -64,7 +67,7 @@ static int is_own_file(const char *dir, const char *name)
     char a[PATH_MAX], b[PATH_MAX];
     if (!realpath(dir, a) || !realpath(store_dir(), b) || strcmp(a, b) != 0)
         return 0;
-    return data_file_name(name);
+    return data_file_name(name) || !strcmp(name, "book_cover.jpg");
 }
 
 static void scan_dir(const char *dir, str_id where)
@@ -89,7 +92,9 @@ static void scan_dir(const char *dir, str_id where)
         int backup = 0;
         if (kind == FILES_BACKUP || (kind == FILES_JSON && st.st_size > MAX_FILE_BYTES))
             backup = backup_peek(path, &info) != BACKUP_NOT_BACKUP;
-        if (kind == FILES_BACKUP ? !backup : st.st_size > MAX_FILE_BYTES && !backup)
+        if (kind == FILES_IMAGE ? st.st_size > (32 << 20)
+            : kind == FILES_BACKUP ? !backup
+                                   : st.st_size > MAX_FILE_BYTES && !backup)
             continue;
         files[nfiles].path = xstrdup(path);
         files[nfiles].name = xstrdup(e->d_name);
@@ -112,13 +117,19 @@ static void enter(void)
 {
     free_files();
     page = 0;
-    static const str_id where[4] = {S_WHERE_MAIN, S_WHERE_DOWNLOAD, S_WHERE_APP, S_WHERE_SD};
-    char dirs[4][PATH_MAX], seen[4][PATH_MAX];
+    str_id where[6] = {S_WHERE_MAIN, S_WHERE_DOWNLOAD, S_WHERE_APP, S_WHERE_SD};
+    char dirs[6][PATH_MAX], seen[6][PATH_MAX];
     int nd = 0, ns = 0;
     snprintf(dirs[nd++], PATH_MAX, "%s", platform_storage_root());
     snprintf(dirs[nd++], PATH_MAX, "%s/Download", platform_storage_root());
     snprintf(dirs[nd++], PATH_MAX, "%s", store_dir());
     snprintf(dirs[nd++], PATH_MAX, "/mnt/ext2");
+    if (kind == FILES_IMAGE) { /* where pictures are kept on the reader */
+        where[nd] = S_WHERE_PHOTO;
+        snprintf(dirs[nd++], PATH_MAX, "%s/Photo", platform_storage_root());
+        where[nd] = S_WHERE_PICTURES;
+        snprintf(dirs[nd++], PATH_MAX, "%s/Pictures", platform_storage_root());
+    }
     for (int i = 0; i < nd; i++) {
         char real[PATH_MAX];
         if (!realpath(dirs[i], real))
@@ -138,7 +149,10 @@ static int pages(void) { return nfiles ? (nfiles + per_page - 1) / per_page : 1;
 
 static void draw(void)
 {
-    draw_header(tr(kind == FILES_BACKUP ? S_CHOOSE_BACKUP : S_FILES_TITLE), 1, NULL);
+    draw_header(tr(kind == FILES_BACKUP  ? S_CHOOSE_BACKUP
+                   : kind == FILES_IMAGE ? S_CHOOSE_PICTURE
+                                         : S_FILES_TITLE),
+                1, NULL);
     const int m = px(40);
     int pager_h = px(84), pager_y = ui_H - pager_h - px(20);
     int list_y = px(116), list_h = pager_y - list_y;
@@ -151,6 +165,7 @@ static void draw(void)
     if (!nfiles)
         draw_centered_text(tr(kind == FILES_OPML     ? S_NO_OPML_FILES
                               : kind == FILES_BACKUP ? S_NO_BACKUPS
+                              : kind == FILES_IMAGE  ? S_NO_PICTURES
                                                      : S_NO_FILES),
                            list_y, list_h, FS.summary + px(4), GFX_DARK);
 
@@ -234,6 +249,10 @@ static void pick(int i)
         return;
     if (kind == FILES_BACKUP) {
         backup_restore_ask(files[i].path);
+        return;
+    }
+    if (kind == FILES_IMAGE) {
+        book_picture_picked(files[i].path);
         return;
     }
     srcfile_t f;

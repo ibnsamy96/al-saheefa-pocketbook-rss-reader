@@ -2,6 +2,8 @@
 #ifndef UI_INTERNAL_H
 #define UI_INTERNAL_H
 
+#include "book.h"
+#include "export.h"
 #include "gfx.h"
 #include "i18n.h"
 #include "text.h"
@@ -44,6 +46,9 @@ typedef enum {
     SCR_STORY,        /* About > What is Al-Saheefa?, in pages */
     SCR_PDF_PAGE,     /* PDF export: header, footer and highlights */
     SCR_BOOK,         /* select mode: the chosen articles as a PDF book */
+    SCR_BOOK_COVER,   /* the book's cover: the designs, its picture */
+    SCR_BOOK_ORDER,   /* the book's articles: order, groups, the cover's articles */
+    SCR_BOOK_PREVIEW, /* the book's pages before it is made */
     SCR_LANG_FIRST,   /* the first start: choose the language, then the tour */
     SCR_COUNT
 } screen_id;
@@ -190,6 +195,17 @@ typedef enum {
     ACT_BOOK_COVER,      /* param: COVER_* */
     ACT_BOOK_PAGES,      /* the article pages: the export screen's choices */
     ACT_BOOK_MAKE,
+    ACT_BOOK_COVER_PAGE, /* opens the Cover page */
+    ACT_BOOK_ORDER,      /* opens Articles and order */
+    ACT_BOOK_PREVIEW,    /* opens the preview */
+    ACT_BOOK_PIC,        /* param: BOOK_PIC_* (From the reader opens the picker) */
+    ACT_BOOK_SORT,       /* param: BS_* */
+    ACT_BOOK_GROUP,      /* param: BG_* */
+    ACT_BOOK_CHAPTERS,   /* param: BC_* */
+    ACT_BOOK_STAR,       /* param: a position in the book: on the cover or not */
+    ACT_BOOK_UP,         /* param: a position: one place earlier in its group */
+    ACT_BOOK_DOWN,
+    ACT_BP_JUMP,         /* preview: param 0 the cover, 1 the contents, 2 the next article */
     ACT_TAGS,         /* opens the Tags page */
     ACT_TAG_OPEN,     /* param: tag id */
     ACT_TAG_EDIT,     /* param: tag id */
@@ -280,6 +296,9 @@ int tile_height_1(void);
 /* A row of n buttons across the screen, names[cur] filled; tapping one sends
  * act with its number. Returns its height. */
 int draw_segmented(int y, const str_id *names, int n, int cur, action_t act);
+/* The same in rows of per_row buttons of height bh (the last row may be
+ * shorter, its buttons as wide); returns the height. */
+int draw_segmented_grid(int y, const str_id *names, int n, int per_row, int cur, action_t act, int bh);
 /* A labelled checkbox row (logical margins m); returns its height. */
 int draw_check_row(int y, const char *label, int checked, action_t action, int param);
 /* A check row with a bold label and a gray description under it (up to 3
@@ -375,6 +394,7 @@ void stats_open(void);
 extern const screen_t screen_list, screen_article, screen_sources, screen_settings, screen_edit, screen_add_sources,
     screen_files, screen_fonts, screen_font_help, screen_search, screen_share, screen_export, screen_report, screen_keywords, screen_headlines, screen_lang_first;
 extern const screen_t screen_licenses, screen_license, screen_story, screen_pdf_page, screen_book;
+extern const screen_t screen_book_cover, screen_book_order, screen_book_preview;
 /* Licenses: how many there are, and the pages of the one shown (0 when its file is missing). */
 int licenses_count(void);
 int license_pages(void);
@@ -448,7 +468,7 @@ void source_edit_open(int index);
 /* Opens the file picker for .json sources files (0) or OPML files (1). */
 /* The file picker: sources files (.json, and the sources of a backup), OPML
  * files, or backups to restore. */
-typedef enum { FILES_JSON, FILES_OPML, FILES_BACKUP } files_kind_t;
+typedef enum { FILES_JSON, FILES_OPML, FILES_BACKUP, FILES_IMAGE } files_kind_t;
 void files_open(files_kind_t kind);
 /* Test helpers: how many files the picker lists, and the index of one (-1). */
 int files_listed(void);
@@ -492,6 +512,36 @@ void export_open(int article_index);
 void export_open_for_book(int article_index);
 /* Opens Make a book with these articles (store indexes, in order). */
 void book_open(const int *articles, int n);
+/* The book being made (ui_book.c), for its Cover, Order and Preview pages. */
+/* Its articles in the book's order (out: BOOK_MAX_ARTICLES ints), with the
+ * groups when grouped (free with book_groups_free); returns how many. */
+int book_view(int *out, book_groups_t *g);
+int book_starred(int article_index);
+void book_toggle_star(int article_index);
+int book_star_count(void);
+/* Moves the article at position pos one place (dir -1 or 1) inside its
+ * group; the order becomes "as arranged". */
+void book_move_at(int pos, int dir);
+int book_arranged_by_hand(void);
+/* Back to the order the articles were chosen in. */
+void book_restore_chosen(void);
+/* The whole book for export: arrays filled by the caller's buffers. */
+typedef struct {
+    int articles[BOOK_MAX_ARTICLES], cover[BOOK_MAX_ARTICLES];
+    book_groups_t groups;
+    char pic[1100];
+} book_bufs_t;
+export_book_t book_export(book_bufs_t *bufs);
+void book_bufs_free(book_bufs_t *bufs);
+/* A picture picked in the file picker becomes the cover's picture. */
+void book_picture_picked(const char *path);
+/* The names of a cover, a sort, a group and a chapters choice. */
+const char *book_cover_name(int cover);
+void book_make_now(void);
+/* Frees the preview's layout (on leaving its page). */
+void book_preview_leave(void);
+/* The open preview's pages (0 when none). */
+int book_preview_page_count(void);
 /* What the PDF's header and footer show and its highlights, in three lines
  * (the export screen's tile). */
 void pdf_page_summary(char *buf, size_t n);

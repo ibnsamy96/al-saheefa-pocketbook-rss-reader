@@ -569,20 +569,48 @@ void exp_poly(doc_t *d, const int *xy, int n, uint32_t rgb)
 {
     if (n < 3)
         return;
-    if (n > 16)
-        n = 16;
+    if (n > EXP_POLY_MAX)
+        n = EXP_POLY_MAX;
     if (d->pdf) {
-        double pts[32];
+        double pts[2 * EXP_POLY_MAX];
         for (int i = 0; i < 2 * n; i++)
             pts[i] = xy[i] / d->u;
         pdf_color(d->pdf, rgb);
         pdf_polygon(d->pdf, pts, n);
         return;
     }
+    /* on the screen: filled row by row (even-odd), so no seams show */
     uint8_t g = gray_of(rgb);
-    for (int i = 1; i + 1 < n; i++)
-        gfx_triangle(d->ox + xy[0], d->oy + xy[1], d->ox + xy[2 * i], d->oy + xy[2 * i + 1], d->ox + xy[2 * i + 2],
-                     d->oy + xy[2 * i + 3], g);
+    int y0 = xy[1], y1 = xy[1];
+    for (int i = 1; i < n; i++) {
+        if (xy[2 * i + 1] < y0)
+            y0 = xy[2 * i + 1];
+        if (xy[2 * i + 1] > y1)
+            y1 = xy[2 * i + 1];
+    }
+    for (int y = y0; y < y1; y++) {
+        double cy = y + 0.5, xs[EXP_POLY_MAX];
+        int nx = 0;
+        for (int i = 0; i < n; i++) {
+            int j = (i + 1) % n;
+            double ay = xy[2 * i + 1], by = xy[2 * j + 1];
+            if ((ay <= cy) == (by <= cy))
+                continue;
+            double ax = xy[2 * i], bx = xy[2 * j];
+            xs[nx++] = ax + (cy - ay) * (bx - ax) / (by - ay);
+        }
+        for (int i = 1; i < nx; i++) /* a few crossings: insertion sort */
+            for (int k = i; k > 0 && xs[k] < xs[k - 1]; k--) {
+                double t = xs[k];
+                xs[k] = xs[k - 1];
+                xs[k - 1] = t;
+            }
+        for (int i = 0; i + 1 < nx; i += 2) {
+            int xa = (int)lround(xs[i]), xb = (int)lround(xs[i + 1]);
+            if (xb > xa)
+                gfx_fill(d->ox + xa, d->oy + y, xb - xa, 1, g);
+        }
+    }
 }
 
 void exp_text(doc_t *d, text_layout_t *l, int x, int y, int w, text_align_t align, uint32_t rgb)
@@ -1292,26 +1320,181 @@ int export_book_has_picture(const export_book_t *b)
     return 0;
 }
 
+static void cover_card(const export_book_t *b, const export_opts_t *o, int cover, int x, int y, int w, int h)
+{
+    doc_t d;
+    doc_init(&d, o, NULL);
+    double su = w / d.t->w, sv = h / d.t->h;
+    d.u = su < sv ? su : sv;
+    doc_geometry(&d);
+    d.ox = x + (w - d.pw) / 2;
+    d.oy = y + (h - d.ph) / 2;
+    export_book_t one = *b;
+    one.cover = cover;
+    gfx_set_clip(d.ox, d.oy, d.pw, d.ph);
+    exp_draw_cover(&d, &one);
+    gfx_reset_clip();
+    gfx_frame(d.ox - 1, d.oy - 1, d.pw + 2, d.ph + 2, 1, GFX_DARK);
+    doc_free(&d);
+}
+
 void export_cover_previews(const export_book_t *b, const export_opts_t *o, const int *xs, const int *ys, int w,
                            int h)
 {
     fonts_begin(o->font);
-    for (int i = 0; i < COVER_COUNT; i++) {
-        doc_t d;
-        doc_init(&d, o, NULL);
-        double su = w / d.t->w, sv = h / d.t->h;
-        d.u = su < sv ? su : sv;
-        doc_geometry(&d);
-        d.ox = xs[i] + (w - d.pw) / 2;
-        d.oy = ys[i] + (h - d.ph) / 2;
-        export_book_t one = *b;
-        one.cover = i;
-        gfx_set_clip(d.ox, d.oy, d.pw, d.ph);
-        exp_draw_cover(&d, &one);
-        gfx_reset_clip();
-        gfx_frame(d.ox - 1, d.oy - 1, d.pw + 2, d.ph + 2, 1, GFX_DARK);
-        doc_free(&d);
+    for (int i = 0; i < COVER_COUNT; i++)
+        cover_card(b, o, i, xs[i], ys[i], w, h);
+    text_preview_end();
+}
+
+void export_cover_preview(const export_book_t *b, const export_opts_t *o, int x, int y, int w, int h)
+{
+    fonts_begin(o->font);
+    cover_card(b, o, b->cover, x, y, w, h);
+    text_preview_end();
+}
+
+/* ---- the book's preview */
+
+typedef struct {
+    int kind, k, pg; /* BP_*, the article (or chapter's first), the page in it */
+} bp_page_t;
+
+struct book_preview {
+    export_book_t b;
+    export_opts_t o;
+    int w, h;
+    doc_t base;
+    toc_t toc;
+    doc_t *docs; /* one per article; npages 0 when it is gone */
+    bp_page_t *pages;
+    int npages;
+};
+
+book_preview_t *export_book_preview_new(const export_book_t *b, const export_opts_t *o, int w, int h,
+                                        export_progress_t progress, void *ud)
+{
+    if (!b || !b->articles || b->n <= 0 || w <= 0 || h <= 0)
+        return NULL;
+    book_preview_t *p = calloc(1, sizeof(*p));
+    if (!p)
+        return NULL;
+    p->b = *b;
+    p->o = *o;
+    p->w = w;
+    p->h = h;
+    p->docs = calloc((size_t)b->n, sizeof(doc_t));
+    if (!p->docs) {
+        free(p);
+        return NULL;
     }
+    fonts_begin(o->font);
+    doc_init(&p->base, o, NULL);
+    double su = w / p->base.t->w, sv = h / p->base.t->h;
+    p->base.u = su < sv ? su : sv;
+    doc_geometry(&p->base);
+    toc_build(&p->base, &p->toc, b);
+    int cap = 1 + p->toc.npages + b->n + (book_grouped(b) ? b->ngroups : 0);
+    int at = 1 + p->toc.npages; /* the cover, the contents */
+    for (int k = 0; k < b->n; k++) {
+        if (progress) {
+            text_temp_font_pause(1);
+            progress(k, b->n, ud);
+            text_temp_font_pause(0);
+        }
+        int g = group_at(b, k);
+        if (g >= 0) {
+            toc_entry_t *e = toc_group(&p->toc, b, k);
+            if (e)
+                e->page = at;
+            if (b->chapters == BC_PAGES)
+                at++;
+        }
+        const article_t *a = store_article(b->articles[k]);
+        if (!a)
+            continue;
+        doc_t *d = &p->docs[k];
+        doc_init(d, o, a);
+        d->u = p->base.u;
+        d->book = 1;
+        d->book_name = b->name;
+        d->page_base = at;
+        build(d);
+        paginate(d);
+        toc_entry_t *e = toc_article(&p->toc, b, k);
+        if (e)
+            e->page = at;
+        at += d->npages;
+        cap += d->npages;
+    }
+    p->pages = malloc(sizeof(bp_page_t) * (size_t)cap);
+    if (p->pages) {
+        int n = 0;
+        p->pages[n++] = (bp_page_t){BP_COVER, 0, 0};
+        for (int i = 0; i < p->toc.npages; i++)
+            p->pages[n++] = (bp_page_t){BP_CONTENTS, 0, i};
+        for (int k = 0; k < b->n; k++) {
+            if (group_at(b, k) >= 0 && b->chapters == BC_PAGES)
+                p->pages[n++] = (bp_page_t){BP_CHAPTER, k, 0};
+            for (int i = 0; i < p->docs[k].npages; i++)
+                p->pages[n++] = (bp_page_t){BP_ARTICLE, k, i};
+        }
+        p->npages = n;
+    }
+    text_temp_font_pause(1); /* the app's own text uses its font until drawing */
+    return p;
+}
+
+int export_book_preview_pages(const book_preview_t *p) { return p ? p->npages : 0; }
+
+int export_book_preview_kind(const book_preview_t *p, int page, int *k)
+{
+    if (!p || page < 0 || page >= p->npages)
+        return -1;
+    if (k)
+        *k = p->pages[page].k;
+    return p->pages[page].kind;
+}
+
+void export_book_preview_draw(book_preview_t *p, int page, int x, int y)
+{
+    if (!p || p->npages == 0)
+        return;
+    page = clampi(page, 0, p->npages - 1);
+    const bp_page_t *pg = &p->pages[page];
+    text_temp_font_pause(0);
+    doc_t *d = pg->kind == BP_ARTICLE ? &p->docs[pg->k] : &p->base;
+    d->ox = x + (p->w - p->base.pw) / 2;
+    d->oy = y + (p->h - p->base.ph) / 2;
+    gfx_set_clip(d->ox, d->oy, d->pw, d->ph);
+    if (pg->kind == BP_COVER) {
+        exp_draw_cover(d, &p->b);
+    } else if (pg->kind == BP_CONTENTS) {
+        toc_draw(d, &p->toc, pg->pg);
+    } else if (pg->kind == BP_CHAPTER) {
+        int g = group_at(&p->b, pg->k);
+        int end = g + 1 < p->b.ngroups ? p->b.group_start[g + 1] : p->b.n;
+        chapter_page(d, g >= 0 ? p->b.group_name[g] : "", g + 1, end - pg->k);
+    } else {
+        draw_page(d, pg->pg);
+    }
+    gfx_reset_clip();
+    gfx_frame(d->ox - 2, d->oy - 2, d->pw + 4, d->ph + 4, 2, GFX_BLACK);
+    text_temp_font_pause(1);
+}
+
+void export_book_preview_free(book_preview_t *p)
+{
+    if (!p)
+        return;
+    for (int k = 0; k < p->b.n; k++)
+        doc_free(&p->docs[k]);
+    free(p->docs);
+    free(p->pages);
+    toc_free(&p->toc);
+    doc_free(&p->base);
+    free(p);
+    text_temp_font_pause(0);
     text_preview_end();
 }
 

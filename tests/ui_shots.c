@@ -878,17 +878,83 @@ static void run(lang_t lang)
         if (ui_current() != SCR_BOOK)
             fprintf(stderr, "book-check: FAIL Book did not open Make a book\n");
         shot("book");
-        screen_book.action(ACT_BOOK_COVER, COVER_PATTERN);
+        /* The cover page: the designs, then a picture from the reader. */
+        screen_book.action(ACT_BOOK_COVER_PAGE, 0);
+        if (ui_current() != SCR_BOOK_COVER)
+            fprintf(stderr, "book-check: FAIL Cover did not open its page\n");
+        screen_book_cover.action(ACT_BOOK_COVER, COVER_PATTERN);
         shot("book_pattern");
         if (store_book_cover() != COVER_PATTERN)
             fprintf(stderr, "book-check: FAIL the cover was not kept\n");
+        screen_book_cover.action(ACT_BOOK_COVER, COVER_MAGAZINE);
+        shot("book_magazine");
+        screen_book_cover.action(ACT_BOOK_COVER, COVER_COMIC);
+        {
+            /* a picture in the reader's main folder: the screen as it is */
+            char pic[1400], saved[1400];
+            snprintf(pic, sizeof(pic), "%s/harbour.png", platform_storage_root());
+            gfx_save_png(pic);
+            screen_book_cover.action(ACT_BOOK_PIC, BOOK_PIC_FILE);
+            if (ui_current() != SCR_FILES)
+                fprintf(stderr, "book-check: FAIL From the reader did not open the picker\n");
+            shot("book_pic_pick");
+            screen_files.action(ACT_PICK_FILE, files_index_of(pic));
+            store_path(saved, sizeof(saved), "book_cover.jpg");
+            if (ui_current() != SCR_BOOK_COVER || store_book_pic() != BOOK_PIC_FILE || !file_exists(saved))
+                fprintf(stderr, "book-check: FAIL the picture was not kept for the cover\n");
+            shot("book_comic");
+            remove(pic);
+        }
+        screen_book_cover.action(ACT_BOOK_PIC, BOOK_PIC_ARTICLE);
+        ui_go_back();
+        /* Articles and order: group by source, star one, move one. */
+        screen_book.action(ACT_BOOK_ORDER, 0);
+        if (ui_current() != SCR_BOOK_ORDER)
+            fprintf(stderr, "book-check: FAIL Articles and order did not open\n");
+        screen_book_order.action(ACT_BOOK_SORT, BS_TITLE);
+        screen_book_order.action(ACT_BOOK_GROUP, BG_SOURCE);
+        {
+            int out[BOOK_MAX_ARTICLES];
+            book_groups_t g;
+            int n = book_view(out, &g);
+            if (n != 3 || g.n < 1)
+                fprintf(stderr, "book-check: FAIL grouping by source made %d groups of %d\n", g.n, n);
+            screen_book_order.action(ACT_BOOK_STAR, out[n - 1]);
+            if (!book_starred(out[n - 1]) || book_star_count() != 1)
+                fprintf(stderr, "book-check: FAIL the star did not put the article on the cover\n");
+            int ge = g.n > 1 ? g.start[1] : n;
+            if (ge >= 2) {
+                int first = out[0];
+                screen_book_order.action(ACT_BOOK_DOWN, 0);
+                book_groups_free(&g);
+                book_view(out, &g);
+                if (out[1] != first || !book_arranged_by_hand())
+                    fprintf(stderr, "book-check: FAIL moving down did not move the article\n");
+            }
+            book_groups_free(&g);
+        }
+        shot("book_order");
+        ui_go_back();
+        shot("book_arranged");
+        /* The preview: as many pages as the book. */
+        screen_book.action(ACT_BOOK_PREVIEW, 0);
+        if (ui_current() != SCR_BOOK_PREVIEW)
+            fprintf(stderr, "book-check: FAIL Preview did not open\n");
+        shot("book_preview");
+        screen_book_preview.page(1);
+        screen_book_preview.page(1);
+        shot("book_preview_chapter");
+        screen_book_preview.action(ACT_BP_JUMP, 2);
+        shot("book_preview_article");
+        int preview_pages = book_preview_page_count();
+        ui_go_back();
         const char *bname = lang == LANG_AR ? "\xD9\x82\xD8\xB1\xD8\xA7\xD8\xA1\xD8\xA7\xD8\xAA \xD8\xA7\xD9\x84\xD8\xB9\xD8\xB7\xD9\x84\xD8\xA9" /* قراءات العطلة */
                                             : "Weekend reading";
         input_queue[0] = bname;
         input_n = 1;
         input_pos = 0;
         screen_book.action(ACT_BOOK_NAME, 0);
-        screen_book.action(ACT_BOOK_COVER, COVER_FRONT);
+        store_set_book_cover(COVER_FRONT);
         shot("book_named");
         screen_book.action(ACT_BOOK_PAGES, 0);
         if (ui_current() != SCR_EXPORT)
@@ -905,6 +971,16 @@ static void run(lang_t lang)
         snprintf(bpath, sizeof(bpath), "%s/Articles/%s.pdf", platform_storage_root(), bname);
         if (!file_exists(bpath))
             fprintf(stderr, "book-check: FAIL no %s\n", bpath);
+        {
+            size_t len = 0;
+            char *pdf = file_read(bpath, &len);
+            int pdf_pages = 0;
+            for (size_t at = 0; pdf && at + 12 <= len; at++) /* binary: pictures hold zero bytes */
+                pdf_pages += memcmp(pdf + at, "/Type /Page ", 12) == 0;
+            free(pdf);
+            if (pdf_pages != preview_pages)
+                fprintf(stderr, "book-check: FAIL the preview had %d pages, the book %d\n", preview_pages, pdf_pages);
+        }
         ui_go_back();
         ui_key(UIK_BACK); /* leaves select mode */
     }

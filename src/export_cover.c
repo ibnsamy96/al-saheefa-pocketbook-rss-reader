@@ -180,7 +180,8 @@ static int credit_h(doc_t *d, double pt)
     return h;
 }
 
-static int credit_w(doc_t *d, double pt) { return brand_width(BRAND_UI, exp_U(d, pt)) + 1; }
+/* Its width, with room for the name's swashes past their advance (Rakkas). */
+static int credit_w(doc_t *d, double pt) { return brand_width(BRAND_UI, exp_U(d, pt)) * 6 / 5 + 2; }
 
 static const char *title_of(const article_t *a)
 {
@@ -413,25 +414,19 @@ static void dot(doc_t *d, int cx, int cy, int r, uint32_t c)
     exp_poly(d, xy, 8, c);
 }
 
-/* A burst: n spikes around a convex middle. */
+/* A burst: n spikes (at most 24) around a middle, as one star shape. */
 static void burst(doc_t *d, int cx, int cy, int r_in, int r_out, int n, uint32_t c)
 {
-    int mid[48];
-    if (n > 24)
-        n = 24;
-    for (int i = 0; i < n; i++) {
-        double a = i * 2 * M_PI / n;
-        mid[2 * i] = cx + (int)lround(r_in * cos(a));
-        mid[2 * i + 1] = cy + (int)lround(r_in * sin(a));
+    int xy[2 * EXP_POLY_MAX];
+    if (n > EXP_POLY_MAX / 2)
+        n = EXP_POLY_MAX / 2;
+    for (int i = 0; i < 2 * n; i++) {
+        double a = i * M_PI / n;
+        int r = i % 2 ? r_out : r_in;
+        xy[2 * i] = cx + (int)lround(r * cos(a));
+        xy[2 * i + 1] = cy + (int)lround(r * sin(a));
     }
-    exp_poly(d, mid, n, c);
-    for (int i = 0; i < n; i++) {
-        double a = (i + 0.5) * 2 * M_PI / n;
-        int j = (i + 1) % n;
-        int tri[6] = {mid[2 * i], mid[2 * i + 1], cx + (int)lround(r_out * cos(a)), cy + (int)lround(r_out * sin(a)),
-                      mid[2 * j], mid[2 * j + 1]};
-        exp_poly(d, tri, 3, c);
-    }
+    exp_poly(d, xy, 2 * n, c);
 }
 
 static void cover_magazine(doc_t *d, const export_book_t *b, const info_t *in)
@@ -559,6 +554,8 @@ static void cover_comic(doc_t *d, const export_book_t *b, const info_t *in)
                 put(d, l, x + p, y + (h - lh) / 2, w - 2 * p, start_of(rtl), text);
             }
         }
+        if (k && !a) /* no article for it: a burst, as comics fill a quiet panel */
+            burst(d, x + w / 2, y + h / 2, (w < h ? w : h) / 6, (w < h ? w : h) * 2 / 5, 12, tone);
         if (k)
             exp_frame(d, x, y, w, h, line, text);
     }

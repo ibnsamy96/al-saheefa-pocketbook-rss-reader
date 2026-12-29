@@ -1,5 +1,8 @@
 #include "store.h"
 
+#include "book.h"
+#include "export.h"
+
 #include "notes.h"
 #include "prefs.h"
 #include "stats.h"
@@ -26,6 +29,7 @@ static int s_pdf_template, s_pdf_theme, s_pdf_font_set;
 static const char *const hf_keys[HF_COUNT] = {"title", "source", "date", "page", "app", "site", "exported", "book", "time", "words"};
 static int s_pdf_hf = HF_DEFAULT, s_pdf_hl = PDF_HL_OFF;
 static int s_book_cover; /* COVER_* (export.h): Front page unless changed */
+static int s_book_sort, s_book_group, s_book_chapters, s_book_pic; /* book.h, export.h */
 static char *s_pdf_family, *s_pdf_regular, *s_pdf_bold;
 
 static source_t *s_sources;
@@ -566,6 +570,8 @@ static void load_settings(void)
         }
         store_set_pdf_page(v, (int)jint(pdf, "highlights"));
         store_set_book_cover((int)jint(pdf, "cover"));
+        store_set_book_order((int)jint(pdf, "book_sort"), (int)jint(pdf, "book_group"), (int)jint(pdf, "book_chapters"));
+        store_set_book_pic((int)jint(pdf, "cover_pic"));
         const cJSON *pf = cJSON_GetObjectItemCaseSensitive(pdf, "font");
         if (cJSON_IsObject(pf))
             store_set_pdf_font(jstr(pf, "family"), jstr(pf, "regular"), jstr(pf, "bold"));
@@ -639,6 +645,10 @@ int store_save_settings(void)
     }
     cJSON_AddNumberToObject(pdf, "highlights", s_pdf_hl);
     cJSON_AddNumberToObject(pdf, "cover", s_book_cover);
+    cJSON_AddNumberToObject(pdf, "book_sort", s_book_sort);
+    cJSON_AddNumberToObject(pdf, "book_group", s_book_group);
+    cJSON_AddNumberToObject(pdf, "book_chapters", s_book_chapters);
+    cJSON_AddNumberToObject(pdf, "cover_pic", s_book_pic);
     if (s_pdf_font_set) {
         cJSON *pf = cJSON_AddObjectToObject(pdf, "font");
         cJSON_AddStringToObject(pf, "family", s_pdf_family ? s_pdf_family : "");
@@ -1623,7 +1633,18 @@ void store_set_pdf_page(int hf, int highlights)
     s_pdf_hl = highlights >= PDF_HL_OFF && highlights <= PDF_HL_NOTES ? highlights : PDF_HL_OFF;
 }
 int store_book_cover(void) { return s_book_cover; }
-void store_set_book_cover(int cover) { s_book_cover = cover >= 0 && cover < 8 ? cover : 0; }
+void store_set_book_cover(int cover) { s_book_cover = cover >= 0 && cover < COVER_COUNT ? cover : 0; }
+int store_book_sort(void) { return s_book_sort; }
+int store_book_group(void) { return s_book_group; }
+int store_book_chapters(void) { return s_book_chapters; }
+int store_book_pic(void) { return s_book_pic; }
+void store_set_book_order(int sort, int group, int chapters)
+{
+    s_book_sort = sort >= 0 && sort < BS_COUNT ? sort : 0;
+    s_book_group = group >= 0 && group < BG_COUNT ? group : 0;
+    s_book_chapters = chapters >= 0 && chapters < BC_COUNT ? chapters : 0;
+}
+void store_set_book_pic(int mode) { s_book_pic = mode >= 0 && mode <= BOOK_PIC_NONE ? mode : 0; }
 int store_pdf_font_set(void) { return s_pdf_font_set; }
 const char *store_pdf_font_family(void) { return s_pdf_font_set ? s_pdf_family : s_font_family; }
 const char *store_pdf_font_regular(void) { return s_pdf_font_set ? s_pdf_regular : s_font_regular; }
@@ -1696,6 +1717,7 @@ void store_shutdown(void)
     s_pdf_template = s_pdf_theme = 0;
     store_set_pdf_page(HF_DEFAULT, PDF_HL_OFF);
     s_book_cover = 0;
+    s_book_sort = s_book_group = s_book_chapters = s_book_pic = 0;
     clear_tombs();
     s_lang = LANG_EN;
     s_library_visible = 0;

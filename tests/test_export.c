@@ -239,6 +239,19 @@ int main(void)
         char gout[1500];
         CHECK(export_book(&gb, &ao, NULL, NULL, gout, sizeof(gout)) == 0);
         printf("book_chapters=%s\n", gout);
+        /* The preview: the same pages, in the same order. */
+        book_preview_t *pv = export_book_preview_new(&gb, &ao, 180, 190, NULL, NULL);
+        CHECK(pv != NULL);
+        int k = -1;
+        CHECK(export_book_preview_kind(pv, 0, &k) == BP_COVER);
+        CHECK(export_book_preview_kind(pv, 1, &k) == BP_CONTENTS);
+        CHECK(export_book_preview_kind(pv, 2, &k) == BP_CHAPTER && k == 0);
+        CHECK(export_book_preview_kind(pv, 3, &k) == BP_ARTICLE && k == 0);
+        CHECK(export_book_preview_kind(pv, export_book_preview_pages(pv), &k) == -1);
+        gfx_clear(GFX_WHITE);
+        export_book_preview_draw(pv, 2, 10, 5);
+        printf("preview_chapters=%d\n", export_book_preview_pages(pv));
+        export_book_preview_free(pv);
         gb.name = "Headed reading";
         gb.chapters = BC_CONTENTS;
         CHECK(export_book(&gb, &ao, NULL, NULL, gout, sizeof(gout)) == 0);

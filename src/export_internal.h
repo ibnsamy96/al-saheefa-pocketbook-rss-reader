@@ -83,7 +83,9 @@ uint32_t exp_rgb(const doc_t *d, int which);
 void exp_fill(doc_t *d, int x, int y, int w, int h, uint32_t rgb);
 void exp_frame(doc_t *d, int x, int y, int w, int h, int t, uint32_t rgb);
 void exp_line(doc_t *d, int x0, int y0, int x1, int y1, int t, uint32_t rgb);
-/* A filled convex polygon of n points (x, y pairs). */
+/* A filled polygon of n points (x, y pairs), at most EXP_POLY_MAX; any
+ * simple shape (a star too): its edges must not cross. */
+#define EXP_POLY_MAX 48
 void exp_poly(doc_t *d, const int *xy, int n, uint32_t rgb);
 void exp_text(doc_t *d, text_layout_t *l, int x, int y, int w, text_align_t align, uint32_t rgb);
 /* The largest size from big down to small at which s needs at most

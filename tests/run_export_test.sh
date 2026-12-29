@@ -94,6 +94,8 @@ has book_chapters 3 3 "Chapter 1"
 has book_chapters 3 3 "Harbour days"
 has book_chapters 3 3 "2 articles"
 has book_headings 2 2 "Canal walks"
+pv=$(echo "$OUT" | sed -n 's/^preview_chapters=//p')
+[ "$pv" = "$c" ] || { echo "FAIL: the preview has $pv pages, the book $c"; fail=1; }
 lacks book_headings 1 "$h" "Chapter 1"
 if command -v qpdf >/dev/null 2>&1; then
     qpdf --json --json-key=outlines "$(path book_chapters)" |

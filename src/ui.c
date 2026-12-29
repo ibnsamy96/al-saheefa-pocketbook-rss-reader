@@ -513,6 +513,22 @@ int draw_segmented(int y, const str_id *names, int n, int cur, action_t act)
     return bh;
 }
 
+int draw_segmented_grid(int y, const str_id *names, int n, int per_row, int cur, action_t act, int bh)
+{
+    const int m = px(40), w = ui_W - 2 * m, gap = px(12);
+    int rows = (n + per_row - 1) / per_row;
+    for (int r = 0; r < rows; r++) {
+        int first = r * per_row, cnt = n - first < per_row ? n - first : per_row;
+        int q = w / per_row;
+        for (int k = 0; k < cnt; k++) {
+            int lx = m + k * q - (k ? px(3) : 0), bw = (k == per_row - 1 ? w - k * q : q) + (k ? px(3) : 0);
+            draw_button(lx, y + r * (bh + gap), bw, bh, tr(names[first + k]), cur == first + k ? BTN_FILLED : BTN_OUTLINE,
+                        act, first + k);
+        }
+    }
+    return rows * bh + (rows - 1) * gap;
+}
+
 int draw_check_row(int y, const char *label, int checked, action_t action, int param)
 {
     const int m = px(48), box = px(56), w = ui_W - 2 * m, tw = w - box - px(28);
@@ -776,7 +792,8 @@ static const screen_t *screens[SCR_COUNT] = {&screen_list, &screen_article, &scr
                                              &screen_note, &screen_notes, &screen_notes_export,
                                              &screen_tags, &screen_tag_articles, &screen_tag_edit, &screen_tag_pick,
                                              &screen_licenses, &screen_license, &screen_story, &screen_pdf_page,
-                                             &screen_book, &screen_lang_first};
+                                             &screen_book, &screen_book_cover, &screen_book_order,
+                                             &screen_book_preview, &screen_lang_first};
 static screen_id stack[16];
 static int depth = 1; /* stack[0] = SCR_LIST */
 
@@ -812,6 +829,8 @@ static void leaving(void)
 {
     if (ui_current() == SCR_ARTICLE)
         article_leave();
+    if (ui_current() == SCR_BOOK_PREVIEW)
+        book_preview_leave();
 }
 
 void ui_goto(screen_id s)
@@ -859,6 +878,8 @@ void ui_go_back(void)
         platform_exit();
         return;
     }
+    if (ui_current() == SCR_BOOK_PREVIEW)
+        book_preview_leave();
     depth--;
     if (screens[ui_current()]->enter)
         screens[ui_current()]->enter();

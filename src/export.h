@@ -84,7 +84,10 @@ enum { BOOK_PIC_ARTICLE = 0, BOOK_PIC_FILE, BOOK_PIC_NONE };
  * colors. */
 void export_cover_previews(const export_book_t *b, const export_opts_t *o, const int *xs, const int *ys, int w,
                            int h);
-/* 1 if one of the book's articles has a picture for the Picture cover. */
+/* The book's own cover (b->cover) alone, in the same way. */
+void export_cover_preview(const export_book_t *b, const export_opts_t *o, int x, int y, int w, int h);
+/* 1 if the book has a picture for its cover (the chosen file, or an
+ * article's picture). */
 int export_book_has_picture(const export_book_t *b);
 /* Called before article k (from 0) of n is laid out. */
 typedef void (*export_progress_t)(int k, int n, void *ud);
@@ -95,6 +98,22 @@ typedef void (*export_progress_t)(int k, int n, void *ud);
  * Automatic font) or -1. */
 int export_book(const export_book_t *b, const export_opts_t *o, export_progress_t progress, void *ud, char *out,
                 size_t n);
+
+/* The book's pages on the screen before it is made: laid out once (as
+ * export_book lays them out, at the scale of a w x h box), then any page is
+ * drawn. The book's arrays must stay valid until it is freed. While it
+ * exists, the PDF's font stays loaded (paused for the app's own text). */
+typedef struct book_preview book_preview_t;
+book_preview_t *export_book_preview_new(const export_book_t *b, const export_opts_t *o, int w, int h,
+                                        export_progress_t progress, void *ud);
+int export_book_preview_pages(const book_preview_t *p);
+/* What page `page` is: BP_COVER, BP_CONTENTS, BP_CHAPTER or BP_ARTICLE;
+ * *k gets the article (or the chapter's first article) of the book. */
+enum { BP_COVER = 0, BP_CONTENTS, BP_CHAPTER, BP_ARTICLE };
+int export_book_preview_kind(const book_preview_t *p, int page, int *k);
+/* Draws the page centred in the w x h box at x, y, framed. */
+void export_book_preview_draw(book_preview_t *p, int page, int x, int y);
+void export_book_preview_free(book_preview_t *p);
 
 /* Notes: the notes with these indexes (notes_get), sorted and grouped as
  * opt says, as a PDF (template, theme, font as for articles), plain text or
