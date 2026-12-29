@@ -209,7 +209,7 @@ static void show_init_error(void)
 }
 
 static const char *report_path; /* --report-saved <file> */
-#define SPLASH_MS 1200 /* the app's names alone on screen, at least this long */
+#define SPLASH_MS 3000 /* the app's icon and names alone on screen, at least this long */
 #define REPORT_SHOWN_MARK "/tmp/rssreader-report-shown" /* checked by rssreader-debug.app */
 
 static int init_app(void)

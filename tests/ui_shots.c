@@ -84,6 +84,8 @@ const char *platform_reader_lang(void) { return reader_lang; }
 static const char *out_dir;
 static int shot_no;
 
+static uint8_t *cold_splash[2]; /* the splash drawn before the reading fonts */
+
 static void shot(const char *name)
 {
     char path[1024];
@@ -2090,13 +2092,27 @@ int main(int argc, char **argv)
     fonts_add_dir("/mnt/ext1/system/fonts", FONT_ADDED);
     fonts_add_dir(argv[1], FONT_DEVICE);
     fonts_scan();
-    if (gfx_init(1072, 1448) || text_init() || fonts_apply() || store_init(storage_root)) {
+    if (gfx_init(1072, 1448) || text_init()) {
+        fprintf(stderr, "init failed\n");
+        return 1;
+    }
+    if (brand_load(SOURCE_DIR "/fonts/brand"))
+        fprintf(stderr, "brand-check: FAIL the name's fonts are missing\n");
+    /* The splash as the reader draws it: before any reading font is loaded.
+     * It must look exactly as it does later (the scene with all fonts). */
+    for (int l = 0; l < 2; l++) {
+        store_set_lang((lang_t)l);
+        ui_draw_splash();
+        cold_splash[l] = malloc(1072 * 1448);
+        if (cold_splash[l])
+            gfx_output_region(0, 0, 1072, 1448, cold_splash[l]);
+    }
+    store_set_lang(LANG_EN);
+    if (fonts_apply() || store_init(storage_root)) {
         fprintf(stderr, "init failed\n");
         return 1;
     }
     text_set_font(NULL, NULL);
-    if (brand_load(SOURCE_DIR "/fonts/brand"))
-        fprintf(stderr, "brand-check: FAIL the name's fonts are missing\n");
     if (text_set_mono(SOURCE_DIR "/fonts/mono/IBMPlexMono-Regular.ttf"))
         fprintf(stderr, "code-check: FAIL the code font is missing\n");
     prefs_set_tip_seen(TIP_HOLD); /* the tip has its own scene */
@@ -2167,6 +2183,20 @@ int main(int argc, char **argv)
         store_set_lang((lang_t)l);
         ui_draw_splash();
         shot("splash");
+        {
+            uint8_t *warm = malloc(1072 * 1448);
+            if (warm && cold_splash[l]) {
+                gfx_output_region(0, 0, 1072, 1448, warm);
+                long diff = 0;
+                for (long i = 0; i < 1072L * 1448; i++)
+                    diff += abs((int)warm[i] - (int)cold_splash[l][i]) > 16;
+                if (diff > 200)
+                    fprintf(stderr, "splash-check: FAIL drawn before the fonts, %ld pixels differ\n", diff);
+            }
+            free(warm);
+            free(cold_splash[l]);
+            cold_splash[l] = NULL;
+        }
         ui_init();
         ui_open_screen(SCR_LIST);
         /* First start with no data: the language, then the short tour

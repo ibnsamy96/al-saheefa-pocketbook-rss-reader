@@ -308,6 +308,10 @@ A backup (`Al-Saheefa-backup-<date>.json` in the main folder) is one JSON object
   and fallback roles for the brand roles until `text_brand_end`, so a layout made in
   between uses Rakkas for Arabic and Literata for Latin through the usual fallback.
   Without the files (or with only one), the name is drawn in the app font, in bold.
+  A layout keeps the line metrics of the fonts it was made with (`font_lh`), so it
+  draws in the same place after `text_brand_end`, even before any reading font is
+  loaded: the splash is drawn then, and ui_shots draws it that way first and checks
+  it matches the splash drawn with every font loaded.
 - `brand_draw` draws one name: `BRAND_UI` is the interface language's. The Arabic name
   is drawn 18% larger, so both names look the same size. `brand_draw_middle` centers
   a name on a line; Rakkas's letters sit high, so the Arabic name is moved down by a
@@ -336,8 +340,10 @@ A backup (`Al-Saheefa-backup-<date>.json` in the main folder) is one JSON object
   `GetLangText("@Rssreader")` returns. The new name shows after the reader restarts.
 - The icon (`appicon.c`): firmware 6.8+ builds the Applications screen from
   `system/config/desktop/view.json` when it exists. `appicon_update` (next to
-  `applabel_update`) does nothing without that file. Otherwise it draws the favicon's
-  shapes (`appicon_draw`, 4×4 samples a pixel) into 106 px 8-bit BMPs
+  `applabel_update`) does nothing without that file. Otherwise it draws the journal as
+  line art in the style of the firmware's "Line" icons (`appicon_draw`: outlines measured
+  by distance, 4×4 samples a pixel; focused: white lines in a black circle) into 122 px
+  8-bit BMPs
   (`appicon_bmp`: gray palette, rows bottom-up) in `system/icons/` (outside
   `applications/`, where the Library would list them), writing them only when they
   differ. Then `appicon_merge` (pure, cJSON, tested in `test_appicon.c`) sets

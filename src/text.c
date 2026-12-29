@@ -671,6 +671,8 @@ struct text_layout {
     int nchars, ccap;
     int size, style;
     int lh, asc;
+    int font_lh; /* the font's own line height at layout time: drawing centres in lh with it,
+                    so a layout made in another role (the name, code) draws the same after */
     int para_gap;
     int max_lines;
     int truncated;
@@ -1156,6 +1158,7 @@ text_layout_t *text_layout_ex(const char *utf8, int size, font_style_t style, in
     l->style = style;
     l->max_lines = max_lines;
     l->asc = text_ascent(size);
+    l->font_lh = text_line_height(size);
     l->lh = text_line_height(size) * (line_spacing > 0 ? line_spacing : 100) / 100;
     if (width < 1)
         width = 1;
@@ -1220,7 +1223,7 @@ int text_draw(const text_layout_t *l, int from, int count, int x, int y, int wid
               uint8_t color)
 {
     /* Centre the font's ascent+descent inside the (possibly taller) line box. */
-    int extra = l->lh - text_line_height(l->size);
+    int extra = l->lh - l->font_lh;
     for (int i = from; i < from + count && i < l->nlines; i++) {
         const line_t *ln = &l->lines[i];
         if (i > from && ln->para_start)
