@@ -180,8 +180,8 @@
     Arabic, open the app, restart: **الصحيفة**. Delete the lines (or the file if the app
     made it) and restart: back to "Rssreader" until the app runs again.
     **The icon**: if `system/config/desktop/view.json` exists, after the app has run and
-    the reader has restarted, Applications shows the app with its icon (the journal in thin
-    black lines, like the reader's own icons); selected, white lines in a black circle,
+    the reader has restarted, Applications shows the app with its icon (the journal in a square,
+    in thin black lines, the same size and weight as Notes and Apps beside it); selected, white lines in a black circle,
     as the other apps look when selected. `view.json` has
     the `U_rssreader` entry and `U_rssreader` in a group's `apps`;
     `view.json.before-al-saheefa` is the old file; `system/icons/` has the two BMPs;
@@ -217,7 +217,7 @@
     into the main folder and restore it: everything is there. Cut the file short on a
     computer, copy it back and restore it: "damaged or incomplete", and nothing changes.
     **Add → Import a JSON file** lists the backup too and adds only its sources.
-54. **Splash**: open the app: its icon and two names show alone, in the saved theme and
+54. **Splash**: open the app: its two names show alone (no icon), in the saved theme and
     with the interface language's name first, for 3 seconds, then the list. Nothing
     crosses the names (2.5.0 drew a rule through them on the reader). Open
     `rssreader-debug.app`'s report screen: no splash before it.

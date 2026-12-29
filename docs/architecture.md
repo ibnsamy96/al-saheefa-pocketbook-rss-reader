@@ -349,7 +349,9 @@ A backup (`Al-Saheefa-backup-<date>.json` in the main folder) is one JSON object
 - The icon (`appicon.c`): firmware 6.8+ builds the Applications screen from
   `system/config/desktop/view.json` when it exists. `appicon_update` (next to
   `applabel_update`) does nothing without that file. Otherwise it draws the journal as
-  line art in the style of the firmware's "Line" icons (`appicon_draw`: outlines measured
+  line art in the style of the firmware's "Line" icons (`appicon_draw`: a square about
+  15 of 32 units with 0.65-unit lines, both measured from the reader's Notes and Apps
+  icons on the device; outlines measured
   by distance, 4×4 samples a pixel; focused: white lines in a black circle) into 122 px
   8-bit BMPs
   (`appicon_bmp`: gray palette, rows bottom-up) in `system/icons/` (outside

@@ -1,4 +1,3 @@
-#include "appicon.h"
 #include "brand.h"
 #include "fonts.h"
 #include "icons.h"
@@ -909,25 +908,16 @@ void ui_draw_splash(void)
     ui_apply_theme();
     gfx_reset_clip();
     gfx_clear(GFX_WHITE);
-    /* The app's icon, the interface language's name large, the other name
-     * smaller: one block, centred, from the measured heights (the name's
-     * fonts are the only ones loaded yet). */
+    /* The interface language's name large, the other name smaller: one
+     * block, centred, from the measured heights (the name's fonts are the
+     * only ones loaded yet). */
     brand_name_t first = store_lang() == LANG_AR ? BRAND_NAME_AR : BRAND_NAME_EN;
     brand_name_t second = first == BRAND_NAME_AR ? BRAND_NAME_EN : BRAND_NAME_AR;
-    const int is = px(190), big = px(130), small = px(64), gap1 = px(70), gap2 = px(44);
+    const int big = px(130), small = px(64), gap = px(44);
     int h1 = brand_height(first, big), h2 = brand_height(second, small);
-    int y = (ui_H - (is + gap1 + h1 + gap2 + h2)) / 2;
-    uint8_t *ic = malloc((size_t)is * (size_t)is);
-    if (ic) {
-        appicon_draw(ic, is, 0);
-        for (int i = 0; i < is * is; i++)
-            ic[i] = (uint8_t)(255 - ic[i]); /* ink as coverage, so it follows the theme */
-        gfx_blend_mask((ui_W - is) / 2, y, ic, is, is, is, GFX_BLACK);
-        free(ic);
-    }
-    y += is + gap1;
+    int y = (ui_H - (h1 + gap + h2)) / 2;
     brand_draw_middle(first, big, 0, y + h1 / 2, ui_W, TALIGN_CENTER, GFX_BLACK);
-    y += h1 + gap2;
+    y += h1 + gap;
     brand_draw_middle(second, small, 0, y + h2 / 2, ui_W, TALIGN_CENTER, GFX_BLACK);
     gfx_update_all(1);
 }

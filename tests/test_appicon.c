@@ -35,21 +35,25 @@ static void test_draw(void)
     int dark = 0;
     for (int i = 0; i < APPICON_SIZE * APPICON_SIZE; i++)
         dark += px[i] < 128;
-    CHECK(dark > APPICON_SIZE * APPICON_SIZE / 20 && dark < APPICON_SIZE * APPICON_SIZE / 4); /* light */
+    CHECK(dark > APPICON_SIZE * APPICON_SIZE / 40 && dark < APPICON_SIZE * APPICON_SIZE / 8); /* light */
+    /* Square, as the reader's icons: as wide as it is tall, sharp corners. */
+    CHECK(px_at(px, APPICON_SIZE, 8.5, 8.5) < 96 && px_at(px, APPICON_SIZE, 23.5, 23.5) < 96);
+    CHECK(px_at(px, APPICON_SIZE, 16, 23.5) < 64 && px_at(px, APPICON_SIZE, 23.5, 16) < 64);
+    CHECK(px_at(px, APPICON_SIZE, 16, 25) == 255 && px_at(px, APPICON_SIZE, 25, 16) == 255);
     CHECK(px_at(px, APPICON_SIZE, 1, 1) == 255);   /* around it */
-    CHECK(px_at(px, APPICON_SIZE, 5, 16) < 64);    /* the page's outline */
-    CHECK(px_at(px, APPICON_SIZE, 6.8, 16) == 255); /* inside the page */
-    CHECK(px_at(px, APPICON_SIZE, 16, 9.4) < 64);  /* the masthead's outline */
-    CHECK(px_at(px, APPICON_SIZE, 16, 11.2) == 255); /* inside the masthead */
-    CHECK(px_at(px, APPICON_SIZE, 11, 16.4) < 64); /* a line of text */
-    CHECK(px_at(px, APPICON_SIZE, 11, 17.9) == 255); /* between lines */
-    CHECK(px_at(px, APPICON_SIZE, 20.2, 20.5) < 64); /* the hill in the picture */
-    CHECK(px_at(px, APPICON_SIZE, 20.2, 16.9) == 255); /* the picture's sky */
+    CHECK(px_at(px, APPICON_SIZE, 8.5, 16) < 64);  /* the square's outline */
+    CHECK(px_at(px, APPICON_SIZE, 9.6, 16) == 255); /* inside the square */
+    CHECK(px_at(px, APPICON_SIZE, 16, 10.7) < 64); /* the masthead's outline */
+    CHECK(px_at(px, APPICON_SIZE, 16, 11.75) == 255); /* inside the masthead */
+    CHECK(px_at(px, APPICON_SIZE, 12, 15.6) < 64); /* a line of text */
+    CHECK(px_at(px, APPICON_SIZE, 12, 16.85) == 255); /* between lines */
+    CHECK(px_at(px, APPICON_SIZE, 18.35, 19.6) < 64); /* the hill in the picture */
+    CHECK(px_at(px, APPICON_SIZE, 18.35, 16.2) == 255); /* the picture's sky */
     /* Focused: the reader's selected look, white lines in a black circle. */
     CHECK(px_at(fx, APPICON_SIZE, 0.5, 0.5) == 255); /* a corner, outside the circle */
     CHECK(px_at(fx, APPICON_SIZE, 16, 3) == 0);      /* the circle */
-    CHECK(px_at(fx, APPICON_SIZE, 6.8, 16) == 0);    /* inside the page */
-    CHECK(px_at(fx, APPICON_SIZE, 5, 16) > 192);     /* the outline, white */
+    CHECK(px_at(fx, APPICON_SIZE, 9.6, 16) == 0);    /* inside the square */
+    CHECK(px_at(fx, APPICON_SIZE, 8.5, 16) > 192);   /* the outline, white */
 }
 
 static void test_bmp(void)

@@ -10,12 +10,13 @@
 #include <math.h>
 
 /* ---- the drawing: the website's journal as thin line art on a 32-unit
- * grid, like the reader's own app icons (the firmware 6 "Line" theme:
- * black outlines on white, wide padding). Selected, the reader's icons are
- * a black circle with the drawing in white; the focused icon is that. */
+ * grid, like the reader's own app icons (the firmware 6 "Line" theme). Its
+ * size and lines were measured from the reader's Notes and Apps icons beside
+ * it: a square about 15 units (57 px at 122) with nearly square corners, and
+ * lines about 0.65 units (2.5 px). Selected, the reader's icons are a black
+ * circle with the drawing in white; the focused icon is that. */
 
-
-#define STROKE 1.05 /* units: about 4 px at 122 */
+#define STROKE 0.65
 
 /* Distance from (x, y) to the outline of a rounded rectangle (negative
  * inside, positive outside). */
@@ -51,16 +52,16 @@ static int in_triangle(double x, double y, const double *p)
 static int ink(double x, double y)
 {
     const double h = STROKE / 2;
-    if (fabs(rrect_dist(x, y, 5, 6.5, 22, 19, 2.2)) <= h) /* the page */
+    if (fabs(rrect_dist(x, y, 8.5, 8.5, 15, 15, 0.35)) <= h) /* the page: a square */
         return 1;
-    if (fabs(rrect_dist(x, y, 8.2, 9.4, 15.6, 3.6, 0.6)) <= h * 0.9) /* the masthead */
+    if (fabs(rrect_dist(x, y, 10.7, 10.7, 10.6, 2.1, 0.15)) <= h) /* the masthead */
         return 1;
     for (int i = 0; i < 3; i++) /* three lines of text */
-        if (seg_dist(x, y, 8.7, 16.4 + i * 3, 13.6, 16.4 + i * 3) <= h * 0.95)
+        if (seg_dist(x, y, 10.8, 15.6 + i * 2.5, 13.9, 15.6 + i * 2.5) <= h)
             return 1;
-    if (fabs(rrect_dist(x, y, 16.6, 15.4, 7.2, 7, 0.4)) <= h * 0.9) /* the picture */
+    if (fabs(rrect_dist(x, y, 15.4, 14.7, 5.9, 6.6, 0.15)) <= h) /* the picture */
         return 1;
-    static const double hill[6] = {17.6, 21.6, 20.2, 18.4, 22.8, 21.6};
+    static const double hill[6] = {16.4, 20.4, 18.35, 17.6, 20.3, 20.4};
     return in_triangle(x, y, hill);
 }
 
