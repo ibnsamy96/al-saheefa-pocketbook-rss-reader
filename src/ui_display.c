@@ -11,46 +11,10 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* The custom colors offered, light to dark. */
-static const int levels[4] = {0xFF, 0xCC, 0x44, 0x00};
-static const str_id level_names[4] = {S_C_WHITE, S_C_LGRAY, S_C_DGRAY, S_C_BLACK};
-
 static void draw_label(const char *text, int y)
 {
     const int m = px(48);
     text_draw_simple(text, FS.label, TFONT_BOLD, mx(m, ui_W - 2 * m), y, ui_W - 2 * m, 1, align_start(), GFX_DARK);
-}
-
-/* A square in its real gray: drawn as a picture, so the theme's color
- * mapping leaves it alone. */
-static void swatch(int x, int y, int s, int gray)
-{
-    uint8_t *buf = malloc((size_t)s * s);
-    if (!buf)
-        return;
-    memset(buf, gray, (size_t)s * s);
-    draw_gray(x, y, s, s, buf);
-    free(buf);
-}
-
-/* A row of four color choices; cur is the chosen gray. */
-static int draw_colors(int y, const char *label, int cur, action_t act)
-{
-    const int m = px(48), w = ui_W - 2 * m, lw = px(200), s = px(66);
-    int lh = text_line_height(FS.button);
-    text_draw_simple(label, FS.button, TFONT_BOLD, mx(m, lw), y + (s - lh) / 2, lw, 1, align_start(), GFX_BLACK);
-    int cw = (w - lw) / 4;
-    for (int i = 0; i < 4; i++) {
-        int cx = m + lw + i * cw, sx = mx(cx + (cw - s) / 2, s);
-        swatch(sx, y, s, levels[i]);
-        int on = levels[i] == cur;
-        gfx_frame(sx - px(on ? 8 : 0), y - px(on ? 8 : 0), s + px(on ? 16 : 0), s + px(on ? 16 : 0), px(on ? 5 : 2),
-                  GFX_BLACK);
-        text_draw_simple(tr(level_names[i]), FS.small, on ? TFONT_BOLD : TFONT_REGULAR, mx(cx, cw), y + s + px(12),
-                         cw, 1, TALIGN_CENTER, on ? GFX_BLACK : GFX_DARK);
-        hit_add(mx(cx, cw), y - px(10), cw, s + px(60), act, i);
-    }
-    return s + px(12) + text_line_height(FS.small);
 }
 
 /* The reading modes: options that can be combined, as check rows; none
@@ -104,16 +68,19 @@ static void draw(void)
                                   TFONT_REGULAR, mx(m, w), y, w, 2, align_start(), GFX_DARK);
             y += px(18);
         } else if (cur == THEME_CUSTOM) {
-            y += px(12);
-            y += draw_colors(y, tr(S_BACKGROUND), prefs_custom_bg(), ACT_CUSTOM_BG) + px(28);
-            y += draw_colors(y, tr(S_TEXT_COLOR), prefs_custom_fg(), ACT_CUSTOM_FG) + px(18);
-            if (!prefs_colors_readable(prefs_custom_bg(), prefs_custom_fg())) {
-                const int is = px(36);
-                icon_draw(ICON_WARNING, mx(m, is), y, is, GFX_BLACK);
-                y += text_draw_simple(tr(S_COLORS_CLOSE_NOTE), FS.meta, TFONT_BOLD, mx(m + is + px(16), w - is - px(16)),
-                                      y, w - is - px(16), 2, align_start(), GFX_BLACK);
-                y += px(18);
-            }
+            /* The colors chosen, as two swatches, and a row to their page. */
+            char sum[160];
+            snprintf(sum, sizeof(sum), tr(S_COLORS_SUMMARY), tr(S_BACKGROUND), ui_color_name(0, prefs_custom_bg_rgb()),
+                     tr(S_TEXT_COLOR), ui_color_name(1, prefs_custom_fg_rgb()));
+            int rh = px(118), s = px(44);
+            draw_nav_row(y, rh, -1, tr(S_THEME_CUSTOM), sum, ACT_GOTO, SCR_COLORS);
+            /* the two swatches before the chevron */
+            int sx = ui_W - m - px(60) - 2 * s - px(12), sy = y + (rh - s) / 2;
+            ui_swatch(mx(sx, s), sy, s, s, prefs_custom_bg_rgb());
+            gfx_frame(mx(sx, s) - px(2), sy - px(2), s + px(4), s + px(4), px(2), GFX_BLACK);
+            ui_swatch(mx(sx + s + px(12), s), sy, s, s, prefs_custom_fg_rgb());
+            gfx_frame(mx(sx + s + px(12), s) - px(2), sy - px(2), s + px(4), s + px(4), px(2), GFX_BLACK);
+            y += rh + px(18);
         }
     }
     y += draw_check_row(y, tr(S_INVERT_PICTURES), prefs_invert_pictures(), ACT_INVERT_PICS, 0);
@@ -136,22 +103,17 @@ static void action(action_t a, int param)
 {
     switch (a) {
     case ACT_THEME:
+        if (param == THEME_CUSTOM && prefs_theme_mode() != THEME_CUSTOM) {
+            /* Custom: the colors at once, then their page */
+            prefs_set_theme_mode(THEME_CUSTOM);
+            ui_apply_theme();
+            store_save_settings();
+            ui_goto(SCR_COLORS);
+            break;
+        }
         prefs_set_theme_mode((theme_mode_t)param);
         apply(1);
         break;
-    case ACT_CUSTOM_BG:
-    case ACT_CUSTOM_FG: {
-        int bg = a == ACT_CUSTOM_BG ? levels[param & 3] : prefs_custom_bg();
-        int fg = a == ACT_CUSTOM_FG ? levels[param & 3] : prefs_custom_fg();
-        if (prefs_set_custom_colors(bg, fg)) {
-            ui_message(tr(S_COLORS_SAME));
-            break;
-        }
-        apply(1);
-        if (!prefs_colors_readable(bg, fg))
-            ui_message(tr(S_COLORS_CLOSE_WARN)); /* applied all the same */
-        break;
-    }
     case ACT_INVERT_PICS:
         prefs_set_invert_pictures(!prefs_invert_pictures());
         apply(0);

@@ -96,6 +96,17 @@ static void shot(const char *name)
         printf("%s\n", path);
 }
 
+/* The same as a color reader shows it (RGB PNG). */
+static void shot_color(const char *name)
+{
+    char path[1024];
+    snprintf(path, sizeof(path), "%s/%s_%02d_%s.png", out_dir, i18n_code(i18n_lang()), ++shot_no, name);
+    if (gfx_save_png_color(path))
+        fprintf(stderr, "cannot write %s\n", path);
+    else
+        printf("%s\n", path);
+}
+
 /* Highlights the first sentence of the k-th paragraph (from 0, pictures not
  * counted) of an article's text, with a note or none. Returns the note's
  * index, or -1. */
@@ -1261,22 +1272,39 @@ static void run(lang_t lang)
     ui_go_back();
     screen_settings.action(ACT_GOTO, SCR_DISPLAY);
     shot("appearance");
-    screen_display.action(ACT_THEME, THEME_CUSTOM);
-    screen_display.action(ACT_CUSTOM_BG, 1);
+    screen_display.action(ACT_THEME, THEME_CUSTOM); /* opens the colors */
+    if (ui_current() != SCR_COLORS)
+        fprintf(stderr, "display-check: FAIL Custom did not open its colors\n");
+    screen_colors.action(ACT_CUSTOM_BG, 7); /* light gray */
     shot("appearance_custom");
-    screen_display.action(ACT_CUSTOM_FG, 1); /* light gray on light gray: refused */
+    screen_colors.action(ACT_CUSTOM_FG, 6); /* light gray on light gray: refused */
     shot("appearance_same");
     ui_key(UIK_BACK);
     if (prefs_custom_fg() != 0)
         fprintf(stderr, "display-check: FAIL the same color twice accepted\n");
-    screen_display.action(ACT_CUSTOM_BG, 0);
-    screen_display.action(ACT_CUSTOM_FG, 1); /* light gray on white: close, applied with a warning */
+    screen_colors.action(ACT_CUSTOM_BG, 0);
+    screen_colors.action(ACT_CUSTOM_FG, 6); /* light gray on white: close, applied with a warning */
     shot("appearance_close_warning");
     ui_key(UIK_BACK);
     shot("appearance_close");
     if (prefs_custom_bg() != 0xFF || prefs_custom_fg() != 0xCC)
         fprintf(stderr, "display-check: FAIL close colors not applied\n");
-    screen_display.action(ACT_CUSTOM_FG, 3);
+    screen_colors.action(ACT_CUSTOM_FG, 4); /* dark green on white */
+    screen_colors.action(ACT_CUSTOM_BG, 3); /* mint */
+    if (ui_dialog_active())
+        fprintf(stderr, "display-check: FAIL mint and dark green warned as close\n");
+    if (prefs_custom_bg_rgb() != 0xE2F0E4 || prefs_custom_fg_rgb() != 0x1E4630 || prefs_custom_bg() != 234)
+        fprintf(stderr, "display-check: FAIL mint and dark green not kept (%06X %06X %d)\n",
+                (unsigned)prefs_custom_bg_rgb(), (unsigned)prefs_custom_fg_rgb(), prefs_custom_bg());
+    shot("custom_colors_gray");
+    gfx_set_color_screen(1);
+    ui_refresh_screen(1);
+    shot_color("custom_colors_color");
+    gfx_set_color_screen(0);
+    ui_go_back();
+    shot("appearance_custom_row");
+    screen_colors.action(ACT_CUSTOM_BG, 0);
+    screen_colors.action(ACT_CUSTOM_FG, 0);
     screen_display.action(ACT_THEME, THEME_DARK);
     screen_display.action(ACT_READING_MODE, RF_EASY);
     shot("appearance_dark_easy");

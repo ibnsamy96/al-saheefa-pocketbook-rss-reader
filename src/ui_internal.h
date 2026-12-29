@@ -50,6 +50,7 @@ typedef enum {
     SCR_BOOK_ORDER,   /* the book's articles: order, groups, the cover's articles */
     SCR_BOOK_PREVIEW, /* the book's pages before it is made */
     SCR_LANG_FIRST,   /* the first start: choose the language, then the tour */
+    SCR_COLORS,       /* Appearance > Custom colors: papers and text colors */
     SCR_COUNT
 } screen_id;
 
@@ -394,7 +395,11 @@ void stats_open(void);
 extern const screen_t screen_list, screen_article, screen_sources, screen_settings, screen_edit, screen_add_sources,
     screen_files, screen_fonts, screen_font_help, screen_search, screen_share, screen_export, screen_report, screen_keywords, screen_headlines, screen_lang_first;
 extern const screen_t screen_licenses, screen_license, screen_story, screen_pdf_page, screen_book;
-extern const screen_t screen_book_cover, screen_book_order, screen_book_preview;
+extern const screen_t screen_book_cover, screen_book_order, screen_book_preview, screen_colors;
+/* A color's name from the custom lists (fg: the text colors). */
+const char *ui_color_name(int fg, uint32_t rgb);
+/* A swatch in its real color on color screens, in its gray on the others. */
+void ui_swatch(int x, int y, int w, int h, uint32_t rgb);
 /* Licenses: how many there are, and the pages of the one shown (0 when its file is missing). */
 int licenses_count(void);
 int license_pages(void);

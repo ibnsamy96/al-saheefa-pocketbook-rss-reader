@@ -2,6 +2,7 @@
 
 #include "cJSON.h"
 
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -43,7 +44,8 @@ reading_prefs_t prefs_flags_values(int flags)
 }
 
 static theme_mode_t s_theme;
-static int s_bg, s_fg, s_invert_pics;
+static uint32_t s_bg, s_fg; /* 0xRRGGBB */
+static int s_invert_pics;
 static reading_prefs_t s_reading;
 static int s_flags; /* RF_* bits, or RF_CUSTOM */
 static int s_zen;
@@ -57,8 +59,8 @@ static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v;
 void prefs_defaults(void)
 {
     s_theme = THEME_DEVICE;
-    s_bg = 255;
-    s_fg = 0;
+    s_bg = 0xFFFFFF;
+    s_fg = 0x000000;
     s_invert_pics = 0;
     s_reading = standard;
     s_flags = 0;
@@ -121,11 +123,12 @@ void prefs_load(const cJSON *root)
         for (int i = 0; m && i < 4; i++)
             if (!strcmp(m, theme_names[i]))
                 s_theme = (theme_mode_t)i;
+        /* The colors (2.7.0); before them, only the grays. */
         int bg = clampi(ji(t, "bg", 255), 0, 255), fg = clampi(ji(t, "fg", 0), 0, 255);
-        if (bg != fg) { /* the same gray would hide everything */
-            s_bg = bg;
-            s_fg = fg;
-        }
+        int bgc = ji(t, "bg_rgb", -1), fgc = ji(t, "fg_rgb", -1);
+        uint32_t b = bgc >= 0 ? (uint32_t)bgc & 0xFFFFFF : (uint32_t)bg * 0x010101u;
+        uint32_t f = fgc >= 0 ? (uint32_t)fgc & 0xFFFFFF : (uint32_t)fg * 0x010101u;
+        prefs_set_custom_rgb(b, f); /* the same color twice would hide everything: kept as before */
         s_invert_pics = ji(t, "invert_pictures", 0) ? 1 : 0;
     }
     const cJSON *r = cJSON_GetObjectItemCaseSensitive(root, "reading");
@@ -168,8 +171,10 @@ void prefs_save(cJSON *root)
 {
     cJSON *t = cJSON_AddObjectToObject(root, "theme");
     cJSON_AddStringToObject(t, "mode", theme_names[s_theme]);
-    cJSON_AddNumberToObject(t, "bg", s_bg);
-    cJSON_AddNumberToObject(t, "fg", s_fg);
+    cJSON_AddNumberToObject(t, "bg", prefs_rgb_gray(s_bg)); /* for versions before 2.7.0 */
+    cJSON_AddNumberToObject(t, "fg", prefs_rgb_gray(s_fg));
+    cJSON_AddNumberToObject(t, "bg_rgb", (double)s_bg);
+    cJSON_AddNumberToObject(t, "fg_rgb", (double)s_fg);
     if (s_invert_pics)
         cJSON_AddNumberToObject(t, "invert_pictures", 1);
     {
@@ -215,16 +220,80 @@ void prefs_save(cJSON *root)
 
 theme_mode_t prefs_theme_mode(void) { return s_theme; }
 void prefs_set_theme_mode(theme_mode_t m) { s_theme = m <= THEME_CUSTOM ? m : THEME_DEVICE; }
-int prefs_custom_bg(void) { return s_bg; }
-int prefs_custom_fg(void) { return s_fg; }
-int prefs_colors_readable(int bg, int fg) { return abs(bg - fg) >= 120; }
+/* Soft colors, which color e-ink shows well, and the four grays of
+ * earlier versions (white, light gray, dark gray, black), so settings made
+ * then are still in the lists. */
+const uint32_t prefs_bg_colors[PREFS_BG_COLORS] = {
+    0xFFFFFF, /* white */
+    0xF7F1E3, /* cream */
+    0xF1E4C8, /* sepia */
+    0xE2F0E4, /* mint */
+    0xE1EBF5, /* light blue */
+    0xF5E3E3, /* rose */
+    0xECE6F4, /* lavender */
+    0xCCCCCC, /* light gray */
+    0x444444, /* dark gray */
+    0x000000, /* black */
+};
+const uint32_t prefs_fg_colors[PREFS_FG_COLORS] = {
+    0x000000, /* black */
+    0x444444, /* dark gray */
+    0x4A3524, /* brown */
+    0x1F3355, /* navy */
+    0x1E4630, /* dark green */
+    0x5A1E2A, /* burgundy */
+    0xCCCCCC, /* light gray */
+    0xFFFFFF, /* white */
+};
+
+int prefs_rgb_gray(uint32_t c)
+{
+    int r = (int)(c >> 16 & 255), g = (int)(c >> 8 & 255), b = (int)(c & 255);
+    return (r * 299 + g * 587 + b * 114 + 500) / 1000;
+}
+
+/* Relative luminance (sRGB, WCAG 2). */
+static double rel_lum(uint32_t c)
+{
+    double v[3];
+    for (int i = 0; i < 3; i++) {
+        double s = (double)(c >> (16 - 8 * i) & 255) / 255.0;
+        v[i] = s <= 0.03928 ? s / 12.92 : pow((s + 0.055) / 1.055, 2.4);
+    }
+    return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+}
+
+int prefs_rgb_readable(uint32_t bg, uint32_t fg)
+{
+    double a = rel_lum(bg), b = rel_lum(fg);
+    double hi = a > b ? a : b, lo = a > b ? b : a;
+    return (hi + 0.05) / (lo + 0.05) >= 4.5;
+}
+
+int prefs_custom_bg(void) { return prefs_rgb_gray(s_bg); }
+int prefs_custom_fg(void) { return prefs_rgb_gray(s_fg); }
+uint32_t prefs_custom_bg_rgb(void) { return s_bg; }
+uint32_t prefs_custom_fg_rgb(void) { return s_fg; }
+
+int prefs_set_custom_rgb(uint32_t bg, uint32_t fg)
+{
+    bg &= 0xFFFFFF;
+    fg &= 0xFFFFFF;
+    if (bg == fg)
+        return -1;
+    s_bg = bg;
+    s_fg = fg;
+    return 0;
+}
+
+int prefs_colors_readable(int bg, int fg)
+{
+    return prefs_rgb_readable((uint32_t)clampi(bg, 0, 255) * 0x010101u, (uint32_t)clampi(fg, 0, 255) * 0x010101u);
+}
+
 int prefs_set_custom_colors(int bg, int fg)
 {
-    if (clampi(bg, 0, 255) == clampi(fg, 0, 255))
-        return -1;
-    s_bg = clampi(bg, 0, 255);
-    s_fg = clampi(fg, 0, 255);
-    return 0;
+    return prefs_set_custom_rgb((uint32_t)clampi(bg, 0, 255) * 0x010101u, (uint32_t)clampi(fg, 0, 255) * 0x010101u);
 }
 int prefs_invert_pictures(void) { return s_invert_pics; }
 void prefs_set_invert_pictures(int on) { s_invert_pics = on ? 1 : 0; }

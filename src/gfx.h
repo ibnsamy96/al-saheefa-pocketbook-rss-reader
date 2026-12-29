@@ -62,6 +62,18 @@ int gfx_color_rect_count(void);
 void gfx_set_palette(const uint8_t *map, const uint8_t *pic_map);
 /* Copies a region as it will be shown (palette applied) into out (w*h). */
 void gfx_output_region(int x, int y, int w, int h, uint8_t *out);
+/* Color screens: every gray level of the canvas shown as rgb[level]
+ * (0xRRGGBB); pictures keep their gray. NULL: grays only. */
+void gfx_set_palette_rgb(const uint32_t *rgb);
+/* 1 on a color screen (found once, on the reader from its hardware depth;
+ * the host has none unless the tests set it). */
+int gfx_color_screen(void);
+void gfx_set_color_screen(int on);
+/* 1 when the screen gets colors: a color screen and a color palette. */
+int gfx_color_output(void);
+/* The region as a color screen shows it: R, G, B a pixel (w*h*3), the
+ * color palette and the color rectangles applied. */
+void gfx_output_region_rgb(int x, int y, int w, int h, uint8_t *out);
 
 /* Pushes a region to the physical screen. full = 1 forces a full e-ink
  * refresh (flashes, clears ghosting); otherwise a partial update.

@@ -169,7 +169,32 @@ static void test_prefs(const char *dir)
     CHECK(prefs_reading()->body == READ_SIZE_MAX && prefs_reading_flags() == RF_CUSTOM);
     CHECK(prefs_zen() && prefs_notes_view() == NOTES_ALL);
     CHECK(prefs_notes_export()->format == NEXP_MD && prefs_notes_export()->group == NGROUP_DATE);
+    /* The colors (2.7.0): kept as colors, with their grays for older versions. */
+    CHECK(prefs_set_custom_rgb(0xE2F0E4, 0x1E4630) == 0 && prefs_custom_bg() == 234);
+    CHECK(prefs_set_custom_rgb(0x1F3355, 0x1F3355) == -1);
+    CHECK(prefs_rgb_readable(0xE2F0E4, 0x1E4630) && prefs_rgb_readable(0xF1E4C8, 0x4A3524));
+    CHECK(!prefs_rgb_readable(0xFFFFFF, 0xCCCCCC) && !prefs_rgb_readable(0x444444, 0x000000));
+    for (int i = 0; i < PREFS_BG_COLORS; i++) /* each paper has a readable text color */
+    {
+        int ok = 0;
+        for (int j = 0; j < PREFS_FG_COLORS; j++)
+            ok |= prefs_rgb_readable(prefs_bg_colors[i], prefs_fg_colors[j]);
+        CHECK(ok);
+    }
+    store_save_settings();
     store_shutdown();
+    CHECK(store_init(dir) == 0);
+    CHECK(prefs_custom_bg_rgb() == 0xE2F0E4 && prefs_custom_fg_rgb() == 0x1E4630);
+    store_shutdown();
+    {
+        /* Settings from before 2.7.0: grays only, read as gray colors. */
+        char path[1100];
+        snprintf(path, sizeof(path), "%s/settings.json", dir);
+        CHECK(file_write_safe(path, "{\"theme\":{\"mode\":\"custom\",\"bg\":204,\"fg\":68}}", 44) == 0);
+        CHECK(store_init(dir) == 0);
+        CHECK(prefs_custom_bg_rgb() == 0xCCCCCC && prefs_custom_fg_rgb() == 0x444444 && prefs_custom_bg() == 204);
+        store_shutdown();
+    }
 }
 
 /* export.c saves files there; only the text exports are tested here. */

@@ -237,6 +237,28 @@ void gfx_triangle(int x0, int y0, int x1, int y1, int x2, int y2, uint8_t c)
 static uint8_t g_map[256], g_pic_map[256];
 static int g_palette_on;
 static int g_pics[MAX_PICS][4], g_npics;
+static uint32_t g_rgb_map[256];
+static int g_rgb_on, g_color_screen = -1;
+
+void gfx_set_palette_rgb(const uint32_t *rgb)
+{
+    g_rgb_on = rgb != NULL;
+    for (int i = 0; rgb && i < 256; i++)
+        g_rgb_map[i] = rgb[i] & 0xFFFFFF;
+}
+
+int gfx_color_screen(void)
+{
+#ifdef PB_DEVICE
+    if (g_color_screen < 0)
+        g_color_screen = GetHardwareDepth() > 8;
+#endif
+    return g_color_screen > 0;
+}
+
+void gfx_set_color_screen(int on) { g_color_screen = on ? 1 : 0; }
+
+int gfx_color_output(void) { return g_rgb_on && gfx_color_screen(); }
 
 void gfx_set_palette(const uint8_t *map, const uint8_t *pic_map)
 {
@@ -313,6 +335,50 @@ void gfx_output_region(int x, int y, int w, int h, uint8_t *out)
     }
 }
 
+void gfx_output_region_rgb(int x, int y, int w, int h, uint8_t *out)
+{
+    uint8_t *gray = malloc((size_t)w);
+    if (!gray)
+        return;
+    for (int j = 0; j < h; j++) {
+        int yy = y + j;
+        uint8_t *dst = out + (size_t)j * w * 3;
+        gfx_output_region(x, yy, w, 1, gray);
+        if (g_rgb_on) { /* the theme's colors, except in pictures */
+            const uint8_t *src = g_screen.px + (size_t)yy * g_screen.w + x;
+            for (int i = 0; i < w; i++) {
+                uint32_t c = g_rgb_map[src[i]];
+                dst[3 * i] = (uint8_t)(c >> 16);
+                dst[3 * i + 1] = (uint8_t)(c >> 8);
+                dst[3 * i + 2] = (uint8_t)c;
+            }
+            for (int k = 0; k < g_npics; k++) {
+                const int *r = g_pics[k];
+                if (yy < r[1] || yy >= r[3])
+                    continue;
+                int a = r[0] > x ? r[0] : x, b = r[2] < x + w ? r[2] : x + w;
+                for (int xx = a; xx < b; xx++)
+                    dst[3 * (xx - x)] = dst[3 * (xx - x) + 1] = dst[3 * (xx - x) + 2] = gray[xx - x];
+            }
+        } else {
+            for (int i = 0; i < w; i++)
+                dst[3 * i] = dst[3 * i + 1] = dst[3 * i + 2] = gray[i];
+        }
+        for (int i = 0; i < g_ncolors; i++) {
+            const int *r = g_colors[i];
+            if (yy < r[1] || yy >= r[3])
+                continue;
+            int a = r[0] > x ? r[0] : x, b = r[2] < x + w ? r[2] : x + w;
+            for (int xx = a; xx < b; xx++) {
+                dst[3 * (xx - x)] = (uint8_t)(r[4] >> 16);
+                dst[3 * (xx - x) + 1] = (uint8_t)(r[4] >> 8);
+                dst[3 * (xx - x) + 2] = (uint8_t)r[4];
+            }
+        }
+    }
+    free(gray);
+}
+
 void gfx_blit(int x, int y, const uint8_t *img, int iw, int ih, int pitch)
 {
     {
@@ -344,6 +410,21 @@ void gfx_update(int x, int y, int w, int h, int full)
     if (w <= 0 || h <= 0)
         return;
 
+    if (gfx_color_output()) {
+        /* A color screen with a colored theme: a 24-bit bitmap (R, G, B),
+         * the color rectangles in it. */
+        ibitmap *cb = malloc(sizeof(ibitmap) + (size_t)w * h * 3);
+        if (cb) {
+            cb->width = (unsigned short)w;
+            cb->height = (unsigned short)h;
+            cb->depth = 24;
+            cb->scanline = (unsigned short)(w * 3);
+            gfx_output_region_rgb(x, y, w, h, cb->data);
+            DrawBitmap(x, y, cb);
+            free(cb);
+            goto refresh;
+        }
+    }
     /* Copy the region into an 8-bit InkView bitmap and draw it. */
     size_t sz = sizeof(ibitmap) + (size_t)w * h;
     ibitmap *bmp = malloc(sz);
@@ -368,6 +449,7 @@ void gfx_update(int x, int y, int w, int h, int full)
             FillArea(x0, y0, x1 - x0, y1 - y0, r[4]);
     }
 
+refresh:
     if (full == 2)
         DynamicUpdateA2(x, y, w, h);
     else if (full)
@@ -411,24 +493,11 @@ int gfx_save_png_color(const char *path)
     png_set_IHDR(png, info, (png_uint_32)g_screen.w, (png_uint_32)g_screen.h, 8, PNG_COLOR_TYPE_RGB,
                  PNG_INTERLACE_NONE, PNG_COMPRESSION_TYPE_DEFAULT, PNG_FILTER_TYPE_DEFAULT);
     png_write_info(png, info);
-    uint8_t *gray = malloc((size_t)g_screen.w), *rgb = malloc((size_t)g_screen.w * 3);
-    for (int y = 0; gray && rgb && y < g_screen.h; y++) {
-        gfx_output_region(0, y, g_screen.w, 1, gray);
-        for (int x = 0; x < g_screen.w; x++)
-            rgb[3 * x] = rgb[3 * x + 1] = rgb[3 * x + 2] = gray[x];
-        for (int i = 0; i < g_ncolors; i++) {
-            const int *r = g_colors[i];
-            if (y < r[1] || y >= r[3])
-                continue;
-            for (int x = r[0]; x < r[2]; x++) {
-                rgb[3 * x] = (uint8_t)(r[4] >> 16);
-                rgb[3 * x + 1] = (uint8_t)(r[4] >> 8);
-                rgb[3 * x + 2] = (uint8_t)r[4];
-            }
-        }
+    uint8_t *rgb = malloc((size_t)g_screen.w * 3);
+    for (int y = 0; rgb && y < g_screen.h; y++) {
+        gfx_output_region_rgb(0, y, g_screen.w, 1, rgb);
         png_write_row(png, rgb);
     }
-    free(gray);
     free(rgb);
     png_write_end(png, NULL);
     png_destroy_write_struct(&png, &info);

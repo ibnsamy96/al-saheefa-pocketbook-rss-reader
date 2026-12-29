@@ -51,13 +51,26 @@ void prefs_save(struct cJSON *settings_root);
 /* ---- theme */
 theme_mode_t prefs_theme_mode(void);
 void prefs_set_theme_mode(theme_mode_t m);
-/* Custom colors (gray levels 0 black .. 255 white). */
-int prefs_custom_bg(void);
+/* Custom colors. Each is a color (0xRRGGBB, shown on color screens) with
+ * its gray (0 black .. 255 white, its luminance, shown on gray screens). */
+#define PREFS_BG_COLORS 10
+#define PREFS_FG_COLORS 8
+extern const uint32_t prefs_bg_colors[PREFS_BG_COLORS]; /* papers, light to dark */
+extern const uint32_t prefs_fg_colors[PREFS_FG_COLORS]; /* text colors, dark to light */
+int prefs_custom_bg(void); /* the grays */
 int prefs_custom_fg(void);
-/* Returns 0, or -1 for the same gray twice (nothing would be visible).
- * Close grays are allowed; prefs_colors_readable says whether to warn. */
+uint32_t prefs_custom_bg_rgb(void);
+uint32_t prefs_custom_fg_rgb(void);
+/* Returns 0, or -1 for the same color twice (nothing would be visible).
+ * Close colors are allowed; prefs_rgb_readable says whether to warn. */
+int prefs_set_custom_rgb(uint32_t bg, uint32_t fg);
+/* The same with grays (a gray is the color with R = G = B). */
 int prefs_set_custom_colors(int bg, int fg);
 int prefs_colors_readable(int bg, int fg);
+/* At least 4.5:1 contrast (WCAG, from the colors' luminance). */
+int prefs_rgb_readable(uint32_t bg, uint32_t fg);
+/* A color's gray: its luminance, 0..255. */
+int prefs_rgb_gray(uint32_t rgb);
 int prefs_invert_pictures(void);
 void prefs_set_invert_pictures(int on);
 

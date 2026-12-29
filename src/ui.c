@@ -792,7 +792,7 @@ static const screen_t *screens[SCR_COUNT] = {&screen_list, &screen_article, &scr
                                              &screen_tags, &screen_tag_articles, &screen_tag_edit, &screen_tag_pick,
                                              &screen_licenses, &screen_license, &screen_story, &screen_pdf_page,
                                              &screen_book, &screen_book_cover, &screen_book_order,
-                                             &screen_book_preview, &screen_lang_first};
+                                             &screen_book_preview, &screen_lang_first, &screen_colors};
 static screen_id stack[16];
 static int depth = 1; /* stack[0] = SCR_LIST */
 
@@ -989,14 +989,25 @@ void ui_apply_theme(void)
     ui_theme_colors(&theme_bg, &theme_fg);
     int contrast = prefs_reading()->bold; /* High contrast */
     uint8_t map[256], pic[256];
+    uint32_t rgb[256];
+    /* Custom colors are shown in color on color screens. */
+    int colored = prefs_theme_mode() == THEME_CUSTOM;
+    uint32_t cb = prefs_custom_bg_rgb(), cf = prefs_custom_fg_rgb();
     for (int v = 0; v < 256; v++) {
         int c = v;
         if (contrast) /* gray text and anti-aliasing pushed toward black */
             c = v < 0x70 ? 0 : (v - 0x70) * 255 / (255 - 0x70);
         map[v] = (uint8_t)(theme_fg + (theme_bg - theme_fg) * c / 255);
         pic[v] = (uint8_t)(ui_dark() && prefs_invert_pictures() ? 255 - v : v);
+        uint32_t o = 0;
+        for (int sh = 16; sh >= 0; sh -= 8) {
+            int f = (int)(cf >> sh & 255), k = (int)(cb >> sh & 255);
+            o |= (uint32_t)(f + (k - f) * c / 255) << sh;
+        }
+        rgb[v] = o;
     }
     gfx_set_palette(map, pic);
+    gfx_set_palette_rgb(colored ? rgb : NULL);
 }
 
 void ui_open_article(int index)
