@@ -247,6 +247,24 @@ A backup (`Al-Saheefa-backup-<date>.json` in the main folder) is one JSON object
   screen, a 256-entry table maps each gray between the chosen background and text
   colors; rectangles drawn by `gfx_blit` (pictures) use a second table that keeps their
   tones (or inverts them, by choice). See `gfx_set_palette`.
+- **Colors on color readers** (2.7.0): the custom colors are kept as 0xRRGGBB
+  (`theme.bg_rgb`/`fg_rgb` in settings, from the lists `prefs_bg_colors` and
+  `prefs_fg_colors`), with their grays (luminance) still in `theme.bg`/`fg` for older
+  versions and gray screens. `ui_apply_theme` also gives `gfx_set_palette_rgb` a
+  256-entry table from the text color to the background color (with the High contrast
+  curve); only Custom colors has one. `gfx_color_screen()` is `GetHardwareDepth() > 8`,
+  found once (the host has no color screen unless the tests call
+  `gfx_set_color_screen`). When both hold, `gfx_update` sends a 24-bit `ibitmap`
+  (R, G, B a pixel) made by `gfx_output_region_rgb`: the table for the canvas,
+  pictures in their gray, color rectangles in their color; otherwise the 8-bit path
+  is unchanged. Readable pairs: 4.5:1 contrast (`prefs_rgb_readable`, WCAG).
+  `UI_SHOTS_THEMES=1 build-host/ui_shots …` shoots the main screens again in five
+  color pairs, as color and gray readers show them.
+- **PDF colors**: `THEMES` in `export.c`, nine sets (background, text, secondary,
+  accent, highlight). The first four keep their numbers from 1.x; Cream, Mint, Rose,
+  Lavender and Slate (2.7.0) match the screen's custom colors. `test_export` checks
+  each set's contrast and makes every cover design in every set. On screen they are a
+  row of swatches (`ui_theme_row`), drawn in gray and recorded as color rectangles.
 - **Selection**: the device sends a hold (`EVT_POINTERLONG`/`HOLD`) only when the finger
   stayed near where it went down; `ui_hold`, `ui_drag` and `ui_release` reach the article
   page. `text_layout_hit` and `text_layout_range_rects` map points to characters and

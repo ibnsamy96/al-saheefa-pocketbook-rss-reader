@@ -253,6 +253,17 @@
     and the reader's Contents list shows the sources with their articles under them.
 60. **Covers' name**: make a book with each of the eight covers in English and in
     Arabic: each shows Al-Saheefa (or «الصحيفة») in the name's font, readable and not cut.
+61. **Custom colors (any reader)**: Settings → Appearance → Custom colors opens its page:
+    ten backgrounds and eight text colors with names. On the 632 each swatch is a gray;
+    choosing Mint and Dark green gives a light gray page with dark text. Back: the
+    Appearance row shows both names and two swatches. Light, Dark and Follow device look
+    as before.
+62. **On a color reader** (not tested by us: nobody had one): `run.log` gives a depth
+    above 8. Custom colors shows its swatches in color; choosing Mint and Dark green
+    turns the whole app mint with dark green text, pictures stay gray, tag colors still
+    show. If the colors come out wrong (for example blue looks orange: red and blue
+    swapped), report it with `run.log`. Export PDF and Notes export show the nine
+    colors' swatches in color.
 
 ## Debugging
 
