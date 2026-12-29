@@ -123,7 +123,7 @@ scripts/make-demo-data.sh /tmp/shots-data   # a new folder
 ones when both exist (a single data folder still works, for other data).
 
 Then `scripts/update-screenshots.sh /tmp/shots-data` runs `ui_shots` on a copy of it and
-copies the images the README uses into `screenshots/`. `screenshots/map.txt` says which
+copies the images the README and `docs/screenshots.md` use into `screenshots/`. `screenshots/map.txt` says which
 `ui_shots` image each README file comes from (by name, without its number, so new
 scenes don't break it). Look at the changed images before committing.
 

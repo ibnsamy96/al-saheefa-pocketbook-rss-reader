@@ -158,3 +158,6 @@ book-preview-en en_book_preview_chapter
 book-preview-ar ar_book_preview
 reset-en en_reset_q
 reset-ar ar_reset_q
+custom-colors-color-en en_custom_colors_color
+custom-colors-gray-ar ar_custom_colors_gray
+appearance-custom-ar ar_appearance_custom_row

@@ -14,7 +14,7 @@ features with real app screenshots, so it must change when the app does.
 
 - **A feature is added, changed or removed** → update the texts (and the screenshot)
   in the same session as the app change, after the app work is committed.
-- **A screen looks different** (new README screenshots) → refresh the site's screenshots.
+- **A screen looks different** (new screenshots in `screenshots/`) → refresh the site's screenshots.
 - **After every release** → set the new version.
 
 ## Steps
@@ -23,7 +23,8 @@ features with real app screenshots, so it must change when the app does.
 2. **Texts**: every text is in `src/i18n/en.ts` and `src/i18n/ar.ts`, with the same keys
    (`ar.ts` is typed against `en.ts`; a missing key fails `npm run check`). Write both
    languages, in the app's own words (the names of its buttons in each language, from
-   `src/i18n.c`). Only state what the app really does; take facts from the README.
+   `src/i18n.c`). Only state what the app really does; take facts from the README and
+   `docs/guide.md` (the full guide moved there in 2.7.0).
    - A main feature: `tour.items` (name and description) plus its screens in
      `src/data/features.ts` (an English and an Arabic screenshot name). Keep about 10.
    - A smaller feature: one line in `more.items`.
