@@ -420,10 +420,11 @@ Open it from **Settings → Manage sources**.
   headlines from the source. Lowering the maximum below what the source has asks
   whether to delete the extra ones now (**Delete now**) or after the next download
   (**Later**). Manage sources shows "Max N" on sources that have one.
-- **Add** opens the **Add sources** page, which has the three ways to add sources:
+- **Add** opens the **Add sources** page, which has the four ways to add sources:
   - **Add source**: type a name and a feed link (RSS or Atom). If you leave the name
     empty, the site's address is used.
   - **Import a JSON file** and **Import an OPML file**: see Sources files below.
+  - **From your phone**: see the next section.
 - **Delete**: shows a box on each source, and **Select all**. Tick the ones to delete,
   then choose at the bottom:
   - **Delete with articles**: their downloaded articles are deleted too.
@@ -442,6 +443,36 @@ Open it from **Settings → Manage sources**.
     everything.
 
   **Cancel** saves nothing.
+
+### From your phone
+
+**Add sources → From your phone → Open** lets your phone's browser manage the reader's
+sources, so you don't type links on the reader's keyboard.
+
+1. Connect your phone to the same Wi-Fi as the reader.
+2. Scan the QR code on the reader with the phone's camera, or type the address shown
+   under it (for example `http://192.168.1.23:8642/k7q2mx9a/`) in the phone's browser.
+3. The page lists your sources, in the reader's language and colors. There you can:
+   - **Add** a source (name, link, tag, maximum), paste **several links at once** (one
+     per line), or **add from a file** on the phone (a JSON sources file or backup, or an
+     OPML file, with the same folders question as on the reader);
+   - tap a source to change its name, link, tag or maximum, or delete it (the same
+     questions as on the reader follow: tag the articles it already has, delete the ones
+     over a new maximum);
+   - turn sources on or off with their switch;
+   - **Delete** several at once, with or without their articles.
+
+Each change is saved on the reader at once, and the reader's screen lists the latest
+ones. The page needs no internet: it comes from the reader, with the app's fonts.
+
+**The page doesn't open?** Some networks (guest, hotel and office Wi-Fi) keep devices
+apart. Turn on your phone's hotspot, connect the reader to it, and open From your phone
+again.
+
+The page works only while this screen is open: the address changes every time, and the
+reader stays awake meanwhile. It stops when you tap **Stop**, leave the screen, switch to
+another app, lose Wi-Fi, or after 15 minutes with nothing from the phone. **Start again**
+opens it with a new address. Wi-Fi itself stays on.
 
 ## Sources files
 

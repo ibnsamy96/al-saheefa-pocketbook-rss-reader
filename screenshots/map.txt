@@ -161,3 +161,6 @@ reset-ar ar_reset_q
 custom-colors-color-en en_custom_colors_color
 custom-colors-gray-ar ar_custom_colors_gray
 appearance-custom-ar ar_appearance_custom_row
+phone-en en_phone
+phone-ar ar_phone
+phone-stopped-en en_phone_stopped

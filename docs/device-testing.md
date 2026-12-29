@@ -264,6 +264,21 @@
     show. If the colors come out wrong (for example blue looks orange: red and blue
     swapped), report it with `run.log`. Export PDF and Notes export show the nine
     colors' swatches in color.
+63. **The icon** (2.8.0): on the Applications screen, Al-Saheefa's drawing is as big as
+    Notes' and Apps', and as near its name. Selected, its black circle is the size of
+    Notes' circle, not much bigger.
+64. **From your phone, same Wi-Fi**: Add sources → From your phone shows a QR code and an
+    address; `run.log` has `phone page at <ip>:8642`. Scanning it opens the page on the
+    phone in the reader's language and colors. Add a source, edit one (change its tag:
+    the question about its articles), turn one off, delete one, import an OPML file:
+    each shows at once in the "Changes from the phone" list and in Manage sources.
+    The reader doesn't sleep while the screen is open.
+65. **On the phone's hotspot**: connect the reader to the phone's hotspot (no other
+    Wi-Fi), open the screen again: the page opens, its fonts too (no internet needed).
+66. **Stopping**: tap Stop: the page on the phone says the reader closed it; Start again
+    gives a new address that works. Leave the screen, press Home, or turn Wi-Fi off
+    while it is open: it stops each time (`run.log`: `phone page stopped (...)`), and the
+    old address no longer opens. The reader sleeps by itself again afterwards.
 
 ## Debugging
 
