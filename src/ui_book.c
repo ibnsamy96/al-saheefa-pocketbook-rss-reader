@@ -177,7 +177,7 @@ static void draw(void)
         xs[i] = mx(lx, cw) + px(10);
         ys[i] = y + (i / cols) * (ch + gap) + px(10);
     }
-    export_book_t b = {name, cover, idx, n};
+    export_book_t b = {.name = name, .cover = cover, .articles = idx, .n = n};
     export_opts_t o = export_saved_opts();
     if (n > 0 && ch > lab + px(60))
         export_cover_previews(&b, &o, xs, ys, cw - px(20), ch - lab - px(14));
@@ -246,7 +246,7 @@ static void make_book(void)
         ui_message(tr(S_SELECT_ARTICLES_FIRST));
         return;
     }
-    export_book_t b = {name, store_book_cover(), idx, n};
+    export_book_t b = {.name = name, .cover = store_book_cover(), .articles = idx, .n = n};
     export_opts_t o = export_saved_opts();
     ui_progress(tr(S_BOOK_TITLE), tr(S_EXPORTING), 0, n);
     int rc = export_book(&b, &o, on_progress, NULL, saved_path, sizeof(saved_path));
@@ -287,7 +287,7 @@ static void action(action_t a, int param)
         ui_refresh_screen(0);
         int *idx = malloc(sizeof(int) * (size_t)(nids ? nids : 1));
         int n = idx ? resolve(idx) : 0;
-        export_book_t b = {name, param, idx, n};
+        export_book_t b = {.name = name, .cover = param, .articles = idx, .n = n};
         if (param == COVER_PICTURE && !export_book_has_picture(&b))
             ui_message(tr(S_BOOK_PICTURE_NONE));
         free(idx);

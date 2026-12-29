@@ -113,10 +113,19 @@ static void centred_name(doc_t *d, const info_t *in, int x, int w, int top, int 
     put(d, sub, x, y, w, TALIGN_CENTER, sec);
 }
 
-/* The book's k-th article, or NULL. */
+/* The k-th article the cover shows (the chosen ones, else the book's
+ * first), or NULL. */
 static const article_t *nth_article(const export_book_t *b, int k)
 {
+    if (b->cover_articles && b->ncover > 0)
+        return k < b->ncover ? store_article(b->cover_articles[k]) : NULL;
     return k < b->n ? store_article(b->articles[k]) : NULL;
+}
+
+/* How many articles the cover can show. */
+static int cover_count(const export_book_t *b)
+{
+    return b->cover_articles && b->ncover > 0 ? b->ncover : b->n;
 }
 
 static const char *title_of(const article_t *a)
@@ -207,7 +216,7 @@ static void cover_front(doc_t *d, const export_book_t *b, const info_t *in)
         /* the first column at the name's start side */
         int x = (col == 0) == (in->rtl != 0) ? m + cw - colw : m;
         int cy = top;
-        for (int k = 1 + col; k < b->n && k < 7; k += 2) {
+        for (int k = 1 + col; k < cover_count(b) && k < 7; k += 2) {
             const article_t *x_a = nth_article(b, k);
             if (!x_a)
                 continue;
@@ -219,7 +228,7 @@ static void cover_front(doc_t *d, const export_book_t *b, const info_t *in)
         if (cy > ybot)
             ybot = cy;
     }
-    if (ybot > top && b->n > 2)
+    if (ybot > top && cover_count(b) > 2)
         exp_line(d, m + cw / 2, top, m + cw / 2, ybot - exp_U(d, t->body * 1.2), thin, sec);
 }
 
@@ -247,7 +256,7 @@ static void cover_block(doc_t *d, const export_book_t *b, const info_t *in)
     int y = bh + exp_U(d, t->body * 1.6);
     text_layout_t *sub = line_of(d, in->sub, t->meta * 1.15, TFONT_BOLD, cw, 2, ui_dir());
     y += put(d, sub, m, y, cw, start_of(i18n_rtl()), exp_rgb(d, TC_ACCENT)) + exp_U(d, t->body * 1.1);
-    for (int k = 0; k < b->n && k < 4; k++) {
+    for (int k = 0; k < cover_count(b) && k < 4; k++) {
         const article_t *a = nth_article(b, k);
         if (!a)
             continue;

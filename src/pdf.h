@@ -43,6 +43,8 @@ void pdf_move_pages(pdf_t *p, int at, int n);
 void pdf_link(pdf_t *p, double x, double y, double w, double h, int dest);
 /* A bookmark, for the reader's Contents: one level, in the order added. */
 void pdf_outline(pdf_t *p, const char *title, int dest);
+/* The same at a level: 1 puts it under the last level 0 entry before it. */
+void pdf_outline_at(pdf_t *p, const char *title, int dest, int level);
 
 /* Fill (and stroke) colour, 0xRRGGBB. */
 void pdf_color(pdf_t *p, uint32_t rgb);

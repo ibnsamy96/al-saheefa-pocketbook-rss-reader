@@ -704,6 +704,7 @@ static const char *const strings_en[S_COUNT] = {
     [S_BOOK_GROUP_WEEK] = "Week of %s",
     [S_BOOK_GROUP_ARABIC] = "In Arabic",
     [S_BOOK_GROUP_OTHER_LANG] = "In other languages",
+    [S_BOOK_CHAPTER_N] = "Chapter %d",
 };
 
 static const char *const strings_ar[S_COUNT] = {
@@ -1417,6 +1418,7 @@ static const char *const strings_ar[S_COUNT] = {
     [S_BOOK_GROUP_WEEK] = "أسبوع %s",
     [S_BOOK_GROUP_ARABIC] = "بالعربية",
     [S_BOOK_GROUP_OTHER_LANG] = "بلغات أخرى",
+    [S_BOOK_CHAPTER_N] = "الفصل %d",
 };
 
 static const char *const months_en[12] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",

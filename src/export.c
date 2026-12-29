@@ -1,6 +1,7 @@
 #include "export.h"
 #include "export_internal.h"
 
+#include "book.h"
 #include "gfx.h"
 #include "html.h"
 #include "i18n.h"
@@ -1059,12 +1060,31 @@ int export_pdf(int article_index, const export_opts_t *o, char *out, size_t n)
 /* ------------------------------------------------------------------ books */
 
 /* The contents: a heading, then one entry per article (its title, its
- * source and date, the page it starts on), never split across pages. */
+ * source and date, the page it starts on), never split across pages; with
+ * chapters, each group's name before its articles. */
 typedef struct {
     text_layout_t *title, *meta;
     int h;    /* with the space after it */
-    int page; /* the article's first page, from 0; -1: missing */
+    int page; /* the article's (or chapter's) first page, from 0; -1: missing */
+    int head; /* a group's name */
 } toc_entry_t;
+
+/* 1 when the book's groups show (chapter pages or headings). */
+static int book_grouped(const export_book_t *b)
+{
+    return b->ngroups > 0 && b->group_start && b->group_name && b->chapters != BC_NONE;
+}
+
+/* The group starting at article k, or -1. */
+static int group_at(const export_book_t *b, int k)
+{
+    if (!book_grouped(b))
+        return -1;
+    for (int g = 0; g < b->ngroups; g++)
+        if (b->group_start[g] == k)
+            return g;
+    return -1;
+}
 
 typedef struct {
     toc_entry_t *e;
@@ -1087,15 +1107,25 @@ static void toc_build(doc_t *d, toc_t *c, const export_book_t *b)
     c->head_h = layout_h(c->head) + U(d, t->body * 0.8) + U(d, 1.2) + U(d, t->body * 1.4);
     c->numw = text_width("0000", U(d, t->body), TFONT_BOLD);
     int tw = d->cw - c->numw - U(d, t->body);
-    c->e = calloc((size_t)b->n, sizeof(toc_entry_t));
-    c->first = malloc(sizeof(int) * (size_t)(b->n + 2));
+    int total = b->n + (book_grouped(b) ? b->ngroups : 0);
+    c->e = calloc((size_t)total, sizeof(toc_entry_t));
+    c->first = malloc(sizeof(int) * (size_t)(total + 2));
     if (!c->e || !c->first) {
         c->npages = 1;
         return;
     }
-    c->n = b->n;
-    for (int k = 0; k < b->n; k++) {
-        toc_entry_t *e = &c->e[k];
+    c->n = total;
+    for (int k = 0, i = 0; k < b->n; k++, i++) {
+        int g = group_at(b, k);
+        if (g >= 0) {
+            toc_entry_t *h = &c->e[i++];
+            h->page = -1;
+            h->head = 1;
+            h->title = text_layout(b->group_name[g], U(d, t->body * 1.3), TFONT_BOLD, tw, 2, TDIR_AUTO, 112);
+            h->h = (i > 1 ? U(d, t->body * 0.8) : 0) + layout_h(h->title) + U(d, t->body * 0.4) + U(d, 0.8) +
+                   U(d, t->body * 0.9);
+        }
+        toc_entry_t *e = &c->e[i];
         e->page = -1;
         const article_t *a = store_article(b->articles[k]);
         if (!a)
@@ -1127,6 +1157,22 @@ static void toc_build(doc_t *d, toc_t *c, const export_book_t *b)
     }
     c->npages = pg + 1;
     c->first[c->npages] = c->n;
+}
+
+/* The entry of article k, and of the group starting at it. */
+static toc_entry_t *toc_article(toc_t *c, const export_book_t *b, int k)
+{
+    int i = k;
+    for (int g = 0; book_grouped(b) && g < b->ngroups; g++)
+        if (b->group_start[g] <= k)
+            i++;
+    return i < c->n ? &c->e[i] : NULL;
+}
+
+static toc_entry_t *toc_group(toc_t *c, const export_book_t *b, int k)
+{
+    toc_entry_t *e = toc_article(c, b, k);
+    return e && group_at(b, k) >= 0 ? e - 1 : NULL;
 }
 
 static void toc_free(toc_t *c)
@@ -1162,6 +1208,18 @@ static void toc_draw(doc_t *d, toc_t *c, int pg)
         if (!e->title)
             continue;
         int top = y;
+        if (e->head) { /* a group's name, a thin rule under it */
+            if (k > c->first[pg])
+                y += U(d, t->body * 0.8);
+            int hy = y;
+            exp_text(d, e->title, d->m, y, d->cw, start, exp_rgb(d, TC_ACCENT));
+            y += layout_h(e->title) + U(d, t->body * 0.4);
+            exp_fill(d, d->m, y, d->cw, U(d, 0.8) > 0 ? U(d, 0.8) : 1, exp_rgb(d, TC_ACCENT));
+            if (d->pdf && e->page >= 0)
+                pdf_link(d->pdf, d->m / d->u, hy / d->u, d->cw / d->u, (y - hy) / d->u, e->page);
+            y = top + e->h;
+            continue;
+        }
         exp_text(d, e->title, tx, y, tw, start, exp_rgb(d, TC_TEXT));
         if (e->page >= 0) {
             char num[16];
@@ -1178,6 +1236,40 @@ static void toc_draw(doc_t *d, toc_t *c, int pg)
         if (d->pdf && e->page >= 0)
             pdf_link(d->pdf, d->m / d->u, top / d->u, d->cw / d->u, (y - top) / d->u, e->page);
         y = top + e->h;
+    }
+}
+
+/* A chapter's page: its number small, its name large under an accent rule,
+ * and how many articles it has. */
+static void chapter_page(doc_t *d, const char *name, int num, int count)
+{
+    const tpl_t *t = d->t;
+    rect(d, 0, 0, d->pw, d->ph, TC_BACKGROUND);
+    int rtl = i18n_rtl();
+    text_align_t start = text_is_rtl(name) ? TALIGN_RIGHT : TALIGN_LEFT;
+    char label[64], n[64];
+    snprintf(label, sizeof(label), tr(S_BOOK_CHAPTER_N), num);
+    tr_articles(count, n, sizeof(n));
+    int y = d->ph * 36 / 100;
+    text_layout_t *l = text_layout(label, U(d, t->meta * 1.1), TFONT_BOLD, d->cw, 1, rtl ? TDIR_RTL : TDIR_LTR, 110);
+    if (l) {
+        exp_text(d, l, d->m, y, d->cw, start, exp_rgb(d, TC_SECONDARY));
+        y += layout_h(l) + U(d, t->body * 0.6);
+        text_layout_free(l);
+    }
+    int rw = d->cw / 5, rule = U(d, 2.4);
+    exp_fill(d, start == TALIGN_RIGHT ? d->m + d->cw - rw : d->m, y, rw, rule, exp_rgb(d, TC_ACCENT));
+    y += rule + U(d, t->body * 1.1);
+    l = exp_fit(d, name, t->w * 0.085, t->w * 0.05, TFONT_BOLD, d->cw, 4, 0);
+    if (l) {
+        exp_text(d, l, d->m, y, d->cw, start, exp_rgb(d, TC_TEXT));
+        y += layout_h(l) + U(d, t->body * 0.8);
+        text_layout_free(l);
+    }
+    l = text_layout(n, U(d, t->meta * 1.1), TFONT_REGULAR, d->cw, 1, rtl ? TDIR_RTL : TDIR_LTR, 110);
+    if (l) {
+        exp_text(d, l, d->m, y, d->cw, start, exp_rgb(d, TC_SECONDARY));
+        text_layout_free(l);
     }
 }
 
@@ -1259,6 +1351,20 @@ int export_book(const export_book_t *b, const export_opts_t *o, export_progress_
             text_temp_font_pause(0);
             text_set_sink(&sink);
         }
+        int g = group_at(b, k);
+        if (g >= 0) { /* the group's chapter page, or its first article */
+            toc_entry_t *h = toc_group(&toc, b, k);
+            int at = pdf_page_count(base.pdf) + contents;
+            if (h)
+                h->page = at;
+            pdf_outline(base.pdf, b->group_name[g], at);
+            if (b->chapters == BC_PAGES) {
+                int end = g + 1 < b->ngroups ? b->group_start[g + 1] : b->n;
+                pdf_page_begin(base.pdf, base.t->w, base.t->h);
+                chapter_page(&base, b->group_name[g], g + 1, end - k);
+                pdf_page_end(base.pdf);
+            }
+        }
         const article_t *a = store_article(b->articles[k]);
         if (!a)
             continue;
@@ -1271,9 +1377,11 @@ int export_book(const export_book_t *b, const export_opts_t *o, export_progress_
         d.page_base = pdf_page_count(base.pdf) + contents;
         build(&d);
         paginate(&d);
-        if (k < toc.n)
-            toc.e[k].page = d.page_base;
-        pdf_outline(base.pdf, a->title && *a->title ? a->title : a->source_name, d.page_base);
+        toc_entry_t *te = toc_article(&toc, b, k);
+        if (te)
+            te->page = d.page_base;
+        pdf_outline_at(base.pdf, a->title && *a->title ? a->title : a->source_name, d.page_base,
+                       book_grouped(b) ? 1 : 0);
         for (int pg = 0; pg < d.npages; pg++) {
             pdf_page_begin(base.pdf, d.t->w, d.t->h);
             draw_page(&d, pg);

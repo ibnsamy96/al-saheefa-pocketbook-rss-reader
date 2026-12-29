@@ -81,6 +81,31 @@ has book_front 3 3 "A quiet morning at the"
 has book_front 3 3 "Al-Saheefa"
 lacks book_front 1 "$b" "Article 1 of 3"
 lacks book_front 3 3 "3 / "
+# Chapters: a page with the group's name before its articles, the groups in
+# the contents; headings only: the same contents, no chapter pages.
+c=$(pages book_chapters)
+h=$(pages book_headings)
+[ "$((c - h))" -eq 2 ] || { echo "FAIL: book_chapters has $c pages, book_headings $h"; fail=1; }
+has book_chapters 1 1 "A walk along the canal"
+lacks book_chapters 1 1 "A quiet morning at the harbour"
+has book_chapters 2 2 "Harbour days"
+has book_chapters 2 2 "Canal walks"
+has book_chapters 3 3 "Chapter 1"
+has book_chapters 3 3 "Harbour days"
+has book_chapters 3 3 "2 articles"
+has book_headings 2 2 "Canal walks"
+lacks book_headings 1 "$h" "Chapter 1"
+if command -v qpdf >/dev/null 2>&1; then
+    qpdf --json --json-key=outlines "$(path book_chapters)" |
+        python3 -c '
+import json, sys
+o = json.load(sys.stdin)["outlines"]
+titles = [x["title"] for x in o]
+kids = [[k["title"] for k in x["kids"]] for x in o]
+ok = titles[1:] == ["Harbour days", "Canal walks"] and len(kids[1]) == 2 and kids[2] == ["A walk along the canal"]
+print("chapters outline ok" if ok else "FAIL: chapters outline " + repr(titles) + repr(kids))
+' | tee /dev/stderr | grep -q FAIL && fail=1
+fi
 if command -v qpdf >/dev/null 2>&1; then
     # Bookmarks: Contents, then each article; the contents' links go to the
     # same pages, which are the numbers it shows.

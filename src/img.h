@@ -13,7 +13,7 @@
 #define IMG_INLINE_MAX_W 960
 #define IMG_INLINE_MAX_H 1200
 
-typedef struct {
+typedef struct gray_s {
     int w, h;
     uint8_t *px; /* w*h grayscale */
 } gray_t;

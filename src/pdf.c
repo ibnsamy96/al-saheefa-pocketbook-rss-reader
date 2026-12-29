@@ -43,6 +43,7 @@ typedef struct {
 typedef struct {
     char *title;
     int dest;
+    int level; /* 0, or 1: under the last level 0 before it */
 } outline_rec;
 
 struct pdf {
@@ -173,15 +174,18 @@ void pdf_link(pdf_t *p, double x, double y, double w, double h, int dest)
     pg->links[pg->nlinks++] = (link_rec){x, p->cur_h - y - h, w, h, dest};
 }
 
-void pdf_outline(pdf_t *p, const char *title, int dest)
+void pdf_outline_at(pdf_t *p, const char *title, int dest, int level)
 {
     outline_rec *n = realloc(p->outlines, sizeof(outline_rec) * (size_t)(p->noutlines + 1));
     if (!n)
         return;
     p->outlines = n;
-    p->outlines[p->noutlines].title = xstrdup(title ? title : "");
-    p->outlines[p->noutlines++].dest = dest;
+    /* A level 1 entry needs a level 0 before it. */
+    int lv = level > 0 && p->noutlines > 0 ? 1 : 0;
+    p->outlines[p->noutlines++] = (outline_rec){xstrdup(title ? title : ""), dest, lv};
 }
+
+void pdf_outline(pdf_t *p, const char *title, int dest) { pdf_outline_at(p, title, dest, 0); }
 
 static void out(pdf_t *p, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
 static void out(pdf_t *p, const char *fmt, ...)
@@ -696,7 +700,8 @@ int pdf_save(pdf_t *p, const char *path, const char *title)
         fprintf(w.f, " %d 0 R", page_obj[i]);
     fprintf(w.f, " ] >>\nendobj\n");
 
-    /* Bookmarks: one level, in order (the reader's Contents). */
+    /* Bookmarks, in order (the reader's Contents): level 0, each with the
+     * level 1 entries after it as its children. */
     int outlines = 0;
     if (p->noutlines && page_obj) {
         outlines = new_obj(&w);
@@ -709,18 +714,46 @@ int pdf_save(pdf_t *p, const char *path, const char *title)
             strbuf ot;
             sb_init(&ot);
             utf16_text(&ot, o->title);
+            int parent = outlines, prev = -1, next = -1;
+            if (o->level) {
+                int k = i;
+                while (p->outlines[k].level)
+                    k--;
+                parent = first + k;
+                if (p->outlines[i - 1].level)
+                    prev = i - 1;
+                if (i + 1 < p->noutlines && p->outlines[i + 1].level)
+                    next = i + 1;
+            } else {
+                for (int k = i - 1; k >= 0 && prev < 0; k--)
+                    if (!p->outlines[k].level)
+                        prev = k;
+                for (int k = i + 1; k < p->noutlines && next < 0; k++)
+                    if (!p->outlines[k].level)
+                        next = k;
+            }
             begin_obj(&w, first + i);
-            fprintf(w.f, "<< /Title <%s> /Parent %d 0 R", ot.s ? ot.s : "FEFF", outlines);
-            if (i > 0)
-                fprintf(w.f, " /Prev %d 0 R", first + i - 1);
-            if (i < p->noutlines - 1)
-                fprintf(w.f, " /Next %d 0 R", first + i + 1);
+            fprintf(w.f, "<< /Title <%s> /Parent %d 0 R", ot.s ? ot.s : "FEFF", parent);
+            if (prev >= 0)
+                fprintf(w.f, " /Prev %d 0 R", first + prev);
+            if (next >= 0)
+                fprintf(w.f, " /Next %d 0 R", first + next);
+            if (!o->level) {
+                int last = i;
+                while (last + 1 < p->noutlines && p->outlines[last + 1].level)
+                    last++;
+                if (last > i) /* its children, shown open */
+                    fprintf(w.f, " /First %d 0 R /Last %d 0 R /Count %d", first + i + 1, first + last, last - i);
+            }
             fprintf(w.f, " /Dest [%d 0 R /Fit] >>\nendobj\n", dest);
             sb_free(&ot);
         }
         begin_obj(&w, outlines);
+        int last_top = p->noutlines - 1;
+        while (p->outlines[last_top].level)
+            last_top--;
         fprintf(w.f, "<< /Type /Outlines /First %d 0 R /Last %d 0 R /Count %d >>\nendobj\n", first,
-                first + p->noutlines - 1, p->noutlines);
+                first + last_top, p->noutlines);
     }
     free(page_obj);
 

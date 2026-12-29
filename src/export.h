@@ -46,12 +46,29 @@ int export_pdf(int article_index, const export_opts_t *o, char *out, size_t n);
 /* Books: selected articles in one PDF, after a cover and a contents page. */
 enum { COVER_FRONT = 0, COVER_FRAME, COVER_BLOCK, COVER_MINIMAL, COVER_PATTERN, COVER_PICTURE, COVER_COUNT };
 #define BOOK_MAX_ARTICLES 100
+struct gray_s;
 typedef struct {
     const char *name;    /* the book's name */
     int cover;           /* COVER_* */
     const int *articles; /* article indexes, in the book's order */
     int n;
+    /* Groups (book.h): group k starts at articles[group_start[k]]; its name
+     * is a chapter page and a heading in the contents (BC_PAGES), only a
+     * heading (BC_CONTENTS), or nothing (BC_NONE). ngroups 0: none. */
+    const int *group_start;
+    const char (*group_name)[120];
+    int ngroups, chapters;
+    /* The articles a cover shows (Front page, Block, Magazine, Comic), as
+     * indexes; NULL: the book's first ones. */
+    const int *cover_articles;
+    int ncover;
+    /* The cover's picture (Picture, Block, Pattern, Magazine, Comic):
+     * BOOK_PIC_ARTICLE the first article picture, BOOK_PIC_FILE pic (a
+     * picture from the reader's storage), BOOK_PIC_NONE none. */
+    int pic_mode;
+    const struct gray_s *pic;
 } export_book_t;
+enum { BOOK_PIC_ARTICLE = 0, BOOK_PIC_FILE, BOOK_PIC_NONE };
 
 /* Draws each cover design (COVER_*) of the book into its w x h box of the
  * screen at xs[i], ys[i], in the page shape of o's template and in its

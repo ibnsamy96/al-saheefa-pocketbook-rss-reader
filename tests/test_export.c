@@ -3,6 +3,7 @@
  * run_export_test.sh then checks their text with pdftotext. */
 #include "brand.h"
 #include "check.h"
+#include "book.h"
 #include "export.h"
 #include "gfx.h"
 #include "img.h"
@@ -193,7 +194,7 @@ int main(void)
     give_picture(id_walk);
     int books[3] = {store_find_article(id_en), store_find_article(id_ar), store_find_article(id_walk)};
     CHECK(books[2] >= 0);
-    export_book_t b = {"Harbour reading", COVER_FRONT, books, 3};
+    export_book_t b = {.name = "Harbour reading", .cover = COVER_FRONT, .articles = books, .n = 3};
     CHECK(export_book_has_picture(&b) == 1);
     static const char *const cover_names[COVER_COUNT] = {"front", "frame", "block", "minimal", "pattern", "picture"};
     for (int c = 0; c < COVER_COUNT; c++) {
@@ -210,7 +211,7 @@ int main(void)
     }
     /* An Arabic name, in the Arabic interface. */
     i18n_set_lang(LANG_AR);
-    export_book_t ab = {"قراءات الميناء", COVER_FRAME, books, 3};
+    export_book_t ab = {.name = "قراءات الميناء", .cover = COVER_FRAME, .articles = books, .n = 3};
     export_opts_t ao = export_saved_opts();
     char aout[1500];
     CHECK(export_book(&ab, &ao, NULL, NULL, aout, sizeof(aout)) == 0);
@@ -223,8 +224,25 @@ int main(void)
           file_exists(again));
     printf("book_again=%s\n", again);
     /* No articles: nothing written. */
-    export_book_t none = {"Nothing", COVER_FRONT, books, 0};
+    export_book_t none = {.name = "Nothing", .cover = COVER_FRONT, .articles = books, .n = 0};
     CHECK(export_book(&none, &ao, NULL, NULL, again, sizeof(again)) == -1);
+    /* Groups: chapter pages and headings in the contents (two levels of
+     * bookmarks), or headings only; the cover shows the chosen article. */
+    {
+        static const int starts[2] = {0, 2};
+        static const char names[2][120] = {"Harbour days", "Canal walks"};
+        int cover_one[1] = {books[2]};
+        export_book_t gb = {.name = "Grouped reading", .cover = COVER_FRONT, .articles = books, .n = 3,
+                            .group_start = starts, .group_name = names, .ngroups = 2, .chapters = BC_PAGES,
+                            .cover_articles = cover_one, .ncover = 1};
+        char gout[1500];
+        CHECK(export_book(&gb, &ao, NULL, NULL, gout, sizeof(gout)) == 0);
+        printf("book_chapters=%s\n", gout);
+        gb.name = "Headed reading";
+        gb.chapters = BC_CONTENTS;
+        CHECK(export_book(&gb, &ao, NULL, NULL, gout, sizeof(gout)) == 0);
+        printf("book_headings=%s\n", gout);
+    }
 
     /* The preview draws any page and says how many there are (the book's
      * third article moved the indexes). */
