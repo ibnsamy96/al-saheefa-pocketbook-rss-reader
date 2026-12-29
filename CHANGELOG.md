@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.8.0 - 2026-12-29
+
+From your phone (Settings → Manage sources → Add): scan the code on the reader and add, edit or delete sources in your phone's browser, on the same Wi-Fi. If the page doesn't open, connect the reader to your phone's hotspot.
+The app's icon is as big as the reader's own icons, and its selected circle the same size.
+
 ## 2.7.0 - 2026-12-29
 
 Settings → Appearance → Custom colors opens its own page with ten background colors and eight text colors. A color reader shows them in real color; other readers show each as its gray.
