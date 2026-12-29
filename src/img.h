@@ -32,6 +32,11 @@ int img_process_inline(const char *id, int k, const unsigned char *data, size_t 
 /* Loads the cached images. Return 0 on success. */
 int img_load_thumb(const char *id, gray_t *out);
 int img_load_hero(const char *id, gray_t *out);
+/* A picture file (JPEG, PNG…) as gray. */
+int img_load_file(const char *path, gray_t *out);
+/* Decodes a picture (JPEG, PNG, BMP, GIF) and writes it to path as a
+ * grayscale JPEG of at most max x max. -1 if it can't be read or is tiny. */
+int img_save_picture(const unsigned char *data, size_t len, const char *path, int max);
 int img_load_inline(const char *id, int k, gray_t *out);
 /* Size of a stored picture without decoding it. Returns 0 or -1. */
 int img_inline_size(const char *id, int k, int *w, int *h);

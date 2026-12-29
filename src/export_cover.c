@@ -1,14 +1,23 @@
-/* A book's cover, in six designs, drawn to the PDF or to the screen (the
+/* A book's cover, in eight designs, drawn to the PDF or to the screen (the
  * cards of the Make a book screen) in the book's colors:
  *   Front page  the name as a newspaper's masthead, the first headlines;
  *   Frame       the name centred in a double frame;
- *   Block       the name reversed out of a block of color;
+ *   Block       the name reversed out of a block of color (or of the
+ *               picture from the reader's storage);
  *   Minimal     the name low on the page under a short rule;
- *   Pattern     a tiling of eight-pointed stars around a framed panel;
- *   Picture     the first article picture, the name under it (Block when
- *               no article has one). */
+ *   Pattern     a tiling of eight-pointed stars (or the chosen picture)
+ *               around a framed panel;
+ *   Picture     the cover's picture, the name under it (Block when there
+ *               is none);
+ *   Magazine    the picture over the whole page, the name as a masthead on
+ *               a band, cover lines in a panel at the bottom;
+ *   Comic       halftone dots, a title box, panels with thick borders (the
+ *               picture, then the articles' titles as captions), an issue
+ *               number in a burst.
+ * Each carries the app's name in its own font where it fits the design. */
 #include "export_internal.h"
 
+#include "brand.h"
 #include "i18n.h"
 #include "store.h"
 
@@ -128,6 +137,51 @@ static int cover_count(const export_book_t *b)
     return b->cover_articles && b->ncover > 0 ? b->ncover : b->n;
 }
 
+/* The first article with a picture: the cover's articles first. */
+static const article_t *picture_article(const export_book_t *b)
+{
+    for (int k = 0; k < cover_count(b); k++) {
+        const article_t *a = nth_article(b, k);
+        if (a && exp_has_picture(a))
+            return a;
+    }
+    for (int k = 0; k < b->n; k++) {
+        const article_t *a = store_article(b->articles[k]);
+        if (a && exp_has_picture(a))
+            return a;
+    }
+    return NULL;
+}
+
+/* The cover's picture filling the box: the chosen file, the first article
+ * picture, or none (-1). */
+static int cover_picture_fill(doc_t *d, const export_book_t *b, int x, int y, int w, int h)
+{
+    if (b->pic_mode == BOOK_PIC_NONE)
+        return -1;
+    if (b->pic_mode == BOOK_PIC_FILE)
+        return b->pic_path ? exp_jpeg_fill(d, b->pic_path, x, y, w, h) : -1;
+    return exp_picture_fill(d, picture_article(b), x, y, w, h);
+}
+
+/* The app's name, small, in its own font (the interface language's name),
+ * in the box; returns its height. */
+static int credit(doc_t *d, int x, int y, int w, text_align_t al, double pt, uint32_t c)
+{
+    text_layout_t *l = brand_layout(BRAND_UI, exp_U(d, pt), w);
+    return put(d, l, x, y, w, al, c);
+}
+
+static int credit_h(doc_t *d, double pt)
+{
+    text_layout_t *l = brand_layout(BRAND_UI, exp_U(d, pt), 100000);
+    int h = lines_h(l);
+    text_layout_free(l);
+    return h;
+}
+
+static int credit_w(doc_t *d, double pt) { return brand_width(BRAND_UI, exp_U(d, pt)) + 1; }
+
 static const char *title_of(const article_t *a)
 {
     return a->title && *a->title ? a->title : a->source_name ? a->source_name : "";
@@ -199,6 +253,9 @@ static void cover_front(doc_t *d, const export_book_t *b, const info_t *in)
     int rtl = i18n_rtl(), lh = lines_h(dl) > lines_h(cl) ? lines_h(dl) : lines_h(cl);
     put(d, dl, rtl ? m + cw - half : m, y, half, start_of(rtl), sec);
     put(d, cl, rtl ? m : m + cw - half, y, half, end_of(rtl), sec);
+    /* the app's name between them, like a newspaper's edition line */
+    int ch = credit_h(d, t->meta * 1.1);
+    credit(d, m + cw / 3, y + lh / 2 - ch / 2, cw / 3, TALIGN_CENTER, t->meta * 1.1, text);
     y += lh + exp_U(d, t->meta * 0.5);
     exp_fill(d, m, y, cw, thin, text);
     y += thin + exp_U(d, t->body * 1.2);
@@ -241,8 +298,10 @@ static void cover_frame(doc_t *d, const info_t *in)
     int in2 = out + thick + gap;
     exp_frame(d, in2, in2, d->pw - 2 * in2, d->ph - 2 * in2, thin > 0 ? thin : 1, acc);
     int pad = in2 + exp_U(d, t->w * 0.06);
-    centred_name(d, in, pad, d->pw - 2 * pad, in2, d->ph - in2 - exp_U(d, t->h * 0.04), t->w * 0.1, t->w * 0.055,
-                 4, 1);
+    double cp = t->meta * 1.2;
+    int ch = credit_h(d, cp), cy = d->ph - in2 - exp_U(d, t->h * 0.035) - ch;
+    centred_name(d, in, pad, d->pw - 2 * pad, in2, cy - exp_U(d, t->h * 0.02), t->w * 0.1, t->w * 0.055, 4, 1);
+    credit(d, pad, cy, d->pw - 2 * pad, TALIGN_CENTER, cp, acc);
 }
 
 static void cover_block(doc_t *d, const export_book_t *b, const info_t *in)
@@ -250,9 +309,21 @@ static void cover_block(doc_t *d, const export_book_t *b, const info_t *in)
     const tpl_t *t = d->t;
     const int m = d->m, cw = d->cw;
     int bh = d->ph * 60 / 100;
-    exp_fill(d, 0, 0, d->pw, bh, exp_rgb(d, TC_ACCENT));
+    uint32_t acc = exp_rgb(d, TC_ACCENT), bg = exp_rgb(d, TC_BACKGROUND);
+    exp_fill(d, 0, 0, d->pw, bh, acc);
     text_layout_t *name = exp_fit(d, in->name, t->w * 0.11, t->w * 0.06, TFONT_BOLD, cw, 4, 0);
-    put(d, name, m, bh - m - lines_h(name), cw, start_of(in->rtl), exp_rgb(d, TC_BACKGROUND));
+    int ny = bh - m - lines_h(name);
+    double cp = t->meta * 1.15;
+    int ch = credit_h(d, cp), cw2 = credit_w(d, cp), tag = exp_U(d, t->meta * 0.6);
+    if (b->pic_mode == BOOK_PIC_FILE && cover_picture_fill(d, b, 0, 0, d->pw, bh) == 0) {
+        /* the chosen picture fills the block; the name and the app's name
+         * keep a band of the block's color under them */
+        exp_fill(d, 0, ny - exp_U(d, t->body * 1.2), d->pw, bh - ny + exp_U(d, t->body * 1.2), acc);
+        int tx = in->rtl ? m : m + cw - cw2 - 2 * tag;
+        exp_fill(d, tx, m - tag, cw2 + 2 * tag, ch + 2 * tag, acc);
+    }
+    put(d, name, m, ny, cw, start_of(in->rtl), bg);
+    credit(d, m, m, cw, end_of(in->rtl), cp, bg);
     int y = bh + exp_U(d, t->body * 1.6);
     text_layout_t *sub = line_of(d, in->sub, t->meta * 1.15, TFONT_BOLD, cw, 2, ui_dir());
     y += put(d, sub, m, y, cw, start_of(i18n_rtl()), exp_rgb(d, TC_ACCENT)) + exp_U(d, t->body * 1.1);
@@ -281,17 +352,20 @@ static void cover_minimal(doc_t *d, const info_t *in)
     y += put(d, name, m, y, cw, start_of(in->rtl), exp_rgb(d, TC_TEXT)) + exp_U(d, t->body * 0.9);
     text_layout_t *sub = line_of(d, in->sub, t->meta * 1.1, TFONT_REGULAR, cw, 2, ui_dir());
     put(d, sub, m, y, cw, start_of(i18n_rtl()), exp_rgb(d, TC_SECONDARY));
+    double cp = t->meta * 1.2;
+    credit(d, m, d->ph - m - credit_h(d, cp), cw, start_of(in->rtl), cp, exp_rgb(d, TC_SECONDARY));
 }
 
-static void cover_pattern(doc_t *d, const info_t *in)
+static void cover_pattern(doc_t *d, const export_book_t *b, const info_t *in)
 {
     const tpl_t *t = d->t;
     uint32_t bg = exp_rgb(d, TC_BACKGROUND), acc = exp_rgb(d, TC_ACCENT);
     uint32_t ink = mix(bg, acc, 0.2);
     int r = d->pw / 13, sx = r * 26 / 10, sy = r * 26 / 10;
-    for (int row = 0, y = 0; y - r < d->ph; row++, y += sy)
-        for (int x = row % 2 ? sx / 2 : 0; x - r < d->pw; x += sx)
-            star(d, x, y, r, ink);
+    if (b->pic_mode != BOOK_PIC_FILE || cover_picture_fill(d, b, 0, 0, d->pw, d->ph) != 0)
+        for (int row = 0, y = 0; y - r < d->ph; row++, y += sy)
+            for (int x = row % 2 ? sx / 2 : 0; x - r < d->pw; x += sx)
+                star(d, x, y, r, ink);
     /* the panel: the page's middle, framed */
     int pm = exp_U(d, t->w * 0.1), pw = d->pw - 2 * pm, ph = d->ph * 46 / 100, py = (d->ph - ph) / 2;
     exp_fill(d, pm, py, pw, ph, bg);
@@ -300,20 +374,17 @@ static void cover_pattern(doc_t *d, const info_t *in)
     int i2 = thick + gap;
     exp_frame(d, pm + i2, py + i2, pw - 2 * i2, ph - 2 * i2, exp_U(d, 0.6) > 0 ? exp_U(d, 0.6) : 1, acc);
     int pad = i2 + exp_U(d, t->w * 0.04);
-    centred_name(d, in, pm + pad, pw - 2 * pad, py + i2, py + ph - i2, t->w * 0.085, t->w * 0.05, 4, 1);
+    double cp = t->meta * 1.1;
+    int ch = credit_h(d, cp), cy = py + ph - i2 - exp_U(d, t->body * 0.8) - ch;
+    centred_name(d, in, pm + pad, pw - 2 * pad, py + i2, cy, t->w * 0.085, t->w * 0.05, 4, 1);
+    credit(d, pm + pad, cy, pw - 2 * pad, TALIGN_CENTER, cp, acc);
 }
 
 static int cover_picture(doc_t *d, const export_book_t *b, const info_t *in)
 {
     const tpl_t *t = d->t;
-    const article_t *pic = NULL;
-    for (int k = 0; k < b->n && !pic; k++) {
-        const article_t *a = nth_article(b, k);
-        if (a && exp_has_picture(a))
-            pic = a;
-    }
     int ph = d->ph * 58 / 100;
-    if (!pic || exp_picture_fill(d, pic, 0, 0, d->pw, ph))
+    if (cover_picture_fill(d, b, 0, 0, d->pw, ph))
         return -1;
     const int m = d->m, cw = d->cw;
     int y = ph + exp_U(d, t->body * 1.6), rw = cw / 6, rh = exp_U(d, 2.4);
@@ -323,7 +394,178 @@ static int cover_picture(doc_t *d, const export_book_t *b, const info_t *in)
     y += put(d, name, m, y, cw, start_of(in->rtl), exp_rgb(d, TC_TEXT)) + exp_U(d, t->body * 0.8);
     text_layout_t *sub = line_of(d, in->sub, t->meta * 1.1, TFONT_REGULAR, cw, 2, ui_dir());
     put(d, sub, m, y, cw, start_of(i18n_rtl()), exp_rgb(d, TC_SECONDARY));
+    double cp = t->meta * 1.2;
+    credit(d, m, d->ph - m - credit_h(d, cp), cw, start_of(in->rtl), cp, exp_rgb(d, TC_SECONDARY));
     return 0;
+}
+
+/* A small filled circle (an octagon at this size). */
+static void dot(doc_t *d, int cx, int cy, int r, uint32_t c)
+{
+    if (r <= 0)
+        return;
+    int xy[16];
+    for (int i = 0; i < 8; i++) {
+        double a = i * M_PI / 4 + M_PI / 8;
+        xy[2 * i] = cx + (int)lround(r * cos(a));
+        xy[2 * i + 1] = cy + (int)lround(r * sin(a));
+    }
+    exp_poly(d, xy, 8, c);
+}
+
+/* A burst: n spikes around a convex middle. */
+static void burst(doc_t *d, int cx, int cy, int r_in, int r_out, int n, uint32_t c)
+{
+    int mid[48];
+    if (n > 24)
+        n = 24;
+    for (int i = 0; i < n; i++) {
+        double a = i * 2 * M_PI / n;
+        mid[2 * i] = cx + (int)lround(r_in * cos(a));
+        mid[2 * i + 1] = cy + (int)lround(r_in * sin(a));
+    }
+    exp_poly(d, mid, n, c);
+    for (int i = 0; i < n; i++) {
+        double a = (i + 0.5) * 2 * M_PI / n;
+        int j = (i + 1) % n;
+        int tri[6] = {mid[2 * i], mid[2 * i + 1], cx + (int)lround(r_out * cos(a)), cy + (int)lround(r_out * sin(a)),
+                      mid[2 * j], mid[2 * j + 1]};
+        exp_poly(d, tri, 3, c);
+    }
+}
+
+static void cover_magazine(doc_t *d, const export_book_t *b, const info_t *in)
+{
+    const tpl_t *t = d->t;
+    const int m = d->m, cw = d->cw;
+    uint32_t bg = exp_rgb(d, TC_BACKGROUND), text = exp_rgb(d, TC_TEXT), acc = exp_rgb(d, TC_ACCENT),
+             sec = exp_rgb(d, TC_SECONDARY);
+    /* the picture over the whole page, else a tone of the accent with dots */
+    if (cover_picture_fill(d, b, 0, 0, d->pw, d->ph) != 0) {
+        exp_fill(d, 0, 0, d->pw, d->ph, mix(bg, acc, 0.3));
+        int step = d->pw / 16;
+        for (int y = step / 2, row = 0; y < d->ph; y += step, row++)
+            for (int x = row % 2 ? step : step / 2; x < d->pw; x += step)
+                dot(d, x, y, step * (2 + (y * 4 / d->ph)) / 14, mix(bg, acc, 0.45));
+    }
+    /* the masthead: the name on a band, in the name's own fonts */
+    text_layout_t *mast = NULL;
+    for (double sz = t->w * 0.15; sz >= t->w * 0.08 && !mast; sz *= 0.92) {
+        if (text_brand_begin(TBRAND_BOTH) != 0)
+            break;
+        int fits = text_width(in->name, exp_U(d, sz), TFONT_REGULAR) <= cw;
+        text_brand_end();
+        if (fits)
+            mast = exp_fit(d, in->name, sz, sz, TFONT_BOLD, cw, 1, 1);
+    }
+    if (!mast)
+        mast = exp_fit(d, in->name, t->w * 0.11, t->w * 0.06, TFONT_BOLD, cw, 2, 1);
+    double cp = t->meta * 1.05;
+    int ch = credit_h(d, cp), pad = exp_U(d, t->body * 0.7);
+    int band = pad + ch + exp_U(d, t->meta * 0.3) + lines_h(mast) + pad;
+    exp_fill(d, 0, 0, d->pw, band, acc);
+    credit(d, m, pad, cw, end_of(in->rtl), cp, bg);
+    put(d, mast, m, pad + ch + exp_U(d, t->meta * 0.3), cw, TALIGN_CENTER, bg);
+    /* cover lines in a panel at the bottom, then the date and count */
+    text_layout_t *lines[3] = {0};
+    int lrtl[3] = {0}, nl = 0, total = 0, lw = cw - exp_U(d, t->body * 1.2);
+    for (int k = 0; k < cover_count(b) && nl < 3; k++) {
+        const article_t *a = nth_article(b, k);
+        if (!a)
+            continue;
+        lines[nl] = line_of(d, title_of(a), t->body * 1.25, TFONT_BOLD, lw, 2, TDIR_AUTO);
+        lrtl[nl] = text_is_rtl(title_of(a));
+        if (lines[nl])
+            total += lines_h(lines[nl++]) + exp_U(d, t->body * 0.7);
+    }
+    text_layout_t *sub = line_of(d, in->sub, t->meta * 1.1, TFONT_REGULAR, cw, 1, ui_dir());
+    int panel = pad + total + lines_h(sub) + pad;
+    int py = d->ph - panel;
+    exp_fill(d, 0, py, d->pw, panel, bg);
+    exp_fill(d, 0, py, d->pw, exp_U(d, 1.6), acc);
+    int y = py + pad;
+    for (int i = 0; i < nl; i++) {
+        int rtl = lrtl[i];
+        int bw = exp_U(d, t->body * 0.5), lh = lines_h(lines[i]);
+        exp_fill(d, rtl ? m + cw - bw : m, y + exp_U(d, t->body * 0.25), bw, lh - exp_U(d, t->body * 0.5), acc);
+        put(d, lines[i], rtl ? m : m + cw - lw, y, lw, start_of(rtl), text);
+        y += lh + exp_U(d, t->body * 0.7);
+    }
+    put(d, sub, m, y, cw, start_of(i18n_rtl()), sec);
+}
+
+static void cover_comic(doc_t *d, const export_book_t *b, const info_t *in)
+{
+    const tpl_t *t = d->t;
+    const int m = d->m, cw = d->cw;
+    uint32_t bg = exp_rgb(d, TC_BACKGROUND), text = exp_rgb(d, TC_TEXT), acc = exp_rgb(d, TC_ACCENT);
+    uint32_t tone = mix(bg, acc, 0.22);
+    /* halftone dots, larger towards the bottom */
+    int step = d->pw / 22;
+    for (int y = step / 2, row = 0; y < d->ph; y += step, row++)
+        for (int x = row % 2 ? step : step / 2; x < d->pw; x += step)
+            dot(d, x, y, step * (2 + y * 3 / d->ph) / 11, tone);
+    const int line = exp_U(d, 2.6) > 0 ? exp_U(d, 2.6) : 2, gut = exp_U(d, t->body * 0.8);
+    /* the title box, its border thick, the name bold */
+    int th = d->ph * 21 / 100, ty = m;
+    exp_fill(d, m, ty, cw, th, bg);
+    exp_frame(d, m, ty, cw, th, line, text);
+    int ip = exp_U(d, t->body * 0.9), bw2 = th * 70 / 100;
+    int nx = in->rtl ? m + ip + bw2 / 2 : m + ip, nw = cw - 2 * ip - bw2 / 2;
+    text_layout_t *name = exp_fit(d, in->name, t->w * 0.1, t->w * 0.055, TFONT_BOLD, nw, 2, 0);
+    put(d, name, nx, ty + (th - lines_h(name)) / 2, nw, start_of(in->rtl), text);
+    /* the issue number in a burst over the box's end corner */
+    int bx = in->rtl ? m + bw2 / 3 : m + cw - bw2 / 3, by = ty + th - bw2 / 3;
+    burst(d, bx, by, bw2 * 36 / 100, bw2 / 2, 14, acc);
+    char no[48];
+    snprintf(no, sizeof(no), tr(S_BOOK_ISSUE), b->n);
+    text_layout_t *nl = line_of(d, no, t->body * 1.05, TFONT_BOLD, bw2 * 7 / 10, 2, ui_dir());
+    put(d, nl, bx - bw2 * 35 / 100, by - lines_h(nl) / 2, bw2 * 7 / 10, TALIGN_CENTER, bg);
+    /* panels: a large one with the picture, then two with captions */
+    double cp = t->meta * 1.1;
+    int ch = credit_h(d, cp), cpad = exp_U(d, t->meta * 0.5);
+    int top = ty + th + gut, bottom = d->ph - m - ch - 2 * cpad - gut;
+    int big = (bottom - top - gut) * 58 / 100, small = bottom - top - gut - big;
+    exp_fill(d, m, top, cw, big, mix(bg, acc, 0.12));
+    if (cover_picture_fill(d, b, m, top, cw, big) != 0)
+        burst(d, m + cw / 2, top + big / 2, big / 4, big / 2 - gut, 18, mix(bg, acc, 0.3));
+    exp_frame(d, m, top, cw, big, line, text);
+    int sw = (cw - gut) / 2, sy = top + big + gut;
+    for (int k = 0; k < 3; k++) {
+        const article_t *a = nth_article(b, k);
+        int x, y, w, h;
+        if (k == 0) { /* a caption box over the big panel's start corner */
+            w = cw * 60 / 100;
+            x = in->rtl ? m + cw - w - line : m + line;
+            y = top + line;
+            h = 0;
+        } else {
+            w = sw;
+            x = (k == 1) == (in->rtl != 0) ? m + cw - sw : m;
+            y = sy;
+            h = small;
+            exp_fill(d, x, y, w, h, bg);
+        }
+        if (a) {
+            int p = exp_U(d, t->body * 0.6);
+            text_layout_t *l = line_of(d, title_of(a), t->body * 1.1, TFONT_BOLD, w - 2 * p, k ? 6 : 3, TDIR_AUTO);
+            int lh = lines_h(l);
+            int rtl = text_is_rtl(title_of(a));
+            if (k == 0) {
+                exp_fill(d, x, y, w, lh + 2 * p, bg);
+                exp_frame(d, x, y, w, lh + 2 * p, line / 2 > 0 ? line / 2 : 1, text);
+                put(d, l, x + p, y + p, w - 2 * p, start_of(rtl), text);
+            } else {
+                put(d, l, x + p, y + (h - lh) / 2, w - 2 * p, start_of(rtl), text);
+            }
+        }
+        if (k)
+            exp_frame(d, x, y, w, h, line, text);
+    }
+    /* the app's name as the publisher's badge at the bottom end corner */
+    int cw2 = credit_w(d, cp) + 2 * cpad, cx = in->rtl ? m : m + cw - cw2, cy = d->ph - m - ch - 2 * cpad;
+    exp_fill(d, cx, cy, cw2, ch + 2 * cpad, text);
+    credit(d, cx + cpad, cy + cpad, cw2 - 2 * cpad, TALIGN_CENTER, cp, bg);
 }
 
 void exp_draw_cover(doc_t *d, const export_book_t *b)
@@ -342,7 +584,13 @@ void exp_draw_cover(doc_t *d, const export_book_t *b)
         cover_minimal(d, &in);
         break;
     case COVER_PATTERN:
-        cover_pattern(d, &in);
+        cover_pattern(d, b, &in);
+        break;
+    case COVER_MAGAZINE:
+        cover_magazine(d, b, &in);
+        break;
+    case COVER_COMIC:
+        cover_comic(d, b, &in);
         break;
     case COVER_PICTURE:
         if (cover_picture(d, b, &in) == 0)

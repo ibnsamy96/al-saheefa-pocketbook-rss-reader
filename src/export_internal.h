@@ -93,6 +93,8 @@ text_layout_t *exp_fit(doc_t *d, const char *s, double big, double small, font_s
                        int brand);
 /* An article's main picture filling the box (cut to it). 0 if drawn. */
 int exp_picture_fill(doc_t *d, const article_t *a, int x, int y, int w, int h);
+/* The same for a JPEG file. */
+int exp_jpeg_fill(doc_t *d, const char *path, int x, int y, int w, int h);
 /* 1 if an article's main picture can be drawn. */
 int exp_has_picture(const article_t *a);
 

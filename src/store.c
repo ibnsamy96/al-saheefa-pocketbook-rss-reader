@@ -1623,7 +1623,7 @@ void store_set_pdf_page(int hf, int highlights)
     s_pdf_hl = highlights >= PDF_HL_OFF && highlights <= PDF_HL_NOTES ? highlights : PDF_HL_OFF;
 }
 int store_book_cover(void) { return s_book_cover; }
-void store_set_book_cover(int cover) { s_book_cover = cover >= 0 && cover < 6 ? cover : 0; }
+void store_set_book_cover(int cover) { s_book_cover = cover >= 0 && cover < 8 ? cover : 0; }
 int store_pdf_font_set(void) { return s_pdf_font_set; }
 const char *store_pdf_font_family(void) { return s_pdf_font_set ? s_pdf_family : s_font_family; }
 const char *store_pdf_font_regular(void) { return s_pdf_font_set ? s_pdf_regular : s_font_regular; }

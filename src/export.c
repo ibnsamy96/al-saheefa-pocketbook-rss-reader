@@ -627,12 +627,19 @@ int exp_has_picture(const article_t *a)
 
 int exp_picture_fill(doc_t *d, const article_t *a, int x, int y, int w, int h)
 {
-    if (!a || w <= 0 || h <= 0)
+    if (!a)
+        return -1;
+    char path[1024];
+    store_picture_path(path, sizeof(path), a->id, -1);
+    return exp_jpeg_fill(d, path, x, y, w, h);
+}
+
+int exp_jpeg_fill(doc_t *d, const char *path, int x, int y, int w, int h)
+{
+    if (!path || w <= 0 || h <= 0)
         return -1;
     if (d->pdf) {
-        char path[1024];
         int iw, ih, c;
-        store_picture_path(path, sizeof(path), a->id, -1);
         if (pdf_jpeg_info(path, &iw, &ih, &c) || iw <= 0 || ih <= 0)
             return -1;
         double s = fmax((double)w / iw, (double)h / ih);
@@ -643,7 +650,7 @@ int exp_picture_fill(doc_t *d, const article_t *a, int x, int y, int w, int h)
         return 0;
     }
     gray_t g, sc;
-    if (img_load_hero(a->id, &g) != 0)
+    if (img_load_file(path, &g) != 0)
         return -1;
     int rc = -1;
     if (g.w > 0 && g.h > 0) {
@@ -1275,6 +1282,10 @@ static void chapter_page(doc_t *d, const char *name, int num, int count)
 
 int export_book_has_picture(const export_book_t *b)
 {
+    if (b && b->pic_mode == BOOK_PIC_FILE && b->pic_path && file_exists(b->pic_path))
+        return 1;
+    if (b && b->pic_mode == BOOK_PIC_NONE)
+        return 0;
     for (int k = 0; b && k < b->n; k++)
         if (exp_has_picture(store_article(b->articles[k])))
             return 1;

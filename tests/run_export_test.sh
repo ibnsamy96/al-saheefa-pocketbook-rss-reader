@@ -68,7 +68,7 @@ has arabic 1 1 "mukhtabar.example"
 
 # Books: the cover, the contents on page 2, each article from a new page
 # with the page numbers counted from the cover; nothing of the progress.
-for c in front frame block minimal pattern picture arabic again; do
+for c in front frame block minimal pattern picture magazine comic arabic again; do
     b=$(pages "book_$c")
     [ "${b:-0}" -ge 5 ] || { echo "FAIL: book_$c has ${b:-no} pages"; fail=1; }
 done

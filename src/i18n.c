@@ -705,6 +705,9 @@ static const char *const strings_en[S_COUNT] = {
     [S_BOOK_GROUP_ARABIC] = "In Arabic",
     [S_BOOK_GROUP_OTHER_LANG] = "In other languages",
     [S_BOOK_CHAPTER_N] = "Chapter %d",
+    [S_BOOK_ISSUE] = "No. %d",
+    [S_COVER_MAGAZINE] = "Magazine",
+    [S_COVER_COMIC] = "Comic",
 };
 
 static const char *const strings_ar[S_COUNT] = {
@@ -1419,6 +1422,9 @@ static const char *const strings_ar[S_COUNT] = {
     [S_BOOK_GROUP_ARABIC] = "بالعربية",
     [S_BOOK_GROUP_OTHER_LANG] = "بلغات أخرى",
     [S_BOOK_CHAPTER_N] = "الفصل %d",
+    [S_BOOK_ISSUE] = "عدد %d",
+    [S_COVER_MAGAZINE] = "مجلة",
+    [S_COVER_COMIC] = "قصة مصورة",
 };
 
 static const char *const months_en[12] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",

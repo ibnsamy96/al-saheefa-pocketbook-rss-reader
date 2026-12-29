@@ -196,7 +196,8 @@ int main(void)
     CHECK(books[2] >= 0);
     export_book_t b = {.name = "Harbour reading", .cover = COVER_FRONT, .articles = books, .n = 3};
     CHECK(export_book_has_picture(&b) == 1);
-    static const char *const cover_names[COVER_COUNT] = {"front", "frame", "block", "minimal", "pattern", "picture"};
+    static const char *const cover_names[COVER_COUNT] = {"front",   "frame",   "block",   "minimal",
+                                                         "pattern", "picture", "magazine", "comic"};
     for (int c = 0; c < COVER_COUNT; c++) {
         export_opts_t bo = {c % 2 ? EXP_A4 : EXP_EREADER, c % THEME_COUNT, {NULL, NULL},
                             hf_from_bits(PDF_HEAD_ALL, PDF_FOOT_PAGE | PDF_FOOT_APP), PDF_HL_NOTES};
@@ -220,7 +221,7 @@ int main(void)
     /* The same name again: a new file, not over the first. */
     b.cover = COVER_MINIMAL;
     char again[1500];
-    CHECK(export_book(&b, &ao, NULL, NULL, again, sizeof(again)) == 0 && strstr(again, "Harbour reading (7).pdf") &&
+    CHECK(export_book(&b, &ao, NULL, NULL, again, sizeof(again)) == 0 && strstr(again, "Harbour reading (9).pdf") &&
           file_exists(again));
     printf("book_again=%s\n", again);
     /* No articles: nothing written. */

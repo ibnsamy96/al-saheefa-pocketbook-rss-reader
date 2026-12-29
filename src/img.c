@@ -266,6 +266,19 @@ int img_load_thumb(const char *id, gray_t *out)
 
 static int load_jpg(const char *path, gray_t *out);
 
+int img_load_file(const char *path, gray_t *out) { return load_jpg(path, out); }
+
+int img_save_picture(const unsigned char *data, size_t len, const char *path, int max)
+{
+    gray_t src;
+    unsigned char *px = decode_gray(data, len, &src);
+    if (!px)
+        return -1;
+    int rc = write_fit(&src, max, max, path);
+    stbi_image_free(px);
+    return rc;
+}
+
 int img_inline_size(const char *id, int k, int *w, int *h)
 {
     char path[1024];

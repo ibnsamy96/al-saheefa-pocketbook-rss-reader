@@ -24,7 +24,8 @@ static char suggest[MAX_SUGGEST][200];
 static int nsuggest;
 
 static const str_id cover_names[COVER_COUNT] = {S_COVER_FRONT,   S_COVER_FRAME,   S_COVER_BLOCK,
-                                                S_COVER_MINIMAL, S_COVER_PATTERN, S_COVER_PICTURE};
+                                                S_COVER_MINIMAL, S_COVER_PATTERN, S_COVER_PICTURE,
+                                                S_COVER_MAGAZINE, S_COVER_COMIC};
 
 /* The articles that are still there, as indexes; returns how many. */
 static int resolve(int *idx)

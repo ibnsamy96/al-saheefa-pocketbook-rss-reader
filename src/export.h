@@ -44,9 +44,18 @@ int export_preview(int article_index, const export_opts_t *o, int page, int x, i
 int export_pdf(int article_index, const export_opts_t *o, char *out, size_t n);
 
 /* Books: selected articles in one PDF, after a cover and a contents page. */
-enum { COVER_FRONT = 0, COVER_FRAME, COVER_BLOCK, COVER_MINIMAL, COVER_PATTERN, COVER_PICTURE, COVER_COUNT };
+enum {
+    COVER_FRONT = 0,
+    COVER_FRAME,
+    COVER_BLOCK,
+    COVER_MINIMAL,
+    COVER_PATTERN,
+    COVER_PICTURE,
+    COVER_MAGAZINE,
+    COVER_COMIC,
+    COVER_COUNT
+};
 #define BOOK_MAX_ARTICLES 100
-struct gray_s;
 typedef struct {
     const char *name;    /* the book's name */
     int cover;           /* COVER_* */
@@ -63,10 +72,10 @@ typedef struct {
     const int *cover_articles;
     int ncover;
     /* The cover's picture (Picture, Block, Pattern, Magazine, Comic):
-     * BOOK_PIC_ARTICLE the first article picture, BOOK_PIC_FILE pic (a
+     * BOOK_PIC_ARTICLE the first article picture, BOOK_PIC_FILE pic_path (a
      * picture from the reader's storage), BOOK_PIC_NONE none. */
     int pic_mode;
-    const struct gray_s *pic;
+    const char *pic_path; /* BOOK_PIC_FILE: a grayscale JPEG (img_save_picture) */
 } export_book_t;
 enum { BOOK_PIC_ARTICLE = 0, BOOK_PIC_FILE, BOOK_PIC_NONE };
 
