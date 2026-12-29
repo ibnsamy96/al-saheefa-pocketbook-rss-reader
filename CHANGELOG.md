@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.6.0 - 2026-12-29
+
+- Books: Magazine and Comic covers; the app's name on every cover; a cover picture from your reader
+- Books: sort and group the articles (tag, source, day, week, month, language) as chapters or contents headings; star the cover's articles
+- Books: preview every page before making the book
+- PDF: put any header or footer item in the header, the footer or neither (new: reading time, words, book name)
+- Settings → Backup and reset: Reset the app
+- A lighter icon; the start screen stays 3 seconds
+
 ## 2.5.0 - 2026-12-28
 
 - Make a book from the home screen: the books icon at the top, tick articles, then Next. Statistics is in Settings.
