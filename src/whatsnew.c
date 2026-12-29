@@ -9,6 +9,9 @@
  * short lines written for the reader's owner). scripts/release.sh checks
  * that the version being released is here. */
 const whatsnew_t whatsnew_table[] = {
+    {"2.8.1",
+     "• From your phone: the page shows the app's own fonts.",
+     "• من هاتفك: تعرض الصفحة خطوط التطبيق نفسها."},
     {"2.8.0",
      "• Settings → Manage sources → Add → From your phone: scan the code on the reader and add, edit "
      "or delete sources in your phone's browser, with the phone on the same Wi-Fi. If the page doesn't "
