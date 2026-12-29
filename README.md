@@ -728,9 +728,11 @@ the file if the app made it.
 
 **The icon.** Newer firmware (6.8 and later) can also give an app its own icon, through
 the menu file `system/config/desktop/view.json`. When the reader has that file, the app
-draws its icon (the same as the website's: a black page with a masthead, three lines
-and a picture) into `system/icons/al-saheefa.bmp`, plus `al-saheefa_f.bmp` for when it
-is selected, and adds itself to the file:
+draws its icon (the website's journal, a page with a masthead, three lines and a
+picture, as thin black lines like the reader's own app icons, 122 px) into
+`system/icons/al-saheefa.bmp`, plus `al-saheefa_f.bmp` for when it is selected (white
+lines in a black circle, as the reader shows its own selected icons), and adds itself
+to the file:
 
 ```
 "U_rssreader": {

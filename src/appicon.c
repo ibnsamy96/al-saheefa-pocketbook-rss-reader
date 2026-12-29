@@ -7,34 +7,61 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <math.h>
 
-/* ---- the drawing: the favicon's shapes on its 32-unit grid
- * (site/public/favicon.svg) */
+/* ---- the drawing: the website's journal as thin line art on a 32-unit
+ * grid, like the reader's own app icons (the firmware 6 "Line" theme:
+ * black outlines on white, wide padding). Selected, the reader's icons are
+ * a black circle with the drawing in white; the focused icon is that. */
 
-typedef struct {
-    double x, y, w, h, r;
-    int white;
-} shape_t;
 
-static const shape_t shapes[] = {
-    {2, 4, 28, 24, 2, 0}, /* the card */
-    {5, 7, 22, 5, 0, 1},  /* the masthead */
-    {5, 14, 10, 2, 0, 1}, /* three lines */
-    {5, 18, 10, 2, 0, 1},
-    {5, 22, 10, 2, 0, 1},
-    {17, 14, 10, 10, 0, 1}, /* the picture */
-};
+#define STROKE 1.05 /* units: about 4 px at 122 */
 
-static int inside(const shape_t *s, double x, double y)
+/* Distance from (x, y) to the outline of a rounded rectangle (negative
+ * inside, positive outside). */
+static double rrect_dist(double x, double y, double x0, double y0, double w, double h, double r)
 {
-    if (x < s->x || x >= s->x + s->w || y < s->y || y >= s->y + s->h)
-        return 0;
-    if (s->r <= 0)
+    double cx = x0 + w / 2, cy = y0 + h / 2;
+    double qx = fabs(x - cx) - (w / 2 - r), qy = fabs(y - cy) - (h / 2 - r);
+    double ox = qx > 0 ? qx : 0, oy = qy > 0 ? qy : 0;
+    double in = qx > qy ? qx : qy;
+    return sqrt(ox * ox + oy * oy) + (in < 0 ? in : 0) - r;
+}
+
+/* Distance from (x, y) to the segment a-b. */
+static double seg_dist(double x, double y, double ax, double ay, double bx, double by)
+{
+    double dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy;
+    double t = l > 0 ? ((x - ax) * dx + (y - ay) * dy) / l : 0;
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    double px = ax + t * dx - x, py = ay + t * dy - y;
+    return sqrt(px * px + py * py);
+}
+
+static int in_triangle(double x, double y, const double *p)
+{
+    double d1 = (x - p[2]) * (p[1] - p[3]) - (p[0] - p[2]) * (y - p[3]);
+    double d2 = (x - p[4]) * (p[3] - p[5]) - (p[2] - p[4]) * (y - p[5]);
+    double d3 = (x - p[0]) * (p[5] - p[1]) - (p[4] - p[0]) * (y - p[1]);
+    int neg = d1 < 0 || d2 < 0 || d3 < 0, pos = d1 > 0 || d2 > 0 || d3 > 0;
+    return !(neg && pos);
+}
+
+/* 1 where the drawing has ink. */
+static int ink(double x, double y)
+{
+    const double h = STROKE / 2;
+    if (fabs(rrect_dist(x, y, 5, 6.5, 22, 19, 2.2)) <= h) /* the page */
         return 1;
-    /* Rounded corners: outside the quarter circles at the corners. */
-    double cx = x < s->x + s->r ? s->x + s->r : x > s->x + s->w - s->r ? s->x + s->w - s->r : x;
-    double cy = y < s->y + s->r ? s->y + s->r : y > s->y + s->h - s->r ? s->y + s->h - s->r : y;
-    return (x - cx) * (x - cx) + (y - cy) * (y - cy) <= s->r * s->r;
+    if (fabs(rrect_dist(x, y, 8.2, 9.4, 15.6, 3.6, 0.6)) <= h * 0.9) /* the masthead */
+        return 1;
+    for (int i = 0; i < 3; i++) /* three lines of text */
+        if (seg_dist(x, y, 8.7, 16.4 + i * 3, 13.6, 16.4 + i * 3) <= h * 0.95)
+            return 1;
+    if (fabs(rrect_dist(x, y, 16.6, 15.4, 7.2, 7, 0.4)) <= h * 0.9) /* the picture */
+        return 1;
+    static const double hill[6] = {17.6, 21.6, 20.2, 18.4, 22.8, 21.6};
+    return in_triangle(x, y, hill);
 }
 
 void appicon_draw(uint8_t *px, int size, int focused)
@@ -46,14 +73,12 @@ void appicon_draw(uint8_t *px, int size, int focused)
             for (int sy = 0; sy < ss; sy++)
                 for (int sx = 0; sx < ss; sx++) {
                     double x = (pxl + (sx + 0.5) / ss) * 32.0 / size, y = (py + (sy + 0.5) / ss) * 32.0 / size;
-                    int v = 1; /* the page around the card */
-                    for (size_t k = 0; k < sizeof(shapes) / sizeof(shapes[0]); k++)
-                        if (inside(&shapes[k], x, y))
-                            v = shapes[k].white;
+                    int v = !ink(x, y);
+                    if (focused && (x - 16) * (x - 16) + (y - 16) * (y - 16) <= 15.4 * 15.4)
+                        v = !v; /* the circle: black, the drawing white */
                     white += v;
                 }
-            int g = (white * 255 + ss * ss / 2) / (ss * ss);
-            px[py * size + pxl] = (uint8_t)(focused ? 255 - g : g);
+            px[py * size + pxl] = (uint8_t)((white * 255 + ss * ss / 2) / (ss * ss));
         }
 }
 

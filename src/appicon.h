@@ -8,8 +8,9 @@
  * it is how KOReader's icon is installed (MobileRead wiki, "Pocketbook
  * Configuration"; guides tested on firmware 6.8 and 6.10).
  *
- * At each start the app draws its icon (the website's favicon: a black page
- * with a white masthead, three lines and a picture) into two BMP files, and
+ * At each start the app draws its icon (the website's journal as thin line
+ * art, like the reader's own icons; focused: white lines in a black circle,
+ * as the reader shows a selected icon) into two BMP files, and
  * makes sure view.json has its entry. It never makes view.json, keeps one
  * copy of it from before its first change, and leaves a file that is not
  * valid JSON alone. The icon shows after the reader restarts. */
@@ -19,11 +20,11 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define APPICON_SIZE 106
+#define APPICON_SIZE 122 /* the reader's own app icons are 122 px */
 #define APPICON_KEY "U_rssreader"
 
-/* Draws the icon into px (size x size grays, 0 black): white page, black
- * card; focused: the same, inverted. */
+/* Draws the icon into px (size x size grays, 0 black): black lines on
+ * white; focused: white lines in a black circle. */
 void appicon_draw(uint8_t *px, int size, int focused);
 
 /* An uncompressed 8-bit BMP (gray palette, rows bottom-up) of px. Caller

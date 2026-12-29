@@ -31,20 +31,25 @@ static void test_draw(void)
     uint8_t px[APPICON_SIZE * APPICON_SIZE], fx[APPICON_SIZE * APPICON_SIZE];
     appicon_draw(px, APPICON_SIZE, 0);
     appicon_draw(fx, APPICON_SIZE, 1);
-    /* The favicon's shapes (32-unit grid): page white, card black, masthead,
-     * lines and picture white; focused is the same, inverted. */
-    CHECK(px_at(px, APPICON_SIZE, 1, 1) == 255);    /* the page */
-    CHECK(px_at(px, APPICON_SIZE, 3.5, 13) == 0);   /* the card */
-    CHECK(px_at(px, APPICON_SIZE, 16, 9.5) == 255); /* the masthead */
-    CHECK(px_at(px, APPICON_SIZE, 10, 15) == 255);  /* a line */
-    CHECK(px_at(px, APPICON_SIZE, 10, 17) == 0);    /* between lines */
-    CHECK(px_at(px, APPICON_SIZE, 22, 19) == 255);  /* the picture */
-    CHECK(px_at(px, APPICON_SIZE, 2.1, 4.1) > 0);   /* a rounded corner */
+    /* Line art (32-unit grid): mostly white, thin black outlines. */
+    int dark = 0;
     for (int i = 0; i < APPICON_SIZE * APPICON_SIZE; i++)
-        if (fx[i] != 255 - px[i]) {
-            CHECK(!"focused is not the inverse");
-            break;
-        }
+        dark += px[i] < 128;
+    CHECK(dark > APPICON_SIZE * APPICON_SIZE / 20 && dark < APPICON_SIZE * APPICON_SIZE / 4); /* light */
+    CHECK(px_at(px, APPICON_SIZE, 1, 1) == 255);   /* around it */
+    CHECK(px_at(px, APPICON_SIZE, 5, 16) < 64);    /* the page's outline */
+    CHECK(px_at(px, APPICON_SIZE, 6.8, 16) == 255); /* inside the page */
+    CHECK(px_at(px, APPICON_SIZE, 16, 9.4) < 64);  /* the masthead's outline */
+    CHECK(px_at(px, APPICON_SIZE, 16, 11.2) == 255); /* inside the masthead */
+    CHECK(px_at(px, APPICON_SIZE, 11, 16.4) < 64); /* a line of text */
+    CHECK(px_at(px, APPICON_SIZE, 11, 17.9) == 255); /* between lines */
+    CHECK(px_at(px, APPICON_SIZE, 20.2, 20.5) < 64); /* the hill in the picture */
+    CHECK(px_at(px, APPICON_SIZE, 20.2, 16.9) == 255); /* the picture's sky */
+    /* Focused: the reader's selected look, white lines in a black circle. */
+    CHECK(px_at(fx, APPICON_SIZE, 0.5, 0.5) == 255); /* a corner, outside the circle */
+    CHECK(px_at(fx, APPICON_SIZE, 16, 3) == 0);      /* the circle */
+    CHECK(px_at(fx, APPICON_SIZE, 6.8, 16) == 0);    /* inside the page */
+    CHECK(px_at(fx, APPICON_SIZE, 5, 16) > 192);     /* the outline, white */
 }
 
 static void test_bmp(void)
@@ -140,7 +145,7 @@ static void test_update(void)
     CHECK(file_write(view, VIEW, strlen(VIEW)) == 0);
     CHECK(appicon_update("ar", view, icons, APP) == APPICON_WRITTEN);
     s = file_read(icon, &n);
-    CHECK(s && n == 14 + 40 + 1024 + 108 * APPICON_SIZE && s[0] == 'B');
+    CHECK(s && n == 14 + 40 + 1024 + 124 * APPICON_SIZE && s[0] == 'B');
     free(s);
     s = file_read(backup, &n);
     CHECK(s && !strcmp(s, VIEW));
