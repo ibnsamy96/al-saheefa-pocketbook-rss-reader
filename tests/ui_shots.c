@@ -107,6 +107,47 @@ static void shot_color(const char *name)
         printf("%s\n", path);
 }
 
+/* UI_SHOTS_THEMES=1: the screen again in custom colors, as a color reader
+ * shows them, and two of them as a gray reader shows them (for checking by
+ * eye; not part of the usual run). */
+static void theme_pass(const char *name)
+{
+    if (!getenv("UI_SHOTS_THEMES"))
+        return;
+    static const struct {
+        const char *name;
+        uint32_t bg, fg;
+        int gray_too;
+    } looks[] = {
+        {"mint", 0xE2F0E4, 0x1E4630, 1},     {"sepia", 0xF1E4C8, 0x4A3524, 0},
+        {"lightblue", 0xE1EBF5, 0x1F3355, 0}, {"rose", 0xF5E3E3, 0x5A1E2A, 1},
+        {"darkgray", 0x444444, 0xCCCCCC, 0},
+    };
+    theme_mode_t mode = prefs_theme_mode();
+    uint32_t bg = prefs_custom_bg_rgb(), fg = prefs_custom_fg_rgb();
+    char n[160];
+    for (size_t k = 0; k < sizeof(looks) / sizeof(looks[0]); k++) {
+        prefs_set_theme_mode(THEME_CUSTOM);
+        prefs_set_custom_rgb(looks[k].bg, looks[k].fg);
+        ui_apply_theme();
+        gfx_set_color_screen(1);
+        ui_refresh_screen(1);
+        snprintf(n, sizeof(n), "theme_%s_color_%s", looks[k].name, name);
+        shot_color(n);
+        if (looks[k].gray_too) {
+            gfx_set_color_screen(0);
+            ui_refresh_screen(1);
+            snprintf(n, sizeof(n), "theme_%s_gray_%s", looks[k].name, name);
+            shot(n);
+        }
+    }
+    gfx_set_color_screen(0);
+    prefs_set_theme_mode(mode);
+    prefs_set_custom_rgb(bg, fg);
+    ui_apply_theme();
+    ui_refresh_screen(1);
+}
+
 /* Highlights the first sentence of the k-th paragraph (from 0, pictures not
  * counted) of an article's text, with a note or none. Returns the note's
  * index, or -1. */
@@ -689,6 +730,7 @@ static void run(lang_t lang)
     ui_init();
     ui_open_screen(SCR_LIST);
     shot("list");
+    theme_pass("list");
     ui_key(UIK_NEXT);
     ui_key(UIK_PREV);
     ui_swipe(lang == LANG_AR ? 1 : -1); /* next page */
@@ -697,11 +739,13 @@ static void run(lang_t lang)
     int ar = find_article(1), en = find_article(0);
     ui_open_article(ar);
     shot("article_ar_p1");
+    theme_pass("article_ar_p1");
     ui_swipe(lang == LANG_AR ? 1 : -1);
     shot("article_ar_p2");
     ui_go_back();
     ui_open_article(en);
     shot("article_en_p1");
+    theme_pass("article_en_p1");
     int pic = make_picture_article();
     if (pic >= 0) {
         ui_go_back();
@@ -889,12 +933,14 @@ static void run(lang_t lang)
         if (ui_current() != SCR_BOOK)
             fprintf(stderr, "book-check: FAIL Book did not open Make a book\n");
         shot("book");
+        theme_pass("book");
         /* The cover page: the designs, then a picture from the reader. */
         screen_book.action(ACT_BOOK_COVER_PAGE, 0);
         if (ui_current() != SCR_BOOK_COVER)
             fprintf(stderr, "book-check: FAIL Cover did not open its page\n");
         screen_book_cover.action(ACT_BOOK_COVER, COVER_PATTERN);
         shot("book_pattern");
+        theme_pass("book_pattern");
         if (store_book_cover() != COVER_PATTERN)
             fprintf(stderr, "book-check: FAIL the cover was not kept\n");
         screen_book_cover.action(ACT_BOOK_COVER, COVER_MAGAZINE);
@@ -945,6 +991,7 @@ static void run(lang_t lang)
             book_groups_free(&g);
         }
         shot("book_order");
+        theme_pass("book_order");
         ui_go_back();
         shot("book_arranged");
         /* The preview: as many pages as the book. */
@@ -952,11 +999,13 @@ static void run(lang_t lang)
         if (ui_current() != SCR_BOOK_PREVIEW)
             fprintf(stderr, "book-check: FAIL Preview did not open\n");
         shot("book_preview");
+        theme_pass("book_preview");
         screen_book_preview.page(1);
         screen_book_preview.page(1);
         shot("book_preview_chapter");
         screen_book_preview.action(ACT_BP_JUMP, 2);
         shot("book_preview_article");
+        theme_pass("book_preview_article");
         int preview_pages = book_preview_page_count();
         ui_go_back();
         const char *bname = lang == LANG_AR ? "\xD9\x82\xD8\xB1\xD8\xA7\xD8\xA1\xD8\xA7\xD8\xAA \xD8\xA7\xD9\x84\xD8\xB9\xD8\xB7\xD9\x84\xD8\xA9" /* قراءات العطلة */
@@ -1342,6 +1391,7 @@ static void run(lang_t lang)
 
     ui_open_screen(SCR_SETTINGS);
     shot("settings");
+    theme_pass("settings");
     /* Guide from Settings → How to use: four steps, then back to Settings. */
     screen_settings.action(ACT_HOW_TO_USE, 0);
     for (int k = 1; guide_active() && k <= 6; k++) {
@@ -1923,6 +1973,7 @@ static void notes_shots(lang_t lang)
     shot("notes_by_article");
     screen_notes.action(ACT_NOTES_VIEW, NOTES_ALL);
     shot("notes_all");
+    theme_pass("notes_all");
     notes_search(lang == LANG_AR ? "\xD9\x81\xD9\x83\xD8\xB1\xD8\xA9" /* فكرة */ : "newsletter");
     shot("notes_search");
     screen_notes.action(ACT_NOTES_CLEAR, 0);
@@ -1943,6 +1994,7 @@ static void notes_shots(lang_t lang)
         fprintf(stderr, "notes-check: FAIL Export did not open\n");
     screen_notes_export.action(ACT_NX_FORMAT, NEXP_PDF);
     shot("notes_export_pdf");
+    theme_pass("notes_export_pdf");
     {
         int scans = library_scans;
         screen_notes_export.action(ACT_NX_SAVE, 0);
@@ -2046,6 +2098,7 @@ static void tag_shots(lang_t lang)
     store_save_index();
     ui_refresh_screen(1);
     shot("tags");
+    theme_pass("tags");
 
     /* A tag's articles. */
     screen_tags.action(ACT_TAG_OPEN, ids[0]);
