@@ -1,14 +1,17 @@
-/* From your phone (Add sources): a small web page on the local network where
- * a phone adds, edits and deletes sources (lan.c, lan_api.c, web/phone.html).
+/* Remote control (the home bar): a small web page on the local network where
+ * a phone manages sources, words and tags, checks feeds and downloads the
+ * headlines it picks (lan.c, lan_api.c, remote_job.c, web/phone.html).
  *
  * The page runs only while this screen is open. Leaving the screen, the app
  * going to the background or closing, Wi-Fi going away, or 15 minutes with
- * nothing from the phone all stop it: the socket is closed and the reader may
- * sleep again. Wi-Fi itself is left on, as after Check feeds. */
+ * nothing from the phone all stop it: the socket is closed, a check or
+ * download from the phone stops (what was downloaded stays), and the reader
+ * may sleep again. Wi-Fi itself is left on, as after Check feeds. */
 #include "lan.h"
 #include "lan_api.h"
 #include "platform.h"
 #include "prefs.h"
+#include "remote_job.h"
 #include "store.h"
 #include "ui.h"
 #include "ui_internal.h"
@@ -30,6 +33,10 @@ static time_t started, ip_checked;
 static char log_[LOG_LINES][160];
 static int nlog;
 static const char *fixed_ip; /* tests: a made-up address, and no server */
+static char job_line[160];   /* a check or download from the phone, while it runs */
+static const char *fixed_job; /* tests: a job line, without a job */
+static time_t job_drawn;
+static int stopping;
 
 static void tick(void);
 
@@ -76,7 +83,7 @@ static void on_change(const char *line, int sources_changed)
         add_log(line);
     if (sources_changed)
         list_reset();
-    if (ui_current() == SCR_REMOTE && !ui_dialog_active())
+    if (!stopping && ui_current() == SCR_REMOTE && !ui_dialog_active())
         ui_refresh_screen(0);
 }
 
@@ -87,6 +94,15 @@ static void stop(str_id reason)
     lan_stop();
     running = 0;
     why = reason;
+    /* A check or download from the phone stops with the page; what was
+     * downloaded stays. Its line goes to the log; then its headlines go. */
+    stopping = 1;
+    if (remote_job_running() && remote_job_stop_wait(5000) != 0)
+        fprintf(stderr, "rssreader: phone page: the check didn't stop in time\n");
+    lan_api_tick();
+    remote_job_drop();
+    stopping = 0;
+    job_line[0] = 0;
     platform_keep_awake(0);
     fprintf(stderr, "rssreader: phone page stopped (%s)\n",
             reason == S_PHONE_WHY_IDLE   ? "idle"
@@ -127,6 +143,7 @@ static void start(void)
     theme_colors(colors);
     lan_api_set_theme(colors);
     lan_api_set_notify(on_change);
+    remote_job_set_runner(platform_run_async);
     int port = lan_start(LAN_PORT, lan_api_handle, NULL);
     if (port < 0) {
         why = S_PHONE_NO_PORT;
@@ -141,6 +158,31 @@ static void start(void)
     platform_timer(TICK_MS, tick);
 }
 
+/* "Checking feeds: 3 / 8" while a check or download from the phone runs;
+ * redrawn when it changes, at most once a second (e-ink). */
+static void update_job_line(void)
+{
+    char line[160] = "";
+    if (remote_job_running()) {
+        sync_row_t *rows;
+        int n, finished, done = 0;
+        sync_result_t res;
+        remote_job_status(&rows, &n, &finished, &res);
+        for (int i = 0; i < n; i++)
+            done += rows[i].state >= SS_DONE;
+        free(rows);
+        snprintf(line, sizeof(line), "%s: %d / %d",
+                 tr(remote_job_kind() == JOB_DOWNLOAD ? S_DOWNLOADING : S_REFRESHING), done, n);
+    }
+    time_t now = time(NULL);
+    if (strcmp(line, job_line) && (now != job_drawn || !line[0])) {
+        snprintf(job_line, sizeof(job_line), "%s", line);
+        job_drawn = now;
+        if (ui_current() == SCR_REMOTE && !ui_dialog_active())
+            ui_refresh_screen(0);
+    }
+}
+
 static void tick(void)
 {
     if (!running || fixed_ip)
@@ -153,6 +195,8 @@ static void tick(void)
         ;
     if (!running)
         return;
+    lan_api_tick();
+    update_job_line();
     time_t now = time(NULL), last = lan_api_last_request();
     if (now - (last > started ? last : started) >= IDLE_S) {
         stop(S_PHONE_WHY_IDLE);
@@ -201,6 +245,8 @@ void remote_test_stop(str_id reason)
 }
 
 void remote_test_log(const char *line) { add_log(line); }
+
+void remote_test_job(const char *line) { fixed_job = line; }
 
 /* ---- the screen */
 
@@ -261,7 +307,10 @@ static void draw(void)
 
     if (running) {
         y = paragraph(tr(S_PHONE_CHANGES), y, FS.label, TFONT_BOLD, GFX_DARK, 1) + px(8);
-        if (!nlog)
+        const char *job = fixed_job ? fixed_job : job_line;
+        if (*job)
+            y = paragraph(job, y, FS.small + px(1), TFONT_BOLD, GFX_BLACK, 1) + px(6);
+        if (!nlog && !*job)
             paragraph(tr(S_PHONE_NONE_YET), y, FS.small + px(1), TFONT_REGULAR, GFX_DARK, 1);
         int lh = text_line_height(FS.small + px(1)) + px(6);
         for (int i = nlog - 1; i >= 0 && y + lh <= by - px(70); i--)

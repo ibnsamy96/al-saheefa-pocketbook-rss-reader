@@ -1,16 +1,17 @@
+/* The phone page's API (Remote control): the page, the app's fonts, its
+ * words, and the router to each part (lan_sources.c, lan_words.c,
+ * lan_tags.c, lan_check.c). While a check or download from the phone runs,
+ * only its progress and Stop answer; the rest says "busy". */
 #include "lan_api.h"
 
-#include "cJSON.h"
-#include "i18n.h"
-#include "srcedit.h"
+#include "lan_api_int.h"
+#include "remote_job.h"
 #include "store.h"
-#include "tags.h"
 #include "util.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
 
 /* The page, from web/phone.html (made by cmake/embed.cmake). */
 extern const char phone_html[];
@@ -27,17 +28,22 @@ void lan_api_set_fonts(const char *dir) { snprintf(fonts_dir, sizeof(fonts_dir),
 void lan_api_set_theme(const uint32_t colors[5]) { memcpy(theme_, colors, sizeof(theme_)); }
 void lan_api_set_notify(void (*fn)(const char *line, int sources_changed)) { notify_ = fn; }
 time_t lan_api_last_request(void) { return last_request; }
+void lan_api_tick(void) { lan_check_settle(); }
 
-static void notify(int changed, str_id fmt, const char *s, int n)
+void lapi_notify_line(const char *line, int changed)
 {
-    if (!notify_)
-        return;
+    if (notify_)
+        notify_(line, changed);
+}
+
+void lapi_notify(int changed, str_id fmt, const char *s, int n)
+{
     char line[600];
     if (s)
         snprintf(line, sizeof(line), tr(fmt), s);
     else
         snprintf(line, sizeof(line), tr(fmt), n);
-    notify_(line, changed);
+    lapi_notify_line(line, changed);
 }
 
 /* ---- the page's strings: the app's own words, by a short name */
@@ -48,17 +54,34 @@ static const struct {
 } page_strings[] = {
     {"title", S_PHONE},
     {"lead", S_PHONE_LEAD},
+    {"back", S_BACK},
+    {"ok", S_OK},
+    {"done", S_DONE},
+    {"save", S_SAVE},
+    {"cancel", S_CANCEL},
+    {"delete", S_DELETE},
+    {"close", S_CLOSE},
+    {"lost", S_PHONE_LOST},
+    {"busy", S_PHONE_BUSY},
+    {"net", S_PHONE_NET},
+    /* sources */
     {"sources", S_SOURCES},
+    {"sourcesD", S_SOURCES_D},
     {"noSources", S_NO_SOURCES},
     {"add", S_ADD},
     {"addSource", S_ADD_SOURCE},
     {"addSources", S_ADD_SOURCES},
     {"addHint", S_ADD_ONE_HINT},
-    {"many", S_PHONE_MANY},
-    {"manyHint", S_PHONE_MANY_HINT},
-    {"file", S_PHONE_FILE},
-    {"fileHint", S_PHONE_FILE_HINT},
+    {"importJson", S_IMPORT_JSON},
+    {"importOpml", S_IMPORT_OPML},
+    {"jsonHint", S_PHONE_JSON_HINT},
+    {"opmlHint", S_PHONE_OPML_HINT},
     {"chooseFile", S_CHOOSE_FILE},
+    {"pickJson", S_PHONE_PICK_JSON},
+    {"pickOpml", S_PHONE_PICK_OPML},
+    {"tooBig", S_PHONE_TOO_BIG},
+    {"emptyFile", S_PHONE_EMPTY_FILE},
+    {"readFail", S_PHONE_READ_FAIL},
     {"name", S_SOURCE_NAME},
     {"url", S_FEED_URL},
     {"tag", S_TAG_ROW},
@@ -71,9 +94,6 @@ static const struct {
     {"maxShort", S_MAX_SHORT},
     {"off", S_SOURCE_OFF},
     {"on", S_PHONE_ON},
-    {"save", S_SAVE},
-    {"cancel", S_CANCEL},
-    {"delete", S_DELETE},
     {"deleteSources", S_DELETE_SOURCES},
     {"deleteQ", S_DELETE_SOURCE_Q},
     {"deleteNQ", S_DELETE_N_Q},
@@ -85,16 +105,64 @@ static const struct {
     {"selectFirst", S_SELECT_FIRST},
     {"invalidUrl", S_INVALID_URL},
     {"maxInvalid", S_MAX_INVALID},
-    {"ok", S_OK},
-    {"done", S_DONE},
-    {"back", S_BACK},
-    {"lost", S_PHONE_LOST},
-    {"hotspot", S_PHONE_HOTSPOT},
+    /* words */
+    {"followed", S_SUGGESTED_WORDS},
+    {"followedD", S_SUGGEST_D},
+    {"followedIntro", S_SUGGEST_INTRO},
+    {"noFollowed", S_NO_FOLLOWED},
+    {"muted", S_EXCLUDED_WORDS},
+    {"mutedD", S_EXCLUDE_D},
+    {"mutedIntro", S_EXCLUDE_INTRO},
+    {"noMuted", S_NO_MUTED},
+    {"addWord", S_ADD_WORD},
+    {"wordTitle", S_WORD_TITLE},
+    {"wordsN", S_KEYWORDS_N},
+    {"wordsFull", S_WORDS_FULL},
+    {"tickForMe", S_TICK_FOR_ME},
+    {"tickForMeD", S_TICK_FOR_ME_D},
+    /* tags */
+    {"tags", S_TAGS},
+    {"tagsD", S_TAGS_D},
+    {"tagsN", S_TAGS_COUNT},
+    {"tagsEmpty", S_TAGS_EMPTY},
+    {"tagNew", S_TAG_NEW},
+    {"tagEdit", S_TAG_EDIT},
+    {"tagName", S_TAG_NAME},
+    {"tagNameTitle", S_TAG_NAME_TITLE},
+    {"tagColor", S_TAG_COLOR},
+    {"tagColorNote", S_TAG_COLOR_NOTE},
+    {"tagPreview", S_TAG_PREVIEW},
+    {"tagArticles", S_TAG_ARTICLES_N},
+    {"tagDeleteQ", S_TAG_DELETE_Q},
+    {"tagFull", S_TAG_FULL},
+    {"tagEmptyName", S_TAG_EMPTY_NAME},
+    /* check feeds */
+    {"check", S_REFRESH},
+    {"checkD", S_PHONE_CHECK_D},
+    {"stop", S_STOP},
+    {"stopping", S_STOPPING},
+    {"stopQ", S_STOP_Q},
+    {"keepThem", S_KEEP_THEM},
+    {"removeThem", S_REMOVE_THEM},
+    {"headlines", S_HEADLINES},
+    {"newTag", S_NEW_TAG},
+    {"mutedTag", S_EXCLUDED_TAG},
+    {"hiddenN", S_HL_HIDDEN_N},
+    {"show", S_SHOW},
+    {"hide", S_HIDE},
+    {"search", S_HL_SEARCH_TITLE},
+    {"hlNone", S_HL_NONE},
+    {"hlResults", S_HL_RESULTS},
+    {"downloadN", S_HL_DOWNLOAD_N},
+    {"downloadAllN", S_HL_DOWNLOAD_ALL_N},
+    {"tickFirst", S_TICK_HEADLINES_FIRST},
+    {"discardQ", S_HL_DISCARD_Q},
+    {"discard", S_HL_DISCARD},
 };
 
-/* ---- replies */
+/* ---- replies and request fields */
 
-static void reply_json(lan_response_t *rs, cJSON *o)
+void lapi_reply_json(lan_response_t *rs, cJSON *o)
 {
     char *t = cJSON_PrintUnformatted(o);
     cJSON_Delete(o);
@@ -102,7 +170,7 @@ static void reply_json(lan_response_t *rs, cJSON *o)
     free(t);
 }
 
-static cJSON *result(int ok, const char *msg)
+cJSON *lapi_result(int ok, const char *msg)
 {
     cJSON *o = cJSON_CreateObject();
     cJSON_AddBoolToObject(o, "ok", ok);
@@ -111,11 +179,10 @@ static cJSON *result(int ok, const char *msg)
     return o;
 }
 
-static void reply_result(lan_response_t *rs, int ok, const char *msg) { reply_json(rs, result(ok, msg)); }
+void lapi_reply_result(lan_response_t *rs, int ok, const char *msg) { lapi_reply_json(rs, lapi_result(ok, msg)); }
 
-/* A question the app would ask next, for the page to ask. */
-static void add_ask(cJSON *o, const char *kind, const char *url, int tag, const char *text, const char *no,
-                    const char *yes, const char *cancel)
+void lapi_add_ask(cJSON *o, const char *kind, const char *url, int tag, const char *text, const char *no,
+                  const char *yes, const char *cancel)
 {
     cJSON *a = cJSON_GetObjectItemCaseSensitive(o, "ask");
     if (!a)
@@ -133,11 +200,29 @@ static void add_ask(cJSON *o, const char *kind, const char *url, int tag, const 
     cJSON_AddItemToArray(a, q);
 }
 
-static void hex(char out[8], uint32_t c) { snprintf(out, 8, "#%06X", (unsigned)(c & 0xFFFFFF)); }
+void lapi_hex(char out[8], uint32_t c) { snprintf(out, 8, "#%06X", (unsigned)(c & 0xFFFFFF)); }
 
-/* ---- GET api/state */
+const char *lapi_str(const cJSON *o, const char *k)
+{
+    const cJSON *v = cJSON_GetObjectItemCaseSensitive(o, k);
+    return cJSON_IsString(v) ? v->valuestring : NULL;
+}
 
-static void get_state(lan_response_t *rs)
+int lapi_int(const cJSON *o, const char *k, int def)
+{
+    const cJSON *v = cJSON_GetObjectItemCaseSensitive(o, k);
+    return cJSON_IsNumber(v) ? (int)v->valuedouble : def;
+}
+
+int lapi_bool(const cJSON *o, const char *k, int def)
+{
+    const cJSON *v = cJSON_GetObjectItemCaseSensitive(o, k);
+    return cJSON_IsBool(v) ? cJSON_IsTrue(v) : def;
+}
+
+/* ---- GET api/strings: what never changes while the page is open (no store) */
+
+static void get_strings(lan_response_t *rs)
 {
     cJSON *o = cJSON_CreateObject();
     cJSON_AddStringToObject(o, "lang", i18n_code(i18n_lang()));
@@ -147,281 +232,35 @@ static void get_state(lan_response_t *rs)
     static const char *const tn[5] = {"bg", "ink", "dark", "gray", "light"};
     for (int i = 0; i < 5; i++) {
         char h[8];
-        hex(h, theme_[i]);
+        lapi_hex(h, theme_[i]);
         cJSON_AddStringToObject(th, tn[i], h);
     }
-    cJSON *src = cJSON_AddArrayToObject(o, "sources");
-    for (int i = 0; i < store_source_count(); i++) {
-        const source_t *s = store_source(i);
-        cJSON *e = cJSON_CreateObject();
-        int64_t newest = 0;
-        cJSON_AddStringToObject(e, "name", s->name);
-        cJSON_AddStringToObject(e, "url", s->url);
-        cJSON_AddNumberToObject(e, "tag", tags_by_id(s->tag) ? s->tag : 0);
-        cJSON_AddNumberToObject(e, "max", s->max_articles);
-        cJSON_AddBoolToObject(e, "off", s->disabled);
-        cJSON_AddNumberToObject(e, "articles", store_source_articles(s->url, &newest));
-        cJSON_AddNumberToObject(e, "latest", (double)newest);
-        cJSON_AddItemToArray(src, e);
-    }
-    cJSON *tg = cJSON_AddArrayToObject(o, "tags");
-    for (int i = 0; i < tags_count(); i++) {
-        const tag_t *t = tags_get(i);
-        cJSON *e = cJSON_CreateObject();
-        char h[8];
-        hex(h, tag_color_rgb(t->color));
-        cJSON_AddNumberToObject(e, "id", t->id);
-        cJSON_AddStringToObject(e, "name", t->name);
-        cJSON_AddStringToObject(e, "color", h);
-        cJSON_AddItemToArray(tg, e);
-    }
+    lan_tags_strings(o);
     cJSON *st = cJSON_AddObjectToObject(o, "s");
     for (size_t i = 0; i < sizeof(page_strings) / sizeof(page_strings[0]); i++)
         cJSON_AddStringToObject(st, page_strings[i].key, tr(page_strings[i].id));
-    reply_json(rs, o);
+    lapi_reply_json(rs, o);
 }
 
-/* ---- request fields */
+/* ---- GET api/state: the sources, words and tags now */
 
-static const char *field_str(const cJSON *o, const char *k)
+static void get_state(lan_response_t *rs)
 {
-    const cJSON *v = cJSON_GetObjectItemCaseSensitive(o, k);
-    return cJSON_IsString(v) ? v->valuestring : NULL;
+    cJSON *o = cJSON_CreateObject();
+    lan_sources_state(o);
+    lan_words_state(o);
+    lan_tags_state(o);
+    lapi_reply_json(rs, o);
 }
 
-static int field_int(const cJSON *o, const char *k, int def)
+static void reply_busy(lan_response_t *rs)
 {
-    const cJSON *v = cJSON_GetObjectItemCaseSensitive(o, k);
-    return cJSON_IsNumber(v) ? (int)v->valuedouble : def;
-}
-
-static int field_bool(const cJSON *o, const char *k, int def)
-{
-    const cJSON *v = cJSON_GetObjectItemCaseSensitive(o, k);
-    return cJSON_IsBool(v) ? cJSON_IsTrue(v) : def;
-}
-
-/* A maximum as the form takes it: 0 (no limit) to the limit; -1 otherwise. */
-static int valid_max(int max) { return max >= 0 && max <= STORE_MAX_ARTICLES_LIMIT ? max : -1; }
-
-static void reply_max_invalid(lan_response_t *rs)
-{
-    char msg[300];
-    snprintf(msg, sizeof(msg), tr(S_MAX_INVALID), STORE_MAX_ARTICLES_LIMIT);
-    reply_result(rs, 0, msg);
-}
-
-static const char *src_message(src_result r)
-{
-    return r == SRC_DUPLICATE ? tr(S_SOURCE_EXISTS) : tr(S_INVALID_URL);
-}
-
-/* ---- POST api/add {name, url, tag, max} */
-
-static void post_add(const cJSON *in, lan_response_t *rs)
-{
-    char url[1024], name[1024];
-    snprintf(url, sizeof(url), "%s", field_str(in, "url") ? field_str(in, "url") : "");
-    snprintf(name, sizeof(name), "%s", field_str(in, "name") ? field_str(in, "name") : "");
-    str_trim(url);
-    str_trim(name);
-    int max = valid_max(field_int(in, "max", 0));
-    if (max < 0) {
-        reply_max_invalid(rs);
-        return;
-    }
-    int tag = field_int(in, "tag", 0);
-    src_result r = srcedit_add(name, url, tags_by_id(tag) ? tag : 0, max);
-    if (r != SRC_ADDED) {
-        reply_result(rs, 0, src_message(r));
-        return;
-    }
-    notify(1, S_PHONE_LOG_ADDED, store_source(store_source_count() - 1)->name, 0);
-    reply_result(rs, 1, tr(S_SOURCE_ADDED));
-}
-
-/* ---- POST api/update {url, name, newUrl, tag, max} */
-
-static void post_update(const cJSON *in, lan_response_t *rs)
-{
-    const char *url = field_str(in, "url");
-    int i = url ? store_source_index(url) : -1;
-    if (i < 0) {
-        reply_result(rs, 0, tr(S_PHONE_GONE));
-        return;
-    }
-    char nurl[1024], name[1024];
-    snprintf(nurl, sizeof(nurl), "%s", field_str(in, "newUrl") ? field_str(in, "newUrl") : url);
-    snprintf(name, sizeof(name), "%s", field_str(in, "name") ? field_str(in, "name") : store_source(i)->name);
-    str_trim(nurl);
-    str_trim(name);
-    int max = valid_max(field_int(in, "max", store_source(i)->max_articles));
-    if (max < 0) {
-        reply_max_invalid(rs);
-        return;
-    }
-    int tag = field_int(in, "tag", store_source(i)->tag);
-    if (tag && !tags_by_id(tag))
-        tag = 0;
-
-    src_result r = srcedit_rename(i, name, nurl);
-    if (r != SRC_ADDED) {
-        reply_result(rs, 0, src_message(r));
-        return;
-    }
-    i = store_source_index(nurl);
-    if (i < 0) { /* can't happen: it was just saved */
-        reply_result(rs, 0, tr(S_PHONE_GONE));
-        return;
-    }
-    cJSON *o = result(1, tr(S_SOURCE_SAVED));
-    const source_t *s = store_source(i);
-    if (s->tag != tag) { /* as the form's tag picker: saved now, then the question */
-        store_set_source_tag(i, tag);
-        store_save_sources();
-        int untagged = srcedit_untagged(i, tag);
-        if (tag && untagged) {
-            char q[300];
-            snprintf(q, sizeof(q), tr(S_TAG_EXISTING_Q), untagged);
-            add_ask(o, "tag", s->url, tag, q, tr(S_TAG_ONLY_NEW), tr(S_TAG_THEM_TOO), NULL);
-        }
-    }
-    if (s->max_articles != max) { /* as the form's maximum */
-        store_set_source_max(i, max);
-        store_save_sources();
-        int over = store_source_over_max(i, max);
-        if (over > 0) {
-            char q[600];
-            snprintf(q, sizeof(q), tr(S_MAX_OVER_Q), over);
-            add_ask(o, "max", s->url, 0, q, tr(S_LATER), tr(S_MAX_DELETE_NOW), NULL);
-        }
-    }
-    notify(1, S_PHONE_LOG_SAVED, s->name, 0);
-    reply_json(rs, o);
-}
-
-/* ---- POST api/switch {url, on} */
-
-static void post_switch(const cJSON *in, lan_response_t *rs)
-{
-    const char *url = field_str(in, "url");
-    int i = url ? store_source_index(url) : -1;
-    if (i < 0) {
-        reply_result(rs, 0, tr(S_PHONE_GONE));
-        return;
-    }
-    int on = field_bool(in, "on", 1);
-    store_set_source_disabled(i, !on);
-    store_save_sources();
-    notify(0, on ? S_PHONE_LOG_ON : S_PHONE_LOG_OFF, store_source(i)->name, 0);
-    reply_result(rs, 1, NULL);
-}
-
-/* ---- POST api/answer {kind: tag|max, url, tag, yes} */
-
-static void post_answer(const cJSON *in, lan_response_t *rs)
-{
-    const char *kind = field_str(in, "kind"), *url = field_str(in, "url");
-    int i = url ? store_source_index(url) : -1;
-    if (i < 0 || !kind) {
-        reply_result(rs, 0, tr(S_PHONE_GONE));
-        return;
-    }
-    if (!field_bool(in, "yes", 0)) {
-        reply_result(rs, 1, NULL);
-        return;
-    }
-    if (!strcmp(kind, "tag")) {
-        int tag = field_int(in, "tag", 0);
-        if (tag && tags_by_id(tag) && store_source(i)->tag == tag) {
-            store_tag_source_articles(url, tag);
-            store_save_index();
-        }
-    } else if (!strcmp(kind, "max")) {
-        srcedit_prune();
-    }
-    if (notify_)
-        notify_(NULL, 1);
-    reply_result(rs, 1, NULL);
-}
-
-/* ---- POST api/delete {urls: [...], keep} */
-
-static void post_delete(const cJSON *in, lan_response_t *rs)
-{
-    const cJSON *arr = cJSON_GetObjectItemCaseSensitive(in, "urls");
-    int n = cJSON_GetArraySize(arr);
-    if (!cJSON_IsArray(arr) || n <= 0) {
-        reply_result(rs, 0, tr(S_SELECT_FIRST));
-        return;
-    }
-    const char **urls = calloc((size_t)n, sizeof(char *));
-    if (!urls) {
-        reply_result(rs, 0, NULL);
-        return;
-    }
-    int k = 0;
-    const cJSON *u;
-    cJSON_ArrayForEach(u, arr) if (cJSON_IsString(u)) urls[k++] = u->valuestring;
-    int removed = srcedit_delete(urls, k, field_bool(in, "keep", 0));
-    free(urls);
-    if (!removed) {
-        reply_result(rs, 0, tr(S_PHONE_GONE));
-        return;
-    }
-    notify(1, S_PHONE_LOG_DELETED, NULL, removed);
-    reply_result(rs, 1, NULL);
-}
-
-/* ---- POST api/import {text, folders: ask|yes|no} */
-
-static void post_import(const cJSON *in, lan_response_t *rs)
-{
-    const char *text = field_str(in, "text");
-    const char *folders = field_str(in, "folders");
-    if (!text) {
-        reply_result(rs, 0, tr(S_FILE_INVALID));
-        return;
-    }
-    const char *p = text;
-    while (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n' || (unsigned char)*p == 0xEF ||
-           (unsigned char)*p == 0xBB || (unsigned char)*p == 0xBF)
-        p++;
-    int opml = *p == '<';
-    /* Through a file, so a backup is read exactly as Add sources reads it. */
-    char path[1100];
-    store_path(path, sizeof(path), "phone-upload.tmp");
-    if (file_write(path, text, strlen(text))) {
-        reply_result(rs, 0, tr(S_FILE_INVALID));
-        return;
-    }
-    srcfile_t f;
-    int from_backup = 0;
-    int n = srcedit_read_file(path, opml, &f, &from_backup);
-    unlink(path);
-    if (n < 0) {
-        reply_result(rs, 0, tr(opml ? S_OPML_INVALID : S_FILE_INVALID));
-        return;
-    }
-    int use_folders = 1; /* a JSON file's tags come back */
-    if (opml && f.nfolders > 0) {
-        if (!folders || !strcmp(folders, "ask")) {
-            char q[256];
-            snprintf(q, sizeof(q), tr(S_OPML_FOLDERS_Q), n, f.nfolders);
-            srcfile_free(&f);
-            cJSON *o = result(1, NULL);
-            add_ask(o, "folders", NULL, 0, q, tr(S_NO), tr(S_YES), tr(S_CANCEL));
-            reply_json(rs, o);
-            return;
-        }
-        use_folders = !strcmp(folders, "yes");
-    }
-    int skipped = 0, new_tags = 0;
-    int added = srcedit_import(&f, use_folders, &skipped, &new_tags);
-    char msg[512];
-    srcedit_import_message(msg, sizeof(msg), added, skipped, new_tags, from_backup);
-    notify(added > 0, S_PHONE_LOG_FILE, NULL, added);
-    reply_result(rs, 1, msg);
+    cJSON *o = lapi_result(0, tr(S_PHONE_BUSY));
+    cJSON_AddBoolToObject(o, "busy", 1);
+    char *t = cJSON_PrintUnformatted(o);
+    cJSON_Delete(o);
+    lan_reply(rs, 409, "application/json; charset=utf-8", t ? t : "{}");
+    free(t);
 }
 
 /* ---- fonts */
@@ -473,6 +312,7 @@ void lan_api_handle(const lan_request_t *rq, lan_response_t *rs, void *ud)
     if (*sub == '/')
         sub++;
     int get = !strcmp(rq->method, "GET") || !strcmp(rq->method, "HEAD");
+    lan_check_settle();
 
     if (get && *sub == 0) {
         rs->status = 200;
@@ -486,16 +326,33 @@ void lan_api_handle(const lan_request_t *rq, lan_response_t *rs, void *ud)
         get_font(sub + 5, rs);
         return;
     }
-    if (get && !strcmp(sub, "api/state")) {
-        get_state(rs);
-        return;
-    }
-    if (!strncmp(sub, "api/", 4) && strcmp(rq->method, "POST")) {
-        lan_reply(rs, 405, "text/plain; charset=utf-8", "Method Not Allowed");
-        return;
-    }
     if (strncmp(sub, "api/", 4)) {
         lan_reply(rs, 404, "text/plain; charset=utf-8", "Not Found");
+        return;
+    }
+    const char *call = sub + 4;
+    if (get && !strcmp(call, "strings")) {
+        get_strings(rs);
+        return;
+    }
+    if (get && !strcmp(call, "job")) {
+        lan_check_job(rs);
+        return;
+    }
+    int busy = remote_job_running();
+    if (get) {
+        if (busy)
+            reply_busy(rs);
+        else if (!strcmp(call, "state"))
+            get_state(rs);
+        else if (!strcmp(call, "headlines"))
+            lan_check_headlines(rs);
+        else
+            lan_reply(rs, 405, "text/plain; charset=utf-8", "Method Not Allowed");
+        return;
+    }
+    if (strcmp(rq->method, "POST")) {
+        lan_reply(rs, 405, "text/plain; charset=utf-8", "Method Not Allowed");
         return;
     }
     cJSON *in = cJSON_ParseWithLength(rq->body ? rq->body : "", rq->body_len);
@@ -504,20 +361,10 @@ void lan_api_handle(const lan_request_t *rq, lan_response_t *rs, void *ud)
         lan_reply(rs, 400, "text/plain; charset=utf-8", "Bad Request");
         return;
     }
-    const char *call = sub + 4;
-    if (!strcmp(call, "add"))
-        post_add(in, rs);
-    else if (!strcmp(call, "update"))
-        post_update(in, rs);
-    else if (!strcmp(call, "switch"))
-        post_switch(in, rs);
-    else if (!strcmp(call, "answer"))
-        post_answer(in, rs);
-    else if (!strcmp(call, "delete"))
-        post_delete(in, rs);
-    else if (!strcmp(call, "import"))
-        post_import(in, rs);
-    else
+    if (busy && strcmp(call, "job/stop"))
+        reply_busy(rs);
+    else if (!lan_sources_post(call, in, rs) && !lan_words_post(call, in, rs) && !lan_tags_post(call, in, rs) &&
+             !lan_check_post(call, in, rs))
         lan_reply(rs, 404, "text/plain; charset=utf-8", "Not Found");
     cJSON_Delete(in);
 }

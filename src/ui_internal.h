@@ -426,6 +426,7 @@ int remote_running(void);
 void remote_test_address(const char *ip);
 void remote_test_stop(str_id reason);
 void remote_test_log(const char *line);
+void remote_test_job(const char *line); /* a check from the phone, as running */
 int draw_qr_code(const char *text, int y, int max_side);
 
 /* Screen-specific entry points. */

@@ -114,6 +114,20 @@ sync_status_t *sync_status_new_download(const headlines_t *hl);
  * Returns 0, or -1 if nothing could be saved. */
 int sync_download(sync_status_t *st, const headlines_t *hl, sync_result_t *res);
 
+/* The headlines were shown: none is new next time, and the ids a read feed
+ * no longer has are forgotten (seen.json, saved). */
+void headlines_mark_seen(const headlines_t *hl);
+
+/* A download was stopped: keeps the picked headlines saved so far, or takes
+ * them back (remove: they are offered again by the next check, and the
+ * statistics forget them). Returns how many were kept or removed. */
+int sync_stopped_download(const headlines_t *hl, int remove);
+
+/* A line's state in words (the app's language), as the progress overlay
+ * shows it; removed: a stopped download taken back. */
+void sync_row_text(const sync_row_t *r, int removed, char *buf, size_t n);
+const char *sync_error_text(sync_error_t e);
+
 /* Downloads one article again (from a note whose article was deleted):
  * forgets that it was deleted, then saves it with its source (from the feed
  * when the item is still in it, else from its page), or as kept when the

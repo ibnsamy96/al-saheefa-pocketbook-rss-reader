@@ -5,8 +5,8 @@
 #include "icons.h"
 #include "platform.h"
 #include "store.h"
+#include "remote_job.h"
 #include "sync.h"
-#include "stats.h"
 #include "ui_internal.h"
 
 #include <stdio.h>
@@ -58,18 +58,6 @@ static void compute_per_page(void)
 }
 
 /* ---- text for a line */
-static const char *error_text(sync_error_t e)
-{
-    switch (e) {
-    case SE_NO_INTERNET: return tr(S_ERR_NO_INTERNET);
-    case SE_TIMEOUT: return tr(S_ERR_TIMEOUT);
-    case SE_NOT_FOUND: return tr(S_ERR_NOT_FOUND);
-    case SE_INVALID_FEED: return tr(S_ERR_INVALID_FEED);
-    case SE_SERVER: return tr(S_ERR_SERVER);
-    default: return tr(S_ERR_UNKNOWN);
-    }
-}
-
 /* A stopped download taken back: what this line had downloaded is gone. */
 static int row_removed(const sync_row_t *r)
 {
@@ -77,32 +65,7 @@ static int row_removed(const sync_row_t *r)
            (r->state == SS_DONE || r->state == SS_PARTIAL || (r->state == SS_SKIPPED && r->done > 0));
 }
 
-static void status_text(const sync_row_t *r, char *buf, size_t n)
-{
-    if (row_removed(r)) {
-        snprintf(buf, n, "%s", tr(S_ST_REMOVED));
-        return;
-    }
-    switch (r->state) {
-    case SS_WAITING: snprintf(buf, n, "%s", tr(S_ST_WAITING)); break;
-    case SS_FEED: snprintf(buf, n, "%s", tr(S_ST_LOADING_FEED)); break;
-    case SS_ARTICLES: snprintf(buf, n, tr(S_ST_N_OF_M), r->done, r->total); break;
-    case SS_DONE: snprintf(buf, n, tr(S_ST_N_OF_M), r->total, r->total); break;
-    case SS_HEADLINES: snprintf(buf, n, tr(S_ST_HEADLINES), r->total, r->done); break;
-    case SS_NO_NEW: snprintf(buf, n, "%s", tr(S_ST_NO_NEW)); break;
-    case SS_PARTIAL: snprintf(buf, n, tr(S_ST_N_OF_M), r->ok, r->total); break;
-    case SS_FAILED: snprintf(buf, n, "%s", error_text(r->error)); break;
-    case SS_SKIPPED:
-        snprintf(buf, n, "%s", tr(S_ST_SKIPPED));
-        if (r->done > 0) { /* cancelled half-way: say how far it got */
-            size_t k = strlen(buf);
-            snprintf(buf + k, n - k, "  \xC2\xB7  ");
-            k = strlen(buf);
-            snprintf(buf + k, n - k, tr(S_ST_N_OF_M), r->done, r->total);
-        }
-        break;
-    }
-}
+static void status_text(const sync_row_t *r, char *buf, size_t n) { sync_row_text(r, row_removed(r), buf, n); }
 
 static icon_t state_icon(sync_state_t s)
 {
@@ -310,25 +273,10 @@ static void finish_stop(void)
 {
     if (running || stop_outcome || (stop_choice != STOP_KEEP && stop_choice != STOP_REMOVE))
         return;
-    char **ids = malloc(sizeof(char *) * (size_t)(hl.n ? hl.n : 1));
-    int n = 0, suggested = 0;
-    for (int i = 0; ids && i < hl.n; i++)
-        if (hl.items[i].picked && store_find_article(hl.items[i].id) >= 0) {
-            ids[n++] = hl.items[i].id;
-            suggested += hl.items[i].suggested;
-        }
-    if (stop_choice == STOP_REMOVE) {
-        int removed = store_remove_new_articles(ids, n);
-        stats_downloaded(-removed, -(removed < suggested ? removed : suggested), time(NULL));
-        stats_save();
+    stop_count = sync_stopped_download(&hl, stop_choice == STOP_REMOVE);
+    stop_outcome = stop_choice == STOP_REMOVE ? OUT_REMOVED : OUT_KEPT;
+    if (stop_outcome == OUT_REMOVED)
         list_reset();
-        stop_outcome = OUT_REMOVED;
-        stop_count = removed;
-    } else {
-        stop_outcome = OUT_KEPT;
-        stop_count = n;
-    }
-    free(ids);
     ui_refresh_screen(1);
 }
 
@@ -490,7 +438,9 @@ void refresh_overlay_back(void)
 
 int ui_shutdown(void)
 {
-    remote_leave();
+    remote_leave(); /* stops a check from the phone too, waiting a few seconds */
+    if (remote_job_running())
+        return 0;
     if (ui_current() == SCR_ARTICLE)
         article_leave(); /* closing the app on an article keeps the place */
     if (!st || !running)

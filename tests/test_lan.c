@@ -1,11 +1,13 @@
-/* From your phone: the request parser, the API on the store (as the app's
- * screens change it), and the real socket: started, served, stopped, with
- * nothing left open. */
+/* Remote control: the request parser, the API on the store (as the app's
+ * screens change it: sources, words, tags, Check feeds from the phone), and
+ * the real socket: started, served, stopped, with nothing left open. */
 #include "cJSON.h"
 #include "check.h"
 #include "i18n.h"
 #include "lan.h"
 #include "lan_api.h"
+#include "net.h"
+#include "remote_job.h"
 #include "srcedit.h"
 #include "store.h"
 #include "tags.h"
@@ -134,6 +136,160 @@ static void add_articles(const char *src, int n)
     }
 }
 
+static int status_reply(const char *method, const char *api)
+{
+    char path[128];
+    snprintf(path, sizeof(path), "/tok3n/api/%s", api);
+    call(method, path, method[0] == 'P' ? "{}" : NULL);
+    cJSON_Delete(reply);
+    reply = cJSON_ParseWithLength(rs.body ? rs.body : "", rs.len);
+    return rs.status;
+}
+
+static const char *reply_str(const char *k) { return cJSON_GetStringValue(cJSON_GetObjectItem(reply, k)); }
+
+/* Followed and muted words, as the words screens. */
+static void test_words(void)
+{
+    post("words/add", "{\"kind\":\"followed\",\"word\":\"climate\"}");
+    CHECK(ok() && store_words_count(KW_SUGGEST) == 1 && !strcmp(store_word(KW_SUGGEST, 0), "climate"));
+    post("words/add", "{\"kind\":\"followed\",\"word\":\"Climate\"}");
+    CHECK(!ok());
+    CHECK_STR(msg(), tr(S_WORD_EXISTS));
+    post("words/add", "{\"kind\":\"followed\",\"word\":\"  \"}"); /* nothing, silently */
+    CHECK(ok() && store_words_count(KW_SUGGEST) == 1);
+    post("words/add", "{\"kind\":\"muted\",\"word\":\"sport\"}");
+    CHECK(ok() && store_words_count(KW_EXCLUDE) == 1);
+    post("words/add", "{\"kind\":\"other\",\"word\":\"x\"}");
+    CHECK(!ok());
+    for (int i = 0; store_words_count(KW_EXCLUDE) < STORE_MAX_KEYWORDS; i++) {
+        char w[80];
+        snprintf(w, sizeof(w), "{\"kind\":\"muted\",\"word\":\"w%d\"}", i);
+        post("words/add", w);
+    }
+    post("words/add", "{\"kind\":\"muted\",\"word\":\"one more\"}");
+    CHECK(!ok());
+    CHECK_STR(msg(), tr(S_WORDS_FULL));
+    post("words/remove", "{\"kind\":\"muted\",\"word\":\"sport\"}");
+    CHECK(ok() && store_words_count(KW_EXCLUDE) == STORE_MAX_KEYWORDS - 1);
+    post("words/remove", "{\"kind\":\"muted\",\"word\":\"sport\"}"); /* already gone */
+    CHECK(ok() && store_words_count(KW_EXCLUDE) == STORE_MAX_KEYWORDS - 1);
+    post("words/mode", "{\"tick\":true}");
+    CHECK(ok() && store_suggest_mode() == SUGGEST_TICK);
+    post("words/mode", "{\"tick\":false}");
+    CHECK(ok() && store_suggest_mode() == SUGGEST_HIGHLIGHT);
+    while (store_words_count(KW_EXCLUDE))
+        store_remove_word(KW_EXCLUDE, 0);
+}
+
+/* Tags, as the tag screens. */
+static void test_tags(void)
+{
+    char body[256];
+    post("tags/save", "{\"id\":0,\"name\":\" Gadgets \",\"color\":5}");
+    CHECK(ok());
+    int id = (int)cJSON_GetNumberValue(cJSON_GetObjectItem(reply, "id"));
+    CHECK(tags_by_id(id) && !strcmp(tags_by_id(id)->name, "Gadgets") && tags_by_id(id)->color == TAG_BLUE);
+    post("tags/save", "{\"id\":0,\"name\":\"gadgets\",\"color\":1}");
+    CHECK(!ok());
+    CHECK_STR(msg(), tr(S_TAG_DUP));
+    post("tags/save", "{\"id\":0,\"name\":\"  \",\"color\":1}");
+    CHECK(!ok());
+    CHECK_STR(msg(), tr(S_TAG_EMPTY_NAME));
+    snprintf(body, sizeof(body), "{\"id\":%d,\"name\":\"Science\",\"color\":3}", id);
+    post("tags/save", body);
+    CHECK(ok() && !strcmp(tags_by_id(id)->name, "Science") && tags_by_id(id)->color == TAG_GREEN);
+    post("tags/save", "{\"id\":99999,\"name\":\"X\",\"color\":3}");
+    CHECK(!ok());
+    CHECK_STR(msg(), tr(S_PHONE_TAG_GONE));
+    /* Delete: off the sources too. */
+    store_set_source_tag(0, id);
+    snprintf(body, sizeof(body), "{\"id\":%d}", id);
+    post("tags/delete", body);
+    CHECK(ok() && !tags_by_id(id) && store_source(0)->tag != id);
+    post("tags/delete", body);
+    CHECK(ok());
+    /* Full. */
+    while (tags_count() < TAGS_MAX) {
+        snprintf(body, sizeof(body), "{\"id\":0,\"name\":\"t%d\",\"color\":0}", tags_count());
+        post("tags/save", body);
+    }
+    post("tags/save", "{\"id\":0,\"name\":\"one more\",\"color\":0}");
+    CHECK(!ok());
+    char full[200];
+    snprintf(full, sizeof(full), tr(S_TAG_FULL), TAGS_MAX);
+    CHECK_STR(msg(), full);
+    for (int i = tags_count() - 1; i >= 0; i--)
+        if (!strncmp(tags_get(i)->name, "t", 1) && strcmp(tags_get(i)->name, "Tech"))
+            tags_delete(tags_get(i)->id);
+}
+
+/* A runner that holds the job until the test runs it: "busy" can be seen. */
+static void (*held_fn)(void *);
+static void *held_ud;
+static int hold(void (*fn)(void *), void *ud)
+{
+    held_fn = fn;
+    held_ud = ud;
+    return 0;
+}
+
+/* Check feeds from the phone, against a source on a closed port (fails at
+ * once, as with no internet). */
+static void test_check(void)
+{
+    CHECK(net_init("assets/cacert.pem") == 0);
+    for (int i = 0; i < store_source_count(); i++)
+        store_set_source_disabled(i, 1);
+    post("check/start", "{}");
+    CHECK(!ok());
+    CHECK_STR(msg(), tr(S_ALL_DISABLED));
+    post("add", "{\"name\":\"Local\",\"url\":\"http://127.0.0.1:1/feed\"}");
+    CHECK(ok());
+
+    remote_job_set_runner(hold);
+    int before = notified;
+    post("check/start", "{}");
+    CHECK(ok() && remote_job_running() && held_fn);
+    CHECK(status_reply("GET", "state") == 409 && cJSON_IsTrue(cJSON_GetObjectItem(reply, "busy")));
+    CHECK_STR(reply_str("msg"), tr(S_PHONE_BUSY));
+    CHECK(status_reply("POST", "add") == 409);
+    CHECK(status_reply("POST", "check/start") == 409);
+    CHECK(status_reply("GET", "strings") == 200);
+    CHECK(status_reply("GET", "job") == 200 && cJSON_IsTrue(cJSON_GetObjectItem(reply, "running")));
+    CHECK_STR(reply_str("kind"), "check");
+    held_fn(held_ud); /* the worker, to its end */
+    held_fn = NULL;
+    CHECK(!remote_job_running());
+    CHECK(status_reply("GET", "job") == 200 && cJSON_IsTrue(cJSON_GetObjectItem(reply, "finished")));
+    CHECK(notified == before + 1); /* the reader's line, once */
+    const cJSON *row = cJSON_GetArrayItem(cJSON_GetObjectItem(reply, "rows"), 0);
+    CHECK(cJSON_GetArraySize(cJSON_GetObjectItem(reply, "rows")) == 1);
+    CHECK_STR(cJSON_GetStringValue(cJSON_GetObjectItem(row, "state")), "failed");
+    CHECK_STR(cJSON_GetStringValue(cJSON_GetObjectItem(row, "text")), tr(S_ERR_NO_INTERNET));
+    CHECK_STR(reply_str("msg"), tr(S_NO_CONNECTION));
+    CHECK(status_reply("GET", "headlines") == 200 &&
+          cJSON_GetArraySize(cJSON_GetObjectItem(reply, "items")) == 0);
+    post("download", "{\"ids\":[\"0123456789abcdef\"]}");
+    CHECK(!ok());
+    CHECK_STR(msg(), tr(S_TICK_HEADLINES_FIRST));
+    post("job/stop", "{\"remove\":true}"); /* nothing runs: nothing to stop */
+    CHECK(ok());
+    CHECK(status_reply("GET", "state") == 200);
+
+    /* Stopped (the page closed) while running: nothing left running. */
+    post("check/start", "{}");
+    CHECK(ok() && remote_job_running());
+    remote_job_cancel(0);
+    held_fn(held_ud);
+    held_fn = NULL;
+    CHECK(remote_job_stop_wait(1000) == 0 && !remote_job_running());
+    remote_job_drop();
+    CHECK(status_reply("GET", "job") == 200 && !cJSON_IsTrue(cJSON_GetObjectItem(reply, "finished")));
+    remote_job_set_runner(NULL);
+    net_shutdown();
+}
+
 static void test_api(const char *dir)
 {
     CHECK(store_init(dir) == 0);
@@ -196,14 +352,19 @@ static void test_api(const char *dir)
     CHECK(txt && strstr(txt, "b.example/feed"));
     free(txt);
 
-    /* State. */
+    /* State, and the words that never change. */
     call("GET", "/tok3n/api/state", NULL);
     cJSON *st = cJSON_ParseWithLength(rs.body, rs.len);
     CHECK(st && cJSON_GetArraySize(cJSON_GetObjectItem(st, "sources")) == 2);
     CHECK(st && cJSON_GetArraySize(cJSON_GetObjectItem(st, "tags")) == 1);
+    CHECK(st && cJSON_IsObject(cJSON_GetObjectItem(st, "words")));
+    cJSON_Delete(st);
+    call("GET", "/tok3n/api/strings", NULL);
+    st = cJSON_ParseWithLength(rs.body, rs.len);
     CHECK_STR(cJSON_GetStringValue(cJSON_GetObjectItem(cJSON_GetObjectItem(st, "theme"), "bg")), "#E2F0E4");
-    CHECK_STR(cJSON_GetStringValue(cJSON_GetObjectItem(cJSON_GetObjectItem(st, "s"), "hotspot")),
-              tr(S_PHONE_HOTSPOT));
+    CHECK_STR(cJSON_GetStringValue(cJSON_GetObjectItem(cJSON_GetObjectItem(st, "s"), "busy")), tr(S_PHONE_BUSY));
+    CHECK(cJSON_GetArraySize(cJSON_GetObjectItem(st, "colors")) == TAG_COLORS);
+    CHECK(!cJSON_GetObjectItem(cJSON_GetObjectItem(st, "s"), "hotspot")); /* the reader's only */
     cJSON_Delete(st);
 
     /* Update: by link, with the app's questions. */
@@ -239,11 +400,12 @@ static void test_api(const char *dir)
     post("switch", "{\"url\":\"https://a.example/rss\",\"on\":true}");
     CHECK(ok() && !store_source(0)->disabled);
 
-    /* Import: JSON, OPML with folders (asked first), an invalid file. */
-    post("import", "{\"text\":\"{\\\"sources\\\":[{\\\"url\\\":\\\"https://c.example/rss\\\",\\\"name\\\":\\\"C\\\"},"
+    /* Import, as Add sources' two buttons: JSON, OPML with folders (asked
+     * first), each read only as its kind, and files that are none. */
+    post("import", "{\"kind\":\"json\",\"text\":\"{\\\"sources\\\":[{\\\"url\\\":\\\"https://c.example/rss\\\",\\\"name\\\":\\\"C\\\"},"
                    "{\\\"url\\\":\\\"https://a.example/rss\\\"}]}\"}");
     CHECK(ok() && store_source_count() == 3);
-    const char *opml = "{\"text\":\"<?xml version=\\\"1.0\\\"?><opml version=\\\"2.0\\\"><body>"
+    const char *opml = "{\"kind\":\"opml\",\"text\":\"<?xml version=\\\"1.0\\\"?><opml version=\\\"2.0\\\"><body>"
                        "<outline text=\\\"Tech\\\"><outline text=\\\"D\\\" xmlUrl=\\\"https://d.example/rss\\\"/>"
                        "</outline></body></opml>\",\"folders\":\"%s\"}";
     snprintf(body, sizeof(body), opml, "ask");
@@ -253,12 +415,25 @@ static void test_api(const char *dir)
     snprintf(body, sizeof(body), opml, "yes");
     post("import", body);
     CHECK(ok() && store_source_count() == 4 && store_source(3)->tag != 0);
-    post("import", "{\"text\":\"<html>no</html>\"}");
+    post("import", "{\"kind\":\"opml\",\"text\":\"<html>no</html>\"}");
     CHECK(!ok());
     CHECK_STR(msg(), tr(S_OPML_INVALID));
-    post("import", "{\"text\":\"[1,2]\"}");
+    post("import", "{\"kind\":\"json\",\"text\":\"[1,2]\"}");
     CHECK(!ok());
     CHECK_STR(msg(), tr(S_FILE_INVALID));
+    snprintf(body, sizeof(body), opml, "yes"); /* an OPML file through the JSON button */
+    memcpy(strstr(body, "opml\""), "json", 4);
+    post("import", body);
+    CHECK(!ok() && store_source_count() == 4);
+    CHECK_STR(msg(), tr(S_FILE_INVALID));
+    post("import", "{\"kind\":\"opml\",\"text\":\"{\\\"sources\\\":[]}\"}"); /* and JSON through OPML */
+    CHECK(!ok());
+    CHECK_STR(msg(), tr(S_OPML_INVALID));
+    post("import", "{\"kind\":\"json\",\"text\":\" \\n \"}");
+    CHECK(!ok());
+    CHECK_STR(msg(), tr(S_PHONE_EMPTY_FILE));
+    post("import", "{\"kind\":\"json\"}");
+    CHECK(!ok());
     store_path(p, sizeof(p), "phone-upload.tmp");
     CHECK(access(p, F_OK) != 0); /* the upload's file is gone */
 
@@ -272,6 +447,10 @@ static void test_api(const char *dir)
     CHECK(ok() && store_source_count() == 1);
     post("delete", "{\"urls\":[\"https://c.example/rss\"]}");
     CHECK(!ok());
+
+    test_words();
+    test_tags();
+    test_check();
 
     cJSON_Delete(reply);
     reply = NULL;

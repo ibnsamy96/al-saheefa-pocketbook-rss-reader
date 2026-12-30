@@ -1660,11 +1660,17 @@ static void run(lang_t lang)
         char line[200];
         snprintf(line, sizeof(line), tr(S_PHONE_LOG_ADDED), lang == LANG_AR ? "أخبار المدار" : "The Verge");
         remote_test_log(line);
-        snprintf(line, sizeof(line), tr(S_PHONE_LOG_DELETED), 2);
+        snprintf(line, sizeof(line), tr(S_PHONE_LOG_FOLLOW), lang == LANG_AR ? "المناخ" : "climate");
         remote_test_log(line);
+        snprintf(line, sizeof(line), tr(S_PHONE_LOG_TAG), lang == LANG_AR ? "تقنية" : "Tech");
+        remote_test_log(line);
+        static char job[160];
+        snprintf(job, sizeof(job), "%s: %d / %d", tr(S_REFRESHING), 3, 8);
+        remote_test_job(job);
         ui_refresh_screen(1);
     }
     shot("phone");
+    remote_test_job(NULL);
     remote_test_stop(S_PHONE_WHY_IDLE);
     ui_refresh_screen(1);
     shot("phone_stopped");

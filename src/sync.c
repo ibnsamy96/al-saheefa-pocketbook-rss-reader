@@ -797,3 +797,46 @@ int sync_download_one(const char *id, const char *link, const char *title, const
     free(h.image_url);
     return rc;
 }
+
+void headlines_mark_seen(const headlines_t *hl)
+{
+    for (int k = 0; k < hl->nok; k++) {
+        const char *url = hl->ok_sources[k];
+        int n = 0;
+        for (int i = 0; i < hl->n; i++)
+            n += !strcmp(hl->items[i].source_url, url);
+        char(*ids)[17] = calloc(n ? (size_t)n : 1, sizeof(*ids));
+        if (!ids)
+            continue;
+        n = 0;
+        for (int i = 0; i < hl->n; i++)
+            if (!strcmp(hl->items[i].source_url, url))
+                memcpy(ids[n++], hl->items[i].id, 17);
+        store_seen_prune_source(url, (const char(*)[17])ids, n);
+        free(ids);
+    }
+    for (int i = 0; i < hl->n; i++)
+        store_seen_mark(hl->items[i].id, hl->items[i].source_url);
+    store_save_seen();
+}
+
+/* The picked headlines that are now saved are this download's: a check
+ * offers only headlines that are not saved. */
+int sync_stopped_download(const headlines_t *hl, int remove)
+{
+    char **ids = malloc(sizeof(char *) * (size_t)(hl->n ? hl->n : 1));
+    int n = 0, suggested = 0;
+    for (int i = 0; ids && i < hl->n; i++)
+        if (hl->items[i].picked && store_find_article(hl->items[i].id) >= 0) {
+            ids[n++] = hl->items[i].id;
+            suggested += hl->items[i].suggested;
+        }
+    if (remove) {
+        int removed = store_remove_new_articles(ids, n);
+        stats_downloaded(-removed, -(removed < suggested ? removed : suggested), time(NULL));
+        stats_save();
+        n = removed;
+    }
+    free(ids);
+    return n;
+}

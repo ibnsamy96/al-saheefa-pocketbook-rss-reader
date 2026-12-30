@@ -215,29 +215,7 @@ static void set_picked(int first, int on)
             H()->items[lines[i].item].picked = on;
 }
 
-static void mark_seen(void)
-{
-    /* Every headline shown now is not new next time; ids a feed no longer
-     * has are forgotten. */
-    for (int k = 0; k < H()->nok; k++) {
-        const char *url = H()->ok_sources[k];
-        int n = 0;
-        for (int i = 0; i < H()->n; i++)
-            n += !strcmp(H()->items[i].source_url, url);
-        char(*ids)[17] = calloc(n ? (size_t)n : 1, sizeof(*ids));
-        if (!ids)
-            continue;
-        n = 0;
-        for (int i = 0; i < H()->n; i++)
-            if (!strcmp(H()->items[i].source_url, url))
-                memcpy(ids[n++], H()->items[i].id, 17);
-        store_seen_prune_source(url, (const char(*)[17])ids, n);
-        free(ids);
-    }
-    for (int i = 0; i < H()->n; i++)
-        store_seen_mark(H()->items[i].id, H()->items[i].source_url);
-    store_save_seen();
-}
+static void mark_seen(void) { headlines_mark_seen(H()); }
 
 static void enter(void)
 {
