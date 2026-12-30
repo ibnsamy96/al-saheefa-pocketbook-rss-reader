@@ -1,7 +1,7 @@
 // Draws the demo articles' pictures (screenshots/demo/img/*.jpg) as grayscale
 // vector illustrations. Needs sharp: run it from a folder where sharp is
 // installed, or pass that node_modules folder:
-//   node scripts/demo-images.mjs ../pocketbook-rss-reader-site/node_modules
+//   node scripts/demo-images.mjs ../landing-page/node_modules
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';

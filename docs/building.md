@@ -112,7 +112,7 @@ articles and Arabic screenshots only the Arabic ones. The demo lives in:
 | --- | --- |
 | `scripts/demo_stories.py` | the stories, sources and dates (edit these) |
 | `scripts/demo-content.py` | writes the feeds and article pages into `screenshots/demo/` |
-| `scripts/demo-images.mjs` | draws the pictures into `screenshots/demo/img/` (needs `sharp`, for example from the website repo: `node scripts/demo-images.mjs ../pocketbook-rss-reader-site/node_modules`) |
+| `scripts/demo-images.mjs` | draws the pictures into `screenshots/demo/img/` (needs `sharp`, for example from the website repo: `node scripts/demo-images.mjs ../landing-page/node_modules`) |
 | `scripts/make-demo-data.sh <dir>` | serves `screenshots/demo/` on a local port and downloads it with `refresh_cli` into `<dir>/en` and `<dir>/ar`, then swaps the local address for made-up site names |
 
 ```sh

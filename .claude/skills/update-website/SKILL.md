@@ -1,12 +1,12 @@
 ---
 name: update-website
-description: Keep the app's one-page website (the sibling repo ../pocketbook-rss-reader-site, Astro + TypeScript, English and Arabic) in step with the app. Use whenever a feature is added, changed or removed, when screens or app strings change, and after every release (the release skill points here).
+description: Keep the app's one-page website (the sibling repo ../landing-page, Astro + TypeScript, English and Arabic) in step with the app. Use whenever a feature is added, changed or removed, when screens or app strings change, and after every release (the release skill points here).
 ---
 
 # Update the app's website
 
 The website lives in its own repo next to this one:
-`/home/wasil/personal/pocketbook-rss-reader-site` (GitHub `ibnsamy96/al-saheefa-pocketbook-rss-reader-site`,
+`/home/wasil/personal/saheefa-rss-reader/landing-page` (GitHub `ibnsamy96/al-saheefa-pocketbook-rss-reader-site`,
 private; the owner deploys it to Cloudflare by pushing to `main`). It describes the app's
 features with real app screenshots, so it must change when the app does.
 
@@ -36,7 +36,7 @@ features with real app screenshots, so it must change when the app does.
    (it copies and converts them to WebP in `public/screens/`).
 4. **Check**:
    ```sh
-   cd /home/wasil/personal/pocketbook-rss-reader-site
+   cd /home/wasil/personal/saheefa-rss-reader/landing-page
    npm run check && npm run build
    npx astro preview --port 4321 &   # stop it afterwards (only that process)
    podman run --rm --network=host --ipc=host -v "$PWD":/site:Z -w /site \
