@@ -64,11 +64,17 @@ and PC tools that render the same screens to PNG.
 | `src/ui_guide.c` | guide overlay: callouts pointing at the screens' real tap areas (`hit_rect`) over a faded screen; the first-start tour (opening with a welcome card that shows the name) and the "What's new" card |
 | `src/ui_fonts.c` | font list with previews (for the app, or for PDFs), "How to add a font" page |
 | `src/ui_sources.c` | manage sources: on/off switches, delete mode, export |
-| `src/ui_form.c` | source details (add/edit/delete), Add sources page (Add source, Import a JSON file, Import an OPML file, From your phone) |
+| `src/ui_form.c` | source details (add/edit/delete), Add sources page (Add source, Import a JSON file, Import an OPML file) |
 | `src/srcedit.c` | changes to the sources as the screens make them, with their saving (add, rename, delete, read and import a sources file): shared by the form, Manage sources, Add sources and the phone page |
-| `src/lan.c` | From your phone: a very small HTTP server (one listening socket, polled on the UI thread, one request per connection) and the request parser |
-| `src/lan_api.c` | the phone page (`web/phone.html`, built in by `cmake/embed.cmake`), the app's fonts for it, and its JSON API over the sources |
-| `src/ui_phone.c` | Add sources → From your phone: the QR code and address, the hotspot note, the changes, Stop and Start again, and every reason the page stops |
+| `src/lan.c` | Remote control: a very small HTTP server (one listening socket, polled on the UI thread, one request per connection) and the request parser |
+| `src/lan_api.c` | the phone page (`web/phone.html`, built in by `cmake/embed.cmake`), the app's fonts for it, the page's strings and state, and the router of its JSON API (the "busy" answer while a job runs); `lan_api_int.h` has the helpers the API files share |
+| `src/lan_sources.c` | the API over the sources: add, update, switch, answer, delete, import (a JSON or an OPML file, as its button asks) |
+| `src/lan_words.c` | the API over the followed and muted words and the followed words' tick mode |
+| `src/lan_tags.c` | the API over the tags: save (new, rename, color) and delete |
+| `src/lan_check.c` | the API for Check feeds from the phone: start a check, the job's progress and headlines, download the picked ones, stop (keep or remove) |
+| `src/remote_job.c` | the phone's check or download: one job at a time on a worker thread, its headlines, stopping it and waiting for it when the page stops |
+| `src/sync_text.c` | the words for a source's line (state, counts, error) and the error texts, shared by the Check feeds overlay, the headlines page and the phone page |
+| `src/ui_remote.c` | Remote control (the phone at the top of the news list): the QR code and address, the hotspot note, the changes and the job's progress line, Stop and Start again, and every reason the page stops |
 | `src/ui_files.c` | file picker (`files_open`): sources files (`.json` up to 2 MB, backups of any size) or OPML files (`.opml`, `.xml`) for Add sources, or the backups for Settings → Backup; each shown with its folder's name (Main folder, Download folder, the app's folder, SD card), a backup also with its date and articles. Picking a sources file imports it once (`store_import_sources`; from a backup only its sources), asking first whether an OPML file's folders become tags; picking a backup asks before restoring it |
 | `src/ui_backup.c` | Settings → Backup and reset: the section, Back up now with a progress box (redrawn every 2%), the question before a restore (date, version, counts), the restore, the messages, and Reset the app (two questions, Back up first, then `store_reset`, `ui_after_restore` and `guide_on_start`, which sees a first start) |
 | `src/ui_settings.c` | the settings hub and its small sections: Language (with the no-Arabic-font notice), Sources and words, Device Library, Backup (drawn by `ui_backup.c`), About & help (a masthead with both names) |
@@ -139,41 +145,59 @@ Stored in `applications/rssreader/` (the folder next to the binary, found throug
   sources. They are no longer read: when a file still has them, `store_init` saves both
   files again without them (`s_old_sync`), and those sources stay as the user's own.
 
-## From your phone
+## Remote control
 
-`ui_phone.c` connects Wi-Fi (`platform_connect`), finds the reader's IPv4 address
+`ui_remote.c` connects Wi-Fi (`platform_connect`), finds the reader's IPv4 address
 (`lan_local_ip`: `getifaddrs`, Wi-Fi interfaces first), makes an 8-character token from
 `/dev/urandom` and starts `lan_start(8642)` (the next 9 ports if it is taken). The QR
 code holds `http://<ip>:<port>/<token>/`. Every path must start with the token, or the
 answer is 404, so only someone who sees the reader's screen can open the page.
 
-- **No threads.** `lan_poll` runs from `platform_timer` every 150 ms on the UI thread,
-  serves at most a few waiting connections, and each handler changes the store like a
-  screen does. A request must arrive within 3 s, with headers under 8 KB and a body under
+- **The server has no threads.** `lan_poll` runs from `platform_timer` every 150 ms on
+  the UI thread, serves at most a few waiting connections, and each handler changes the
+  store like a screen does. `platform_timer` keeps one slot per callback (up to 4), so
+  this timer and the Check feeds overlay's don't replace each other. A request must arrive within 3 s, with headers under 8 KB and a body under
   8 MB (a backup's sources); it is answered with `Connection: close` and closed.
-- **The API** (`lan_api.c`, cJSON): `GET api/state` (sources, tags with their colors, the
-  theme's five colors, the language and the page's strings, all from the app's tables),
-  `POST api/add`, `update`, `switch`, `answer`, `delete` and `import`. Sources are named by
-  link, so a page that is out of date can't change the wrong one. `update` returns the
+- **The API** (cJSON): `GET api/strings` (the theme's colors, the language, the page's
+  strings, the tag colors, all from the app's tables) and `GET api/state` (sources, words,
+  tags); `POST api/add`, `update`, `switch`, `answer`, `delete` and `import` (`kind`:
+  `json` or `opml`) in `lan_sources.c`; `words/add`, `words/remove`, `words/mode` in
+  `lan_words.c`; `tags/save`, `tags/delete` in `lan_tags.c`; `check/start`, `GET job`,
+  `GET headlines`, `download {ids}` and `job/stop {remove}` in `lan_check.c`. Sources are
+  named by link and words by the word, so a page that is out of date can't change the wrong one. `update` returns the
   questions the form would ask next (`ask`: tag the old articles, delete over the
   maximum); the page asks them and sends `answer`. `import` writes the text to
   `phone-upload.tmp` and reads it with `srcedit_read_file`, exactly as Add sources reads
   a file (a backup gives only its sources), then deletes it; OPML with folders is
   answered with the folders question first.
+- **Jobs** (`remote_job.c`): a check or download from the phone runs `sync_check` or
+  `sync_download` on a worker (`platform_run_async`), like the overlay. While it runs the
+  store belongs to the worker: every call except `GET api/strings`, `GET api/job` and
+  `job/stop` answers 409 busy, and the page shows the job. `lan_check_settle` (on each
+  request and each tick) sees a job end and writes its line. The headlines live only as
+  long as the page; `GET headlines` marks them seen (`headlines_mark_seen`). Stopping the
+  page cancels the job and waits for it (`remote_job_stop_wait`, 5 s): a check's
+  headlines are dropped, a download keeps what it saved. `ui_shutdown` waits for it too.
 - **The page** (`web/phone.html`) is one file with inline CSS and JS, no outside
   requests; fonts come from `font/` (the app's IBM Plex Sans Arabic, Literata and Rakkas).
   Its colors are the reader's: the background and text, and the dark, gray and light
   tones mixed between them as `ui_apply_theme` does. Values are put in with
-  `textContent` or escaped.
+  `textContent` or escaped. Each view has a hash address (`#/sources/add`, `#/check`, …)
+  set with `pushState`; `popstate` draws the address, so the browser's Back and Forward
+  work and a reload stays on the view. Files are checked on the phone first (the button's
+  extension, empty, over 8 MB, unreadable). There is no masthead footer or hotspot box:
+  those are on the reader.
 - **Stopping** (`lan_stop`: closes the listening socket and a connection being served)
   happens on Stop, on leaving the screen (`leaving()` and `ui_go_back` in `ui.c`), in
   `ui_app_background`, in `ui_shutdown`, on `EVT_NET_DISCONNECTED` or the address
   disappearing (checked every 5 s), and after 15 minutes without a request.
   `platform_keep_awake` (`SetAutoPowerOff`) is on only while it runs. Wi-Fi is left on.
   `run.log` has the start and each stop with its reason.
-- **Tests**: `test_lan` (the parser, every API call on a data folder, a real socket on
+- **Tests**: `test_lan` (the parser, every API call on a data folder (sources, words,
+  tags, a check against a closed port with busy answers and stop), a real socket on
   localhost: served, stopped, no file descriptor left, started again on the same port).
-  `lan_serve` serves a data folder on the PC for trying the page in a browser.
+  `lan_serve` serves a data folder on the PC for trying the page in a browser, with a
+  worker thread for jobs; `LAN_DEMO_FEEDS=<base>` adds three feeds at that address.
 
 ## Backup
 

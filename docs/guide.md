@@ -29,7 +29,8 @@ read ("45%", with a thin bar), a starred one a star, and one with highlights how
 - **Turn pages** with the page keys, the arrows under the list, or a swipe.
 - **Search** (the magnifier at the top): see below.
 - **Filters** (the funnel at the top): see below.
-- **Tags** (the tag at the top): see below.
+- **Remote control** (the phone at the top): manage the app from your phone's browser
+  (see Remote control, below).
 - **Book** (the books at the top): tick articles for a book (see Books, below).
 - **Check feeds**: see below.
 - **Select**: mark several articles as read or unread, star them, tag them, or delete
@@ -80,8 +81,8 @@ filters on, only the articles that pass them).
 Tags group articles like folders, but one article can have several tags. You make the
 tags and give each one a color.
 
-- **The Tags page**: the tag at the top of the list, or Settings → Sources and words →
-  **Tags**. Each tag shows its color and how many articles have it. Tap a tag to see its
+- **The Tags page**: Settings → Sources and words → **Tags** (or Tags on your phone,
+  see Remote control). Each tag shows its color and how many articles have it. Tap a tag to see its
   articles (newest first), and the pencil to change it. **New tag** makes one.
 - **A tag** has a name (up to 40 letters, each name only once; case and Arabic letter
   forms don't matter) and one of ten colors: red, orange, yellow, green, teal, blue,
@@ -420,11 +421,12 @@ Open it from **Settings → Manage sources**.
   headlines from the source. Lowering the maximum below what the source has asks
   whether to delete the extra ones now (**Delete now**) or after the next download
   (**Later**). Manage sources shows "Max N" on sources that have one.
-- **Add** opens the **Add sources** page, which has the four ways to add sources:
+- **Add** opens the **Add sources** page, which has the three ways to add sources:
   - **Add source**: type a name and a feed link (RSS or Atom). If you leave the name
     empty, the site's address is used.
   - **Import a JSON file** and **Import an OPML file**: see Sources files below.
-  - **From your phone**: see the next section.
+
+  You can also add them from your phone: see Remote control below.
 - **Delete**: shows a box on each source, and **Select all**. Tick the ones to delete,
   then choose at the bottom:
   - **Delete with articles**: their downloaded articles are deleted too.
@@ -444,34 +446,50 @@ Open it from **Settings → Manage sources**.
 
   **Cancel** saves nothing.
 
-### From your phone
+### Remote control
 
-**Add sources → From your phone → Open** lets your phone's browser manage the reader's
-sources, so you don't type links on the reader's keyboard.
+**Remote control** (the phone at the top of the news list) lets your phone's browser
+manage the app, so you don't type links and words on the reader's keyboard.
 
 1. Connect your phone to the same Wi-Fi as the reader.
 2. Scan the QR code on the reader with the phone's camera, or type the address shown
    under it (for example `http://192.168.1.23:8642/k7q2mx9a/`) in the phone's browser.
-3. The page lists your sources, in the reader's language and colors. There you can:
-   - **Add** a source (name, link, tag, maximum), paste **several links at once** (one
-     per line), or **add from a file** on the phone (a JSON sources file or backup, or an
-     OPML file, with the same folders question as on the reader);
-   - tap a source to change its name, link, tag or maximum, or delete it (the same
-     questions as on the reader follow: tag the articles it already has, delete the ones
-     over a new maximum);
-   - turn sources on or off with their switch;
-   - **Delete** several at once, with or without their articles.
+3. The page opens in the reader's language and colors, with five parts:
+   - **Sources**: tap a source to change its name, link, tag or maximum, or delete it
+     (the same questions as on the reader follow: tag the articles it already has,
+     delete the ones over a new maximum); turn sources on or off with their switch;
+     **Delete** several at once, with or without their articles. **Add** has the same
+     three ways as the reader's Add sources page: **Add source** (one source with its
+     name, link, tag and maximum), **Import a JSON file** (a sources file or a backup,
+     only its sources) and **Import an OPML file** (with the same folders question),
+     each file chosen on the phone.
+   - **Followed words** and **Muted words**: add and remove words; for followed words,
+     choose whether their headlines are ticked for you.
+   - **Tags**: make a tag, rename it, change its color, or delete it (with the same
+     question as on the reader).
+   - **Check feeds**: checks your sources and shows each one's state, then the headlines,
+     as the reader's headlines page does: grouped by source, followed words starred,
+     muted ones hidden (**Show** shows them), a search box and **Select all**. Download
+     the ones you tick, or all of them. **Stop** while downloading asks whether to keep
+     the articles already downloaded or remove them.
 
 Each change is saved on the reader at once, and the reader's screen lists the latest
-ones. The page needs no internet: it comes from the reader, with the app's fonts.
+ones. While the phone checks or downloads, the reader shows how far it got (for example
+"Checking feeds: 3 / 8"), and other changes wait until it finishes. The page needs no
+internet: it comes from the reader, with the app's fonts. The browser's Back and Forward
+buttons move between its pages.
+
+Wrong links, files of the wrong kind, empty files, files over 8 MB and files the phone
+can't read are refused with a message, as on the reader.
 
 **The page doesn't open?** Some networks (guest, hotel and office Wi-Fi) keep devices
-apart. Turn on your phone's hotspot, connect the reader to it, and open From your phone
+apart. Turn on your phone's hotspot, connect the reader to it, and open Remote control
 again.
 
 The page works only while this screen is open: the address changes every time, and the
 reader stays awake meanwhile. It stops when you tap **Stop**, leave the screen, switch to
-another app, lose Wi-Fi, or after 15 minutes with nothing from the phone. **Start again**
+another app, lose Wi-Fi, or after 15 minutes with nothing from the phone. A check or
+download running then stops too; articles already downloaded stay. **Start again**
 opens it with a new address. Wi-Fi itself stays on.
 
 ## Sources files

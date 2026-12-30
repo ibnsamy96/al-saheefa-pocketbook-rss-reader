@@ -267,18 +267,30 @@
 63. **The icon** (2.8.0): on the Applications screen, Al-Saheefa's drawing is as big as
     Notes' and Apps', and as near its name. Selected, its black circle is the size of
     Notes' circle, not much bigger.
-64. **From your phone, same Wi-Fi**: Add sources → From your phone shows a QR code and an
-    address; `run.log` has `phone page at <ip>:8642`. Scanning it opens the page on the
-    phone in the reader's language and colors. Add a source, edit one (change its tag:
-    the question about its articles), turn one off, delete one, import an OPML file:
-    each shows at once in the "Changes from the phone" list and in Manage sources.
-    The reader doesn't sleep while the screen is open.
+64. **Remote control, same Wi-Fi** (2.9.0): the home bar has a phone icon in place of
+    Tags (Tags is in Settings → Sources and words). It opens Remote control with a QR
+    code and an address; `run.log` has `phone page at <ip>:8642`. Scanning it opens the
+    page on the phone in the reader's language and colors, without the name's footer or
+    the hotspot box. Add a source, edit one (change its tag: the question about its
+    articles), turn one off, delete one, import a JSON file and an OPML file with their
+    own buttons (an OPML file with the JSON button is refused); add and remove a followed
+    and a muted word; make a tag, change its color, delete it. Each shows at once in the
+    "Changes from the phone" list and on the reader's own screens. The phone's Back and
+    Forward buttons move between the page's views. The reader doesn't sleep while the
+    screen is open.
 65. **On the phone's hotspot**: connect the reader to the phone's hotspot (no other
     Wi-Fi), open the screen again: the page opens, its fonts too (no internet needed).
 66. **Stopping**: tap Stop: the page on the phone says the reader closed it; Start again
     gives a new address that works. Leave the screen, press Home, or turn Wi-Fi off
     while it is open: it stops each time (`run.log`: `phone page stopped (...)`), and the
     old address no longer opens. The reader sleeps by itself again afterwards.
+67. **Check feeds from the phone**: Check feeds on the phone: the reader's screen shows
+    "Checking feeds: n / N", the phone each source's state, then the headlines (followed
+    words starred, muted ones hidden until Show). Tick a few and Download: the reader
+    shows "Downloading", then "New articles: n", and they are in the news list. Start a
+    download of many and tap Stop on the phone: Keep them keeps the ones downloaded,
+    Remove them removes them. Start another and leave the Remote control screen in the
+    middle: it stops, the articles already downloaded stay, and the app still works.
 
 ## Debugging
 

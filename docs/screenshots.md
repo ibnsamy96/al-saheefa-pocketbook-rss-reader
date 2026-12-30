@@ -108,7 +108,7 @@ few of them.
 | --- | --- | --- | --- |
 | <img src="../screenshots/add-source-en.png" width="200"> | <img src="../screenshots/add-sources-en.png" width="200"> | <img src="../screenshots/add-sources-ar.png" width="200"> | <img src="../screenshots/file-imported-en.png" width="200"> |
 
-| From your phone | من هاتفك | Stopped | |
+| Remote control | التحكم عن بُعد | Stopped | |
 | --- | --- | --- | --- |
 | <img src="../screenshots/phone-en.png" width="200"> | <img src="../screenshots/phone-ar.png" width="200"> | <img src="../screenshots/phone-stopped-en.png" width="200"> | |
 

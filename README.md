@@ -24,8 +24,9 @@ Settings → About & help → **What is Al-Saheefa?**
   see them all in Notes and export them.
 - **Tags, filters and search**: tag articles and sources, filter the list, and search
   every downloaded article.
-- **Sources from your phone**: add, edit and delete sources in your phone's browser,
-  on the same Wi-Fi (or the phone's hotspot).
+- **Remote control**: from your phone's browser on the same Wi-Fi (or the phone's
+  hotspot), manage sources, followed and muted words and tags, check feeds and download
+  the headlines you pick.
 - **Books**: tick articles and make one PDF book, with eight cover designs in nine
   colors, chapters, contents and a preview of every page.
 - **PDF export** of any article, with templates, colors, a header and a footer.
