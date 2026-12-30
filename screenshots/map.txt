@@ -103,6 +103,7 @@ excluded-en en_excluded
 headlines-excluded-ar ar_headlines_excluded_shown
 stats-en en_stats_overview
 stats-time-ar ar_stats_time
+stats-time-en en_stats_time
 stats-sources-en en_stats_sources
 stats-habits-ar ar_stats_habits
 tags-en en_tags
