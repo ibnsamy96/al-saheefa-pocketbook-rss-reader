@@ -1649,27 +1649,31 @@ static void run(lang_t lang)
     }
     ui_goto(SCR_ADD_SOURCES);
     shot("add_sources");
-    /* From your phone: a made-up address, no server (phone_test_address). */
-    phone_test_address("192.168.1.23");
-    screen_add_sources.action(ACT_PHONE, 0);
-    if (ui_current() != SCR_PHONE || !phone_running())
-        fprintf(stderr, "phone-check: FAIL From your phone didn't open running\n");
+    ui_open_screen(SCR_LIST);
+    /* Remote control, from the home bar: a made-up address, no server
+     * (remote_test_address). */
+    remote_test_address("192.168.1.23");
+    screen_list.action(ACT_REMOTE, 0);
+    if (ui_current() != SCR_REMOTE || !remote_running())
+        fprintf(stderr, "phone-check: FAIL Remote control didn't open running\n");
     {
         char line[200];
         snprintf(line, sizeof(line), tr(S_PHONE_LOG_ADDED), lang == LANG_AR ? "أخبار المدار" : "The Verge");
-        phone_test_log(line);
+        remote_test_log(line);
         snprintf(line, sizeof(line), tr(S_PHONE_LOG_DELETED), 2);
-        phone_test_log(line);
+        remote_test_log(line);
         ui_refresh_screen(1);
     }
     shot("phone");
-    phone_test_stop(S_PHONE_WHY_IDLE);
+    remote_test_stop(S_PHONE_WHY_IDLE);
     ui_refresh_screen(1);
     shot("phone_stopped");
     ui_go_back();
-    if (ui_current() != SCR_ADD_SOURCES || phone_running())
-        fprintf(stderr, "phone-check: FAIL leaving From your phone\n");
-    phone_test_address(NULL);
+    if (ui_current() != SCR_LIST || remote_running())
+        fprintf(stderr, "phone-check: FAIL leaving Remote control\n");
+    remote_test_address(NULL);
+    ui_open_screen(SCR_SOURCES);
+    ui_goto(SCR_ADD_SOURCES);
     {
         /* A sources file in the reader's main folder: the newest file, so first. */
         char sp[1100];
@@ -2063,7 +2067,7 @@ static void tag_shots(lang_t lang)
     while (tags_count())
         tags_delete(tags_get(0)->id);
     ui_open_screen(SCR_LIST);
-    screen_list.action(ACT_TAGS, 0);
+    screen_settings.action(ACT_TAGS, 0);
     shot("tags_empty");
 
     /* A new tag in the editor: name typed, a color chosen. */

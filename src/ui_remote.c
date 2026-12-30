@@ -76,7 +76,7 @@ static void on_change(const char *line, int sources_changed)
         add_log(line);
     if (sources_changed)
         list_reset();
-    if (ui_current() == SCR_PHONE && !ui_dialog_active())
+    if (ui_current() == SCR_REMOTE && !ui_dialog_active())
         ui_refresh_screen(0);
 }
 
@@ -145,7 +145,7 @@ static void tick(void)
 {
     if (!running || fixed_ip)
         return;
-    if (ui_current() != SCR_PHONE) { /* left without phone_leave: never keep it open */
+    if (ui_current() != SCR_REMOTE) { /* left without remote_leave: never keep it open */
         stop(S_COUNT);
         return;
     }
@@ -171,36 +171,36 @@ static void tick(void)
     platform_timer(TICK_MS, tick);
 }
 
-void phone_leave(void) { stop(S_COUNT); }
+void remote_leave(void) { stop(S_COUNT); }
 
-void phone_network_lost(void)
+void remote_network_lost(void)
 {
     if (!running)
         return;
     stop(S_PHONE_WHY_WIFI);
-    if (ui_current() == SCR_PHONE)
+    if (ui_current() == SCR_REMOTE)
         ui_refresh_screen(1);
 }
 
-void ui_network_lost(void) { phone_network_lost(); }
+void ui_network_lost(void) { remote_network_lost(); }
 
-void phone_app_away(void)
+void remote_app_away(void)
 {
     if (running)
         stop(S_PHONE_WHY_AWAY);
 }
 
-int phone_running(void) { return running; }
+int remote_running(void) { return running; }
 
-void phone_test_address(const char *ip) { fixed_ip = ip; }
+void remote_test_address(const char *ip) { fixed_ip = ip; }
 
-void phone_test_stop(str_id reason)
+void remote_test_stop(str_id reason)
 {
     running = 0;
     why = reason;
 }
 
-void phone_test_log(const char *line) { add_log(line); }
+void remote_test_log(const char *line) { add_log(line); }
 
 /* ---- the screen */
 
@@ -285,4 +285,4 @@ static void action(action_t a, int param)
     ui_refresh_screen(1);
 }
 
-const screen_t screen_phone = {enter, draw, action, NULL};
+const screen_t screen_remote = {enter, draw, action, NULL};

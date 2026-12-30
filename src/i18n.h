@@ -423,7 +423,6 @@ typedef enum {
     S_COLORS_SUMMARY,
     S_COLORS_HINT,
     S_PHONE,
-    S_PHONE_HINT,
     S_PHONE_STEP1,
     S_PHONE_STEP2,
     S_PHONE_STEP3,

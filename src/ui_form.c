@@ -334,13 +334,7 @@ static void add_draw(void)
 
     /* 3. Add once from an OPML file (from another feed reader). */
     y = draw_section_head(y, tr(S_IMPORT_OPML), tr(S_CHOOSE_FILE), BTN_OUTLINE, ACT_CHOOSE_OPML);
-    y = draw_paragraph(tr(S_IMPORT_OPML_HINT), y + px(12), FS.small + px(1), GFX_DARK) + px(32);
-    gfx_hline(m, y, w, px(2), GFX_GRAY);
-    y += px(32);
-
-    /* 4. From your phone: a page on the local network. */
-    y = draw_section_head(y, tr(S_PHONE), tr(S_PDF_OPEN), BTN_OUTLINE, ACT_PHONE);
-    draw_paragraph(tr(S_PHONE_HINT), y + px(12), FS.small + px(1), GFX_DARK);
+    draw_paragraph(tr(S_IMPORT_OPML_HINT), y + px(12), FS.small + px(1), GFX_DARK);
 }
 
 static void add_action(action_t a, int param)
@@ -353,9 +347,6 @@ static void add_action(action_t a, int param)
     case ACT_CHOOSE_FILE:
     case ACT_CHOOSE_OPML:
         files_open(a == ACT_CHOOSE_OPML ? FILES_OPML : FILES_JSON);
-        break;
-    case ACT_PHONE:
-        ui_goto(SCR_PHONE);
         break;
     default:
         break;

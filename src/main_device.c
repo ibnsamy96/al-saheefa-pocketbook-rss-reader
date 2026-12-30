@@ -125,20 +125,40 @@ int platform_run_async(void (*fn)(void *ud), void *ud)
     return 0;
 }
 
-static void (*timer_cb)(void);
+/* One timer per callback (the refresh, the update check and Remote control
+ * each tick on their own): the same callback re-arms its own slot. */
+#define TIMERS 4
+static void (*timer_cb[TIMERS])(void);
 
-static void timer_proc(void)
+static void timer_fire(int i)
 {
-    void (*cb)(void) = timer_cb;
-    timer_cb = NULL;
+    void (*cb)(void) = timer_cb[i];
+    timer_cb[i] = NULL;
     if (cb)
         cb();
 }
+static void timer_proc0(void) { timer_fire(0); }
+static void timer_proc1(void) { timer_fire(1); }
+static void timer_proc2(void) { timer_fire(2); }
+static void timer_proc3(void) { timer_fire(3); }
 
 void platform_timer(int ms, void (*cb)(void))
 {
-    timer_cb = cb;
-    SetHardTimer("rssreader_tick", timer_proc, ms);
+    static const char *names[TIMERS] = {"rssreader_tick0", "rssreader_tick1", "rssreader_tick2", "rssreader_tick3"};
+    static void (*const procs[TIMERS])(void) = {timer_proc0, timer_proc1, timer_proc2, timer_proc3};
+    int slot = -1;
+    for (int i = 0; i < TIMERS && slot < 0; i++)
+        if (timer_cb[i] == cb)
+            slot = i;
+    for (int i = 0; i < TIMERS && slot < 0; i++)
+        if (!timer_cb[i])
+            slot = i;
+    if (slot < 0) {
+        fprintf(stderr, "rssreader: no free timer\n");
+        slot = 0;
+    }
+    timer_cb[slot] = cb;
+    SetHardTimer(names[slot], procs[slot], ms);
 }
 
 int platform_open_file(const char *path) { return OpenBook(path, "", 0) >= 0 ? 0 : -1; }

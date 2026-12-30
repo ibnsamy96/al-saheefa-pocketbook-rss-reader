@@ -36,6 +36,7 @@ typedef enum {
     ICON_QR,            /* share as QR code */
     ICON_HIGHLIGHT,     /* a marker */
     ICON_TAG,           /* tags */
+    ICON_REMOTE,        /* Remote control: a phone sending waves */
     ICON_BACKUP,        /* backup: an arrow down into a tray */
 } icon_t;
 

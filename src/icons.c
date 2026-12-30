@@ -238,6 +238,31 @@ void icon_draw(icon_t icon, int x, int y, int s, uint8_t c)
         gfx_line(P(12, 48), P(12, 12), t, c);
         gfx_circle(x + s * 30 / 100, y + s * 30 / 100, s * 8 / 100, t, c);
         break;
+    case ICON_REMOTE: {
+        /* A phone (its corners cut short), its speaker and button, and two
+         * waves leaving its top end corner. */
+        gfx_line(P(18, 30), P(50, 30), t, c);
+        gfx_line(P(56, 36), P(56, 88), t, c);
+        gfx_line(P(50, 94), P(18, 94), t, c);
+        gfx_line(P(12, 88), P(12, 36), t, c);
+        gfx_line(P(12, 36), P(18, 30), t, c);
+        gfx_line(P(50, 30), P(56, 36), t, c);
+        gfx_line(P(56, 88), P(50, 94), t, c);
+        gfx_line(P(18, 94), P(12, 88), t, c);
+        gfx_line(P(27, 41), P(41, 41), t, c);
+        gfx_circle(x + s * 34 / 100, y + s * 83 / 100, t * 2 / 3 > 1 ? t * 2 / 3 : 1, 0, c);
+        /* Waves: quarter arcs around the phone's top end corner. */
+        for (int k = 0; k < 2; k++) {
+            double r = s * (k ? 0.38 : 0.21);
+            double cx = x + s * 0.59, cy = y + s * 0.27;
+            for (int i = 0; i < 8; i++) {
+                double a0 = -M_PI / 2 + M_PI / 2 * i / 8, a1 = -M_PI / 2 + M_PI / 2 * (i + 1) / 8;
+                gfx_line((int)lround(cx + r * cos(a0)), (int)lround(cy + r * sin(a0)),
+                         (int)lround(cx + r * cos(a1)), (int)lround(cy + r * sin(a1)), t, c);
+            }
+        }
+        break;
+    }
     case ICON_BACKUP:
         gfx_line(P(10, 54), P(10, 90), t, c);
         gfx_line(P(10, 90), P(90, 90), t, c);

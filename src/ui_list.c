@@ -148,7 +148,7 @@ void list_draw_header(void)
         snprintf(count, sizeof(count), tr(S_ARTICLES_COUNT), total);
     header_btn_t b[5] = {{ICON_SEARCH, NULL, ACT_SEARCH, 0},
                          {store_filter_active() ? ICON_FILTER_ON : ICON_FILTER, NULL, ACT_FILTERS, 0},
-                         {ICON_TAG, NULL, ACT_TAGS, 0},
+                         {ICON_REMOTE, NULL, ACT_REMOTE, 0},
                          {ICON_BOOKS, NULL, ACT_BOOK_START, 0},
                          {ICON_CROSS, NULL, ACT_FILTER_CLEAR, 0}};
     draw_header_buttons(HEADER_BRAND, 0, count, b, store_filter_active() ? 5 : 4);
@@ -416,8 +416,8 @@ static void action(action_t a, int param)
     case ACT_SEARCH:
         search_start();
         break;
-    case ACT_TAGS:
-        tags_open();
+    case ACT_REMOTE:
+        ui_goto(SCR_REMOTE);
         break;
     case ACT_NOTES:
         notes_open();
