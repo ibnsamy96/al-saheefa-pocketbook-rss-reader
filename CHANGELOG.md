@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.8.1 - 2026-12-29
+
+From your phone: the page shows the app's own fonts.
+
 ## 2.8.0 - 2026-12-29
 
 From your phone (Settings → Manage sources → Add): scan the code on the reader and add, edit or delete sources in your phone's browser, on the same Wi-Fi. If the page doesn't open, connect the reader to your phone's hotspot.
