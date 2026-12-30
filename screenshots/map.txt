@@ -165,3 +165,7 @@ appearance-custom-ar ar_appearance_custom_row
 phone-en en_phone
 phone-ar ar_phone
 phone-stopped-en en_phone_stopped
+article-notes-en en_article_notes
+article-notes-ar ar_article_notes
+list-color-en en_list_tags_color
+list-color-ar ar_list_tags_color

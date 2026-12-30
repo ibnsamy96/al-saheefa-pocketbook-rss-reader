@@ -2061,6 +2061,44 @@ static void notes_shots(lang_t lang)
     while (notes_count())
         notes_remove(0);
     notes_save();
+
+    /* For the website: an article's second page with highlights, the first two
+     * with a note, on the same paragraphs in both languages. The text is
+     * larger (140%), so that the Arabic article's second page is full too. */
+    {
+        while (ui_dialog_active())
+            ui_key(UIK_BACK);
+        reading_prefs_t was = *prefs_reading(), big = was;
+        big.body = 140;
+        prefs_set_reading(&big);
+        ui_apply_reading();
+        int a = find_article(lang == LANG_AR);
+        char id[17];
+        snprintf(id, sizeof(id), "%s", store_article(a)->id);
+        int ar = lang == LANG_AR;
+        for (int k = 1; k <= 6; k++) {
+            const char *note = NULL;
+            if (k == 1)
+                note = ar ? "\xD9\x83\xD9\x85 \xD8\xAA\xD8\xAF\xD9\x88\xD9\x85 \xD8\xA7\xD9\x84\xD8\xA8\xD8\xB7\xD8\xA7\xD8\xB1\xD9\x8A\xD8\xA9\xD8\x9F" /* كم تدوم البطارية؟ */
+                           : "How long does the battery last?";
+            if (k == 2)
+                note = ar ? "\xD9\x81\xD9\x83\xD8\xB1\xD8\xA9 \xD9\x85\xD9\x87\xD9\x85\xD8\xA9 \xD9\x84\xD9\x84\xD9\x85\xD9\x82\xD8\xA7\xD9\x84" /* فكرة مهمة للمقال */
+                           : "Good point for the newsletter";
+            highlight_paragraph(id, k, note);
+        }
+        ui_open_screen(SCR_LIST);
+        store_set_position(a, 0, 0);
+        ui_open_article(a);
+        screen_article.page(1);
+        shot("article_notes");
+        ui_go_back();
+        store_set_position(a, 0, 0);
+        prefs_set_reading(&was);
+        ui_apply_reading();
+        while (notes_count())
+            notes_remove(0);
+        notes_save();
+    }
 }
 
 /* Tags: the Tags page, the editor, a tag's articles and the picker. Tags
@@ -2175,6 +2213,22 @@ static void tag_shots(lang_t lang)
     ui_go_home();
     ui_open_screen(SCR_LIST);
     shot("list_tags");
+    /* For the website: the same list on a color reader, in custom colors. */
+    {
+        theme_mode_t mode = prefs_theme_mode();
+        uint32_t bg = prefs_custom_bg_rgb(), fg = prefs_custom_fg_rgb();
+        prefs_set_theme_mode(THEME_CUSTOM);
+        prefs_set_custom_rgb(0xF1E4C8, 0x4A3524); /* sepia, brown */
+        ui_apply_theme();
+        gfx_set_color_screen(1);
+        ui_refresh_screen(1);
+        shot_color("list_tags_color");
+        gfx_set_color_screen(0);
+        prefs_set_theme_mode(mode);
+        prefs_set_custom_rgb(bg, fg);
+        ui_apply_theme();
+        ui_refresh_screen(1);
+    }
     /* Select mode with the Tag button. */
     screen_list.action(ACT_SELECT_MODE, 0);
     screen_list.action(ACT_TOGGLE, sel[0]);
