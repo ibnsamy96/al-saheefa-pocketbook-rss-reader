@@ -686,7 +686,7 @@ typedef enum {
     S_QR_LINK_HINT,
     S_GUIDE_T_BOTTOM,
     S_GUIDE_BOOK,
-    S_GUIDE_TAGS,
+    S_GUIDE_REMOTE,
     S_GUIDE_NOTES,
     S_GUIDE_STAR,
     S_GUIDE_ZEN,

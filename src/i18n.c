@@ -543,7 +543,6 @@ static const char *const strings_en[S_COUNT] = {
     [S_QR_LINK_TITLE] = "Link as a QR code",
     [S_QR_LINK_HINT] = "Scan it with a phone's camera to open the article's page.",
     [S_GUIDE_T_BOTTOM] = "Bottom buttons",
-    [S_GUIDE_TAGS] = "Tags: make your own and put them on articles.",
     [S_GUIDE_NOTES] = "Your highlights and notes from every article.",
     [S_GUIDE_STAR] = "Star it to keep it.",
     [S_GUIDE_ZEN] = "Full screen: only the text.",
@@ -806,6 +805,7 @@ static const char *const strings_en[S_COUNT] = {
     [S_PHONE_LOG_TAG] = "Tag saved: %s",
     [S_PHONE_LOG_UNTAG] = "Tag deleted: %s",
     [S_PHONE_TAG_GONE] = "This tag is no longer on the reader. The list has been reloaded.",
+    [S_GUIDE_REMOTE] = "Remote control: manage the app from your phone's browser.",
 };
 
 static const char *const strings_ar[S_COUNT] = {
@@ -1344,7 +1344,6 @@ static const char *const strings_ar[S_COUNT] = {
     [S_QR_LINK_TITLE] = "الرابط كرمز QR",
     [S_QR_LINK_HINT] = "امسحه بكاميرا الهاتف لفتح صفحة المقال.",
     [S_GUIDE_T_BOTTOM] = "الأزرار السفلية",
-    [S_GUIDE_TAGS] = "الوسوم: أنشئ وسومك وضعها على المقالات.",
     [S_GUIDE_NOTES] = "تظليلاتك وملاحظاتك من كل المقالات.",
     [S_GUIDE_STAR] = "ميّزه بنجمة لتحتفظ به.",
     [S_GUIDE_ZEN] = "ملء الشاشة: النص فقط.",
@@ -1621,6 +1620,7 @@ static const char *const strings_ar[S_COUNT] = {
     [S_PHONE_LOG_TAG] = "حُفظ وسم: %s",
     [S_PHONE_LOG_UNTAG] = "حُذف وسم: %s",
     [S_PHONE_TAG_GONE] = "لم يعد هذا الوسم على القارئ. أُعيد تحميل القائمة.",
+    [S_GUIDE_REMOTE] = "التحكم عن بُعد: أدِر التطبيق من متصفح هاتفك.",
 };
 
 static const char *const months_en[12] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",
