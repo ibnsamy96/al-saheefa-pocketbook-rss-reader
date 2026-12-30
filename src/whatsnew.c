@@ -9,6 +9,19 @@
  * short lines written for the reader's owner). scripts/release.sh checks
  * that the version being released is here. */
 const whatsnew_t whatsnew_table[] = {
+    {"2.9.0",
+     "• Remote control: the phone at the top of the news list (Tags is in Settings). Scan the code with "
+     "your phone on the same Wi-Fi to manage sources, followed and muted words and tags, check feeds and "
+     "download the headlines you pick, all from the phone's browser.\n"
+     "• While the phone checks or downloads, the reader shows how far it got. Leaving the screen stops "
+     "it, and the articles already downloaded stay.\n"
+     "• On the phone, Add has the same three ways as the reader, and the browser's Back button works.",
+     "• التحكم عن بُعد: الهاتف أعلى قائمة الأخبار (الوسوم في الإعدادات). امسح الرمز بهاتفك وهو على "
+     "شبكة Wi-Fi نفسها لتدير المصادر والكلمات المتابَعة والمكتومة والوسوم، وتفحص المصادر وتنزّل "
+     "العناوين التي تختارها، كل ذلك من متصفح الهاتف.\n"
+     "• حين يفحص الهاتف المصادر أو ينزّل المقالات، يعرض القارئ مقدار ما أُنجز. الخروج من الشاشة "
+     "يوقفه، وتبقى المقالات التي نُزّلت.\n"
+     "• في الهاتف، للإضافة الطرق الثلاث نفسها التي في القارئ، ويعمل زر الرجوع في المتصفح."},
     {"2.8.1",
      "• From your phone: the page shows the app's own fonts.",
      "• من هاتفك: تعرض الصفحة خطوط التطبيق نفسها."},
