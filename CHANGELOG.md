@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.9.0 - 2026-12-30
+
+• Remote control: the phone at the top of the news list (Tags is in Settings). Scan the code with your phone on the same Wi-Fi to manage sources, followed and muted words and tags, check feeds and download the headlines you pick, from the phone's browser.
+• While the phone checks or downloads, the reader shows how far it got. Leaving the screen stops it; articles already downloaded stay.
+• On the phone, Add has the same three ways as the reader, and the browser's Back button works.
+
 ## 2.8.1 - 2026-12-29
 
 From your phone: the page shows the app's own fonts.
